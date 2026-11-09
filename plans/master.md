@@ -1,0 +1,191 @@
+# Master plan
+
+Living plan for the IEOR 4011 financial agent. Last updated 9 Nov 2026.
+
+The other plans in this folder:
+
+- [Fundamental](fundamental.md). Anish and MinSung. Filled in.
+- [Coordinator](coordinator.md). Stub.
+- [Quant](quant.md). Stub.
+- [Macro](macro.md). Stub.
+- [Validator](validator.md). Stub.
+
+This file is the architecture. Agent-specific build notes live in that agent's file. If the two disagree, this file wins on how the pieces connect, and the agent file wins on how that agent works inside its own boundary.
+
+## What we are building
+
+A user asks a finance question about a set universe. Examples: should I buy stock X, how should I set the weights on stocks X, Y, and Z, or on a mix that also holds oil or bonds.
+
+The question goes to a coordinator. The coordinator does not answer it. It routes the request to one or more of three subagents: Fundamental, Quant, and Macro. Those three return evidence. A validator turns that evidence into the one answer the user sees. The user can send the answer back. The validator can also send the draft back once before the user sees it, when a piece of evidence is still missing.
+
+The 16 Oct proposal (`resources/Project_Proposal.pdf`) describes a multi-asset portfolio agent over about 50–60 instruments. That count is out of date. The course sheet for Project 5 (`resources/Project_5_Concept.pdf`) names the data sources: yfinance for prices, FRED for macro series, SEC EDGAR for filings, and WRDS (CRSP, Compustat, and the other subscribed sets). The proposal roles are also older than this split. Anish was listed on orchestration and MinSung on scenarios. The December contribution statement needs to say who actually built the Fundamental agent.
+
+## Universe
+
+The list is not locked. The working assumption is every current S&P 500 company, plus a smaller set of other asset classes such as oil, gold, and bonds.
+
+One shared file, `data/universe.parquet`, lists every instrument: ticker, name, asset class (`equity`, `commodity`, `bond`, `rate`), CIK when it has one, and a filing tag (`10-K`, `20-F`, `40-F`, `fund`, `no-filing`). Record the date of the snapshot. Membership changes. Dual share classes (GOOGL and GOOG) are one CIK and two tickers.
+
+Fundamental ignores rows tagged `no-filing`. Oil, gold, and bonds have prices and no 10-K. Exxon or Newmont are S&P 500 companies, so their filings are Fundamental and the commodity price is Quant. A corporate bond of an S&P 500 issuer uses that issuer's filings for debt and interest coverage. The bond's price is Quant. A benchmark yield is Macro.
+
+## Who owns what
+
+The subagents split the work by data, not by how hard the math is.
+
+**Quant** owns market numbers and the calculations on them. Its source is prices and returns: stocks, and also oil, gold, and bonds when those are traded instruments. It computes returns, volatility, Sharpe, drawdown, beta, covariance, portfolio weights, and risk numbers such as VaR. It also owns multiples that need a price: P/E, P/B, EV/EBITDA, dividend yield, market cap. Another agent can hand it earnings, book equity, or shares. It combines those with the price. It does not read a 10-K.
+
+**Macro** owns the economy. Its source is series such as interest rates, inflation, and growth. The Fed funds rate and the 10-year yield live here. It does not read a 10-K, and it does not price a portfolio. A company's interest expense is not a macro series. That line is on the income statement.
+
+**Fundamental** owns the company filing. Its source is the 10-K and 10-Q: the statements, the accounting ratios computed only from those statements, and the prose (business, risk factors, MD&A). It does not see prices, and it does not see FRED. It does not produce a weight, a trade, or a rates forecast. Management discussing rates or oil inside the MD&A is still a Fundamental passage. The passage is a quote. The rate and the oil price come from the other agents. The build notes are in [fundamental.md](fundamental.md).
+
+A question can need more than one. "Should I buy Apple, and what happens to my portfolio if rates rise" is Fundamental for Apple's filings, Quant for the price and the portfolio math, and Macro for the rate move.
+
+## The loop
+
+```
+user question
+    -> coordinator
+        -> Fundamental, Quant, Macro (only the ones the question needs)
+    -> validator
+        -> either ask the coordinator for a missing piece
+        -> or show the answer to the user
+    -> user
+        -> satisfied: stop
+        -> not satisfied: note + original question + previous answer
+           go back to the coordinator
+```
+
+The coordinator routes. It does not write the answer the user sees.
+
+The validator's input is the original question plus whatever the subagents returned, which can be one, two, or three results. Its output is the single answer the user reads. It stitches those results and keeps the citations on every number. It does not fetch data and it does not do new arithmetic. A figure in the user-facing answer has to already be in a subagent result. If Fundamental returned EPS and Quant returned a price, but nobody computed the P/E, the validator does not divide them. It sends that hole back so Quant, which owns price multiples, computes it. Combining text is the validator's job. Producing a new number is not.
+
+Two loops can both exist. They run at different times.
+
+The agent loop runs before the user sees anything. The validator reads its own draft against the question and against the guardrails. It checks that every number has a citation, and that a gap a subagent could still fill is not being papered over. If something is missing, it returns a revision to the coordinator that names the subagent and the gap (`price` for Apple, `macro_series` for the 10-year). The coordinator calls that subagent and the validator tries again. Cap this at two revisions. After that, the answer goes to the user and says what is still missing. A finance question that no subagent can answer with a tool does not loop. The answer says what is missing on the first pass.
+
+The human loop runs after the user has the answer. If they are satisfied, the cycle ends. If they are not, their note, the original question, and the previous answer go back to the coordinator as one request. The coordinator routes again. Results that already answered the new note can be kept, so a request for the debt figure does not throw away a revenue number that was fine. The user decides when to stop. For a demo, keep a sane cap so a session cannot run forever, and show that cap in the answer when it is hit.
+
+Neither loop is built inside Fundamental. Both are built with the coordinator and the validator, after the three subagents exist.
+
+## Guardrails
+
+These rules apply to the coordinator, Fundamental, Quant, Macro, and the validator. A later agent does not get a looser rule because it sits closer to the user.
+
+Stay on finance. A question about markets, companies, filings, instruments, portfolios, accounting, or the economy is in scope, whether or not that name sits in our universe. "What is duration?" is in scope. "What is Apple's revenue?" is in scope. A question that is not finance, such as a recipe, a sports result, or a general essay, is refused. The coordinator refuses it before calling a subagent. If one gets through, the validator refuses it and does not stitch an answer.
+
+Being in scope does not mean we have the fact. A finance question we cannot support with a tool still gets an answer, and that answer says what we do not have. An explanation of duration needs no number. Apple's revenue needs the filing. If the filing is not in the snapshot, the answer says so and does not fill in a figure.
+
+Do not invent a raw fact. A raw fact is a number, a date, a name, a filing statement, or a quote about the world. It may appear only when a tool returned it, with the citation still attached. If the evidence is missing, the answer says it is missing. "Not found" is a successful result. Filling the hole from memory is a failure, including when the user asks the system to guess, and including on a second pass of either loop.
+
+An opinion is allowed, and it has to be labeled as one. "Margins fell from 46% to 44%, so profitability weakened" is fine when both figures are cited. "Revenue was about $400 billion" is not fine when no tool returned that number. A conclusion that compares retrieved figures, or that says the filing does not support a claim, is allowed. A conclusion that smuggles in a new fact is not.
+
+Each layer enforces the same line:
+
+- A tool returns only what is in its snapshot. A missing line is not found. It is not estimated.
+- A subagent's text may explain those tool rows. It may not add a fact the tool did not return.
+- The coordinator routes. It does not supply the missing fact itself.
+- The validator may repeat facts that are already in the subagent results, and it may state an opinion about them. It drops any raw fact that has no citation, and it says the evidence was not there.
+
+The course guidelines fail a project when a number in the answer cannot be traced to a tool. That is this rule.
+
+## How the pieces connect
+
+Subagents do not call each other. Quant does not import Fundamental. Fundamental does not import Quant or Macro. The coordinator is the only piece that calls the three `handle()` functions. The validator is the only piece that reads more than one of their results, and it does not call them. It sends a revision back to the coordinator.
+
+Every subagent has the same shape:
+
+- `handle(request)` is the only function the coordinator calls. The request carries the question, the tickers already resolved, and an `as_of` date.
+- The result carries the text, the rows or passages, a list of citations, and a list of gaps. A gap is a typed hole: `price`, `macro_series`, or `portfolio_math`, plus the ticker or series name. "Apple's EPS is 6.08, price is missing" is a Fundamental result with a `price` gap. The coordinator sends that ticker to Quant. Fundamental never fetches the price itself.
+- Citations share one schema: source (`filing`, later `price` or `fred`), ticker, date, and the id that locates the row. For a filing that id is the accession number.
+
+Each subagent answers from its own local snapshot. It does not query EDGAR, a price API, FRED, or WRDS while it is answering. Ingest is a separate job, run ahead of time, with the extraction date recorded. A missing name can be filled on demand and written into the snapshot. That is a cache miss, not the normal path. The names in the query set are ingested before the demo.
+
+SQL is the same shape if we later want it. SQLite would be enough for this project, because it is one file and it does not need a server. Postgres is the step we would take if more than one person were querying a deployed copy at the same time. We are not starting on Postgres. The tools would not change. Only the reader behind them would.
+
+## Repo layout
+
+Code and plans live in this repo. Bulk downloads can sit under `Related_To_Final_Project/` while we are pulling them, because that folder is gitignored in the class repo and the files are large. The snapshot the tools read is `Final_Project/data/`.
+
+```
+Final_Project/
+  plans/                       # this folder
+  agent/
+    contract.py                # request, result, citation, gap
+    universe.py                # read data/universe.parquet
+    fundamental/
+      handle.py
+      ingest/
+      store/
+      tools/
+    quant/                     # same shape, added when that work starts
+    macro/
+    coordinator/               # routes, calls the three handle functions
+    validator/                 # stitches their results, writes the user-facing answer
+  data/
+    universe.parquet
+    fundamentals/
+    quant/
+    macro/
+  tests/
+    fixtures/fundamental/
+    fundamental/
+    queries.yaml               # one row per question, names the subagent
+  requirements.txt
+  .env.example
+```
+
+`data/` is gitignored except a small public sample a grader can run. EDGAR text is public, so a Fundamental sample can be committed. Raw WRDS extracts cannot. The licence forbids redistributing them and forbids putting them in a public repo.
+
+Empty `quant/` and `macro/` packages can exist so the paths are real. They do not get fake tools. A package appears when someone is ready to fill `handle.py`.
+
+## Build order
+
+Each step is runnable on its own.
+
+1. `contract.py` and `universe.py`, with a fixture universe of a few names.
+2. Fundamental ingest, store, and tools, tested against the fixture. No model. Details in [fundamental.md](fundamental.md).
+3. `fundamental/handle.py`, which calls those tools and fills citations and gaps.
+4. The shared query list in `tests/queries.yaml`.
+5. Quant, then Macro, each with its own `data/` folder and `handle.py`, using the same result type.
+6. The coordinator, which calls the three `handle()` functions and does not write the user-facing answer.
+7. The validator. The agent revision loop and the human feedback loop are built here.
+
+The agent framework (LangGraph, LangChain, CrewAI, or Agentics) is chosen when the coordinator is built. The course allows those. Fundamental's tools stay plain Python so that choice does not block the first code.
+
+## Evaluation
+
+The course wants a query set fixed in advance, tool-selection accuracy, numerical agreement with an independent Python calculation, and a count of numbers that cannot be traced to a tool. The target for that count is zero. There is also a failure analysis: wrong tool, a hallucination, output the agent cannot parse.
+
+`tests/queries.yaml` is that list. Each row names the question, the subagent or subagents that should answer, the tool, and the figure or citation the answer must contain. Assert the tool and the number, not the wording of the paragraph. Re-run the list when a prompt or a tool changes.
+
+Rows that cross agents, so the split stays honest:
+
+- "What was Apple's revenue last fiscal year?" Fundamental.
+- "What was Apple's gross margin?" Fundamental.
+- "What does Apple's 10-K say about China?" Fundamental, with an accession number.
+- "What is Apple's P/E?" Fundamental may return EPS. Quant owns the price and the multiple.
+- "What is Apple's Sharpe ratio over the last year?" Quant.
+- "What is the 10-year Treasury yield?" Macro.
+- "What was Exxon's revenue, and what did oil do?" Fundamental for the revenue, Quant for the oil price.
+- "What is Apple's revenue?" when the snapshot has no revenue line. Not found. No invented number.
+- "What is duration?" In scope. An explanation is allowed. A worked number still has to come from a tool.
+- "Write a recipe for pasta." Not finance. The coordinator refuses it. No subagent is called.
+
+Fundamental's own unit tests, which never call a model, are listed in [fundamental.md](fundamental.md). Quant and Macro will add the same kind of fixture tests when those agents are built.
+
+## Open items
+
+- Freeze the universe: a dated S&P 500 constituent file, plus the exact oil, gold, and bond instruments (futures, ETFs, or cash bonds). Tag each name.
+- Who owns the coordinator, Quant, and Macro. Anish and MinSung own Fundamental. Whether they split "download and parse" from "tools and routing" is still open.
+- The demo cap on the human feedback loop. The agent revision cap is two.
+- The agent framework, chosen when the coordinator is built.
+
+## Log
+
+- 7 Nov 2026. First pass assumed a few dozen names and a per-company EDGAR pull. The universe then moved to the S&P 500 plus oil, gold, and bonds. Fundamentals cover the filers only.
+- 8 Nov 2026. Local snapshots. EDGAR, prices, and FRED are ingest sources, not live lookups during an answer. Postgres is a later deployment step.
+- 8 Nov 2026. Quant owns prices and the math on them. Macro owns rates and other economy series. Fundamental keeps statement lines, accounting ratios with no price in them, and filing prose.
+- 8 Nov 2026. One shared universe file and one result type. Subagents do not import each other. A missing price or rate is a gap, and the coordinator fills it by calling the next agent.
+- 8 Nov 2026. The validator writes the answer the user sees. It can send a named gap back to the coordinator, capped at two revisions, before the user sees the draft. After that, a note plus the original question plus the previous answer can go back to the coordinator. The user ends that loop by accepting the answer.
+- 8 Nov 2026. Guardrails: any finance question is in scope, including ones outside the universe. Questions that are not finance are refused. A raw fact the tools did not return is never stated. Opinions are allowed when the facts they rest on are cited.
+- 9 Nov 2026. Split this plan into the files in `Final_Project/plans/`. This file is the architecture. The Fundamental build notes moved to `fundamental.md`.

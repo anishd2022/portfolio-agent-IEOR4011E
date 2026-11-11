@@ -1,6 +1,6 @@
 # Fundamental agent
 
-Anish and MinSung. Last updated 9 Nov 2026.
+Anish and MinSung. Last updated 10 Nov 2026.
 
 How this agent connects to the others is in [master.md](master.md). This file is how the agent itself is built. The guardrails in the master plan apply here: any finance question is in scope, a raw fact appears only when a tool returned it, and an opinion has to rest on cited facts.
 
@@ -177,6 +177,8 @@ The `period` argument is the company's fiscal period, not a calendar quarter. Va
 
 The concept names, and the only names `get_financials` and `compute_ratios` use: `revenue`, `cost_of_revenue`, `operating_income`, `net_income`, `eps_diluted`, `total_assets`, `total_liabilities`, `stockholders_equity`, `cash`, `total_debt`, `current_assets`, `current_liabilities`, `interest_expense`, `operating_cash_flow`, `shares_diluted`. Each stored row keeps the original XBRL tag next to that name. A company that does not report a concept comes back as not found. Banks and insurers often have no cost of revenue, so gross margin is not found for them. We do not invent a second statement template for financial firms in this pass.
 
+A company with one revenue tag uses that tag. Apple's fiscal 2026 10-K has `RevenueFromContractWithCustomerExcludingAssessedTax` and no `Revenues` fact. Caterpillar reports `Revenues` only. When the same period carries more than one revenue tag, `get_financials` picks the tag that appears at the most companies in the snapshot. A company counts once, however many filings use the tag. Walmart's fiscal 2026 10-K, accession `0000104169-26-000055`, has both `Revenues` ($713,163 million) and `RevenueFromContractWithCustomerExcludingAssessedTax` ($706,413 million) for the year ended 31 Jan 2026. The tool returns whichever of those two is used by more companies, and the row records the tag it used. If the counts tie, the concept list breaks the tie, with `Revenues` before `RevenueFromContractWithCustomerExcludingAssessedTax`, then `RevenueFromContractWithCustomerIncludingAssessedTax`, then `SalesRevenueNet`. The count comes from the snapshot the question is answered from, so a later ingest can change the winner.
+
 1. `list_filings(ticker)` — the 10-K and 10-Q index for that name.
 2. `get_financials(ticker, statement, period)` — income, balance sheet, or cash flow for a fiscal period, from the cached XBRL.
 3. `get_filing_section(ticker, form, item)` — business, risk factors, or MD&A for one filing, read straight from the Markdown file.
@@ -188,7 +190,7 @@ The concept names, and the only names `get_financials` and `compute_ratios` use:
 - The model never invents a revenue, margin, or share count. If the tool misses it, the answer says the filing did not yield that line.
 - Ratios are computed in Python from retrieved lines, and the evaluation checks them against a direct pandas calculation on the same cache.
 - The cache stores the filing date separately from the period end, so a question can avoid using a number before it was public.
-- XBRL tag names differ across companies (`Revenues` versus `RevenueFromContractWithCustomerExcludingAssessedTax`). The parser maps the concept list above and records which tag it used. That mapping is a known failure point and belongs in the failure analysis.
+- XBRL tag names differ across companies (`Revenues` versus `RevenueFromContractWithCustomerExcludingAssessedTax`). The parser maps the concept list and records which tag it used. If one period has more than one revenue tag, the tag used by more companies in the snapshot wins, and a tie follows the concept list. That choice is a known failure point and belongs in the failure analysis.
 - A passage from `search_filings` is allowed in the answer only with its accession number and item. A number that appears inside that passage is still checked against `facts.parquet` before it is reported.
 - If the question needs a price or a macro series, the result names the gap. It does not invent the price or the rate.
 
@@ -201,6 +203,7 @@ Unit tests on the snapshot and the tools:
 - A filing dated before 1 Jan 2024 is dropped. A prior-year column inside a 10-K filed in 2024 is kept.
 - When a 10-Q and a later 10-K cover the same period, `as_of` returns the one that was already public.
 - `get_financials` returns the hardcoded revenue, with the accession number and the original XBRL tag. The same check on the second company uses that company's tag.
+- When one period has two revenue tags, `get_financials` returns the tag that appears at more companies in the snapshot. A tie follows the concept-list order. A company with only one of the tags still returns that tag.
 - `compute_ratios` matches a margin calculated by hand from those rows.
 - `compute_ratios` has no way to take a price. A call that asks for P/E, market cap, a return, or a Sharpe ratio fails rather than returning a number.
 - `get_financials` does not return a price, a yield, or a macro series.

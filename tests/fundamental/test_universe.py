@@ -1,4 +1,4 @@
-"""The step-1 fixture is a few names, not the frozen S&P 500 list."""
+"""The pilot universe is 20 companies, not the frozen S&P 500 list."""
 
 from pathlib import Path
 
@@ -9,47 +9,42 @@ from agent.universe import load_universe, lookup_ticker, universe_path
 
 SNAPSHOT = "2026-11-10"
 
+
+def _row(ticker: str, name: str, cik: str) -> dict:
+    return {
+        "ticker": ticker,
+        "name": name,
+        "asset_class": "equity",
+        "cik": cik,
+        "filing_tag": "10-K",
+        "snapshot_date": SNAPSHOT,
+    }
+
+
+# Names and CIKs are the SEC ticker file, not a typed-in list.
+# GOOG and GOOGL are one company. The other 19 tickers are one company each.
 ROWS = [
-    {
-        "ticker": "AAPL",
-        "name": "Apple Inc.",
-        "asset_class": "equity",
-        "cik": "0000320193",
-        "filing_tag": "10-K",
-        "snapshot_date": SNAPSHOT,
-    },
-    {
-        "ticker": "CAT",
-        "name": "CATERPILLAR INC",
-        "asset_class": "equity",
-        "cik": "0000018230",
-        "filing_tag": "10-K",
-        "snapshot_date": SNAPSHOT,
-    },
-    {
-        "ticker": "GOOG",
-        "name": "Alphabet Inc.",
-        "asset_class": "equity",
-        "cik": "0001652044",
-        "filing_tag": "10-K",
-        "snapshot_date": SNAPSHOT,
-    },
-    {
-        "ticker": "GOOGL",
-        "name": "Alphabet Inc.",
-        "asset_class": "equity",
-        "cik": "0001652044",
-        "filing_tag": "10-K",
-        "snapshot_date": SNAPSHOT,
-    },
-    {
-        "ticker": "MSFT",
-        "name": "MICROSOFT CORP",
-        "asset_class": "equity",
-        "cik": "0000789019",
-        "filing_tag": "10-K",
-        "snapshot_date": SNAPSHOT,
-    },
+    _row("AAPL", "Apple Inc.", "0000320193"),
+    _row("AMZN", "AMAZON COM INC", "0001018724"),
+    _row("BA", "BOEING CO", "0000012927"),
+    _row("CAT", "CATERPILLAR INC", "0000018230"),
+    _row("COST", "COSTCO WHOLESALE CORP /NEW", "0000909832"),
+    _row("CSCO", "CISCO SYSTEMS, INC.", "0000858877"),
+    _row("DIS", "Walt Disney Co", "0001744489"),
+    _row("GOOG", "Alphabet Inc.", "0001652044"),
+    _row("GOOGL", "Alphabet Inc.", "0001652044"),
+    _row("HD", "HOME DEPOT, INC.", "0000354950"),
+    _row("JNJ", "JOHNSON & JOHNSON", "0000200406"),
+    _row("JPM", "JPMORGAN CHASE & CO", "0000019617"),
+    _row("KO", "COCA COLA CO", "0000021344"),
+    _row("MSFT", "MICROSOFT CORP", "0000789019"),
+    _row("NKE", "NIKE, Inc.", "0000320187"),
+    _row("NVDA", "NVIDIA CORP", "0001045810"),
+    _row("PEP", "PEPSICO INC", "0000077476"),
+    _row("PFE", "PFIZER INC", "0000078003"),
+    _row("PG", "PROCTER & GAMBLE Co", "0000080424"),
+    _row("UNH", "UNITEDHEALTH GROUP INC", "0000731766"),
+    _row("WMT", "Walmart Inc.", "0000104169"),
 ]
 
 
@@ -59,7 +54,7 @@ def test_fixture_is_the_shared_universe_file():
     assert path.is_file()
 
 
-def test_fixture_lists_a_few_names():
+def test_sample_lists_the_pilot_companies():
     universe = load_universe()
     expected = pd.DataFrame(ROWS).astype("string")
     pd.testing.assert_frame_equal(universe, expected)

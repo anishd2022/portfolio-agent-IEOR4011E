@@ -30,11 +30,17 @@ def main(argv: list[str] | None = None) -> None:
     universe = load_universe()
     filing_frames = []
     fact_frames = []
+    seen_ciks = set()
     for ticker in args.ticker:
         row = lookup_ticker(universe, ticker)
+        if row["cik"] in seen_ciks:
+            print(f"{ticker} shares CIK {row['cik']}, already downloaded", flush=True)
+            continue
+        seen_ciks.add(row["cik"])
         submissions = fetch_submissions(row["cik"], identity)
         facts = fetch_company_facts(row["cik"], identity)
         filings, fact_rows = parse_company(submissions, facts, ticker)
+        print(f"{ticker} {len(filings)} filings, {len(fact_rows)} facts", flush=True)
         filing_frames.append(filings)
         fact_frames.append(fact_rows)
 

@@ -3,6 +3,25 @@
   "user_agent": "Anish Deshpande animaniusa@gmail.com",
   "tickers": [
     "AAPL",
-    "CAT"
+    "AMZN",
+    "BA",
+    "CAT",
+    "COST",
+    "CSCO",
+    "DIS",
+    "GOOG",
+    "GOOGL",
+    "HD",
+    "JNJ",
+    "JPM",
+    "KO",
+    "MSFT",
+    "NKE",
+    "NVDA",
+    "PEP",
+    "PFE",
+    "PG",
+    "UNH",
+    "WMT"
   ]
 }

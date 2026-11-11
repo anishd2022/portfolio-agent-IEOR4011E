@@ -18,9 +18,10 @@ def list_filings(
     snapshot: Path | str | None = None,
     universe: Path | str | None = None,
 ) -> pd.DataFrame:
-    lookup_ticker(load_universe(universe), ticker)
+    company = lookup_ticker(load_universe(universe), ticker)
     filings = read_filings(snapshot)
-    rows = filings[filings["ticker"] == ticker]
+    rows = filings[filings["cik"] == company["cik"]].copy()
+    rows["ticker"] = ticker
     if as_of is not None:
         rows = rows[rows["filing_date"] <= _as_of(as_of)]
     return rows.sort_values(["filing_date", "accession"]).reset_index(drop=True)

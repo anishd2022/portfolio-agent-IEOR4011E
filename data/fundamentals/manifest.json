@@ -1,0 +1,27 @@
+{
+  "extraction_date": "2026-11-10",
+  "user_agent": "Anish Deshpande animaniusa@gmail.com",
+  "tickers": [
+    "AAPL",
+    "AMZN",
+    "BA",
+    "CAT",
+    "COST",
+    "CSCO",
+    "DIS",
+    "GOOG",
+    "GOOGL",
+    "HD",
+    "JNJ",
+    "JPM",
+    "KO",
+    "MSFT",
+    "NKE",
+    "NVDA",
+    "PEP",
+    "PFE",
+    "PG",
+    "UNH",
+    "WMT"
+  ]
+}

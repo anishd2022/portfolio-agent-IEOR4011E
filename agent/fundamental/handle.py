@@ -1,0 +1,231 @@
+"""The function the coordinator calls.
+
+A tool-calling loop chooses the filing tools. Rows, passages, citations, and
+gaps are copied from the tool returns. This function does not call Quant,
+Macro, or EDGAR, and it does not take a price.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pandas as pd
+
+from agent.contract import Citation, Gap, Request, Result
+from agent.fundamental.tools.compute_ratios import compute_ratios
+from agent.fundamental.tools.get_filing_section import get_filing_section
+from agent.fundamental.tools.get_financials import get_financials
+from agent.fundamental.tools.list_filings import list_filings
+from agent.fundamental.tools.report_gap import report_gap
+from agent.fundamental.tools.search_filings import search_filings
+from agent.loop import Tool, live_model, run_tool_loop
+
+_PROMPT = Path(__file__).resolve().parent / "prompt.md"
+
+
+def handle(
+    request: Request,
+    snapshot: Path | str | None = None,
+    universe: Path | str | None = None,
+    *,
+    model=None,
+) -> Result:
+    allowed = tuple(request.tickers)
+    outcome = run_tool_loop(
+        _PROMPT.read_text(),
+        _user(request),
+        _tools(allowed, request.as_of, snapshot, universe),
+        model if model is not None else live_model(),
+    )
+    rows: list[dict] = []
+    passages: list[dict] = []
+    gaps: list[Gap] = []
+    for trace in outcome.traces:
+        if trace.error is not None:
+            continue
+        if trace.name == "report_gap":
+            gaps.append(Gap(trace.value["kind"], trace.value["name"]))
+        elif trace.name in {"get_filing_section", "search_filings"}:
+            passages.extend(_passages(trace.value))
+        else:
+            rows.extend(_rows(trace.name, trace.value))
+    text = outcome.text
+    if not allowed:
+        note = "No ticker was on the request."
+        text = f"{text} {note}".strip() if text else note
+    return Result(text, tuple(rows), tuple(passages), tuple(_citations(rows + passages)), tuple(_unique(gaps)))
+
+
+def _tools(allowed, as_of, snapshot, universe) -> list[Tool]:
+    def financials(ticker: str, statement: str, period: str, concept: str | None = None):
+        refused = _refused(ticker, allowed)
+        if refused:
+            raise ValueError(refused)
+        frame = get_financials(ticker, statement, period, as_of=as_of, snapshot=snapshot, universe=universe)
+        if concept:
+            frame = frame.loc[frame["concept"] == concept]
+            if frame.empty:
+                raise ValueError(f"unknown concept: {concept}")
+        return _records(frame)
+
+    def ratios(ticker: str, period: str, ratio: str | None = None):
+        refused = _refused(ticker, allowed)
+        if refused:
+            raise ValueError(refused)
+        return _records(compute_ratios(ticker, period, ratio=ratio, as_of=as_of, snapshot=snapshot, universe=universe))
+
+    def section(ticker: str, form: str, item: str):
+        refused = _refused(ticker, allowed)
+        if refused:
+            raise ValueError(refused)
+        return _record(get_filing_section(ticker, form, item, as_of=as_of, snapshot=snapshot, universe=universe))
+
+    def search(tickers: str | list[str] | tuple[str, ...], query: str, item: str | None = None, period: str | None = None):
+        names = (tickers,) if isinstance(tickers, str) else tuple(tickers)
+        for name in names:
+            refused = _refused(name, allowed)
+            if refused:
+                raise ValueError(refused)
+        hits = _records(
+            search_filings(names, query, item=item, period=period, as_of=as_of, snapshot=snapshot, universe=universe)
+        )
+        for hit in hits:
+            hit["found"] = True
+        return hits
+
+    def filings(ticker: str):
+        refused = _refused(ticker, allowed)
+        if refused:
+            raise ValueError(refused)
+        return _records(list_filings(ticker, as_of=as_of, snapshot=snapshot, universe=universe))
+
+    return [
+        Tool("get_financials", "One statement from the filing cache.", _params(
+            {"ticker": _string(), "statement": _string(), "period": _string(), "concept": _string()},
+            ("ticker", "statement", "period"),
+        ), financials),
+        Tool("compute_ratios", "Accounting ratios from statement lines. No price and no market multiple.", _params(
+            {"ticker": _string(), "period": _string(), "ratio": _string()},
+            ("ticker", "period"),
+        ), ratios),
+        Tool("get_filing_section", "The business, risk factors, or MD&A of one filing.", _params(
+            {"ticker": _string(), "form": _string(), "item": _string()},
+            ("ticker", "form", "item"),
+        ), section),
+        Tool("search_filings", "Quotes from the named companies' filing text.", _params(
+            {"tickers": _string(), "query": _string(), "item": _string(), "period": _string()},
+            ("tickers", "query"),
+        ), search),
+        Tool("list_filings", "The 10-K and 10-Q index for one company.", _params(
+            {"ticker": _string()},
+            ("ticker",),
+        ), filings),
+        Tool("report_gap", "Record a price, macro series, or portfolio-math hole. Do not fetch it.", _params(
+            {"kind": _string(), "name": _string()},
+            ("kind", "name"),
+        ), report_gap),
+    ]
+
+
+def _user(request: Request) -> str:
+    names = ", ".join(request.tickers) if request.tickers else "none"
+    as_of = request.as_of if request.as_of is not None else "none"
+    return f"Question: {request.question}\nTickers: {names}\nas_of: {as_of}"
+
+
+def _refused(ticker: str, allowed: tuple[str, ...]) -> str | None:
+    if ticker not in allowed:
+        return f"{ticker} was not on the request."
+    return None
+
+
+def _rows(name: str, value) -> list[dict]:
+    records = value if isinstance(value, list) else [value]
+    rows = []
+    for record in records:
+        row = dict(record)
+        if name == "list_filings":
+            row["kind"] = "filing"
+            row["concept"] = "filing"
+            row["period_end"] = row.get("period_of_report")
+            row["found"] = True
+            row["value"] = None
+        elif name == "compute_ratios":
+            row["kind"] = "ratio"
+        else:
+            row["kind"] = "line"
+        rows.append(row)
+    return rows
+
+
+def _passages(value) -> list[dict]:
+    records = value if isinstance(value, list) else [value]
+    passages = []
+    for record in records:
+        passage = dict(record)
+        passage["kind"] = "passage"
+        passage["concept"] = passage.get("item")
+        passage["found"] = bool(passage.get("found"))
+        passages.append(passage)
+    return passages
+
+
+def _citations(rows: list[dict]) -> list[Citation]:
+    citations = []
+    seen = set()
+    for row in rows:
+        accession = row.get("accession")
+        if not row.get("found") or not accession or pd.isna(accession):
+            continue
+        citation = Citation(
+            source="filing",
+            ticker=str(row.get("ticker") or ""),
+            date=str(row.get("filing_date") or ""),
+            id=str(accession),
+            form=str(row.get("form") or ""),
+            period_end=str(row.get("period_end") or ""),
+            concept=str(row.get("concept") or row.get("item") or ""),
+        )
+        key = (citation.id, citation.concept, citation.period_end)
+        if key in seen:
+            continue
+        seen.add(key)
+        citations.append(citation)
+    return citations
+
+
+def _unique(gaps: list[Gap]) -> list[Gap]:
+    unique = []
+    for gap in gaps:
+        if gap not in unique:
+            unique.append(gap)
+    return unique
+
+
+def _records(frame: pd.DataFrame) -> list[dict]:
+    return [_record(row) for _, row in frame.iterrows()]
+
+
+def _record(row) -> dict:
+    return {column: _plain(row[column]) for column in row.index}
+
+
+def _plain(value):
+    if value is None:
+        return None
+    try:
+        if pd.isna(value):
+            return None
+    except TypeError:
+        return value
+    if hasattr(value, "item"):
+        return value.item()
+    return value
+
+
+def _params(properties: dict, required: tuple[str, ...]) -> dict:
+    return {"type": "object", "properties": properties, "required": list(required)}
+
+
+def _string() -> dict:
+    return {"type": "string"}

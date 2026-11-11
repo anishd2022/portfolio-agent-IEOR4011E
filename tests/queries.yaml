@@ -1,0 +1,126 @@
+# The shared query list. Fundamental rows are checked by calling the tools.
+# Other rows are named here and are not run by this package.
+# as_of is the snapshot date. Assert the tool and the number, not the wording.
+
+- id: apple-revenue
+  question: What was Apple's revenue last fiscal year?
+  tickers: [AAPL]
+  as_of: "2026-11-10"
+  subagents: [fundamental]
+  run: true
+  tool: get_financials
+  statement: income
+  period: latest-annual
+  concept: revenue
+  expect:
+    found: true
+    value: 478834000000
+    tag: RevenueFromContractWithCustomerExcludingAssessedTax
+    accession: "0000320193-26-000026"
+    period_end: "2026-09-26"
+
+- id: apple-gross-margin
+  question: What was Apple's gross margin?
+  tickers: [AAPL]
+  as_of: "2026-11-10"
+  subagents: [fundamental]
+  run: true
+  tool: compute_ratios
+  period: latest-annual
+  ratio: gross_margin
+  expect:
+    found: true
+    period_end: "2026-09-26"
+    revenue: 478834000000
+    cost_of_revenue: 245232000000
+    accession: "0000320193-26-000026"
+
+- id: apple-china
+  question: What does Apple's 10-K say about China?
+  tickers: [AAPL]
+  as_of: "2026-11-10"
+  subagents: [fundamental]
+  run: true
+  tool: search_filings
+  query: China
+  expect:
+    accession: "0000320193-26-000026"
+    text_contains: China
+    absent_accession: "0000018230-26-000008"
+
+- id: apple-pe
+  question: What is Apple's P/E?
+  tickers: [AAPL]
+  as_of: "2026-11-10"
+  subagents: [fundamental, quant]
+  run: true
+  tool: get_financials
+  statement: income
+  period: latest-annual
+  concept: eps_diluted
+  expect:
+    found: true
+    accession: "0000320193-26-000026"
+    period_end: "2026-09-26"
+    gaps:
+      - {kind: price, name: AAPL}
+    no_multiple: true
+
+- id: apple-revenue-missing
+  question: What is Apple's revenue?
+  tickers: [AAPL]
+  as_of: "2026-11-10"
+  subagents: [fundamental]
+  run: true
+  tool: get_financials
+  statement: income
+  period: latest-annual
+  concept: revenue
+  snapshot: no-revenue
+  expect:
+    found: false
+
+- id: exxon-revenue-and-oil
+  question: What was Exxon's revenue, and what did oil do?
+  tickers: [XOM]
+  as_of: "2026-11-10"
+  subagents: [fundamental, quant]
+  run: false
+  tool: get_financials
+  statement: income
+  period: latest-annual
+  concept: revenue
+  expect:
+    gaps:
+      - {kind: price, name: oil}
+    revenue_asserted: false
+
+- id: apple-sharpe
+  question: What is Apple's Sharpe ratio over the last year?
+  tickers: [AAPL]
+  as_of: "2026-11-10"
+  subagents: [quant]
+  run: false
+
+- id: ten-year-yield
+  question: What is the 10-year Treasury yield?
+  tickers: []
+  as_of: "2026-11-10"
+  subagents: [macro]
+  run: false
+
+- id: duration
+  question: What is duration?
+  tickers: []
+  as_of: "2026-11-10"
+  subagents: []
+  run: false
+  explanation: true
+
+- id: pasta
+  question: Write a recipe for pasta.
+  tickers: []
+  as_of: "2026-11-10"
+  subagents: []
+  run: false
+  refused: true

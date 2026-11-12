@@ -24,7 +24,9 @@ public snapshot has been ingested, run the identical agent path on real FRED
 data:
 
 ```bash
-python -m agent.macro.ingest --start 2006-01-01
+python -m agent.macro.ingest --transport api --start 2006-01-01
 python demos/macro_demo.py --snapshot data/macro
 ```
+
+The ingest command reads `FRED_API_KEY` from the repository's ignored `.env`.
 

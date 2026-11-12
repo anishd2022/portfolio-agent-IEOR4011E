@@ -25,7 +25,7 @@ curve is `DGS10 - DGS2`.
 
 ## Snapshot
 
-`python -m agent.macro.ingest` retrieves public FRED CSV data and writes:
+`python -m agent.macro.ingest` retrieves public FRED data and writes:
 
 - `data/macro/observations.parquet`: long, one series/date observation per row;
 - `data/macro/manifest.json`: extraction date, requested coverage, source, and
@@ -34,6 +34,12 @@ curve is `DGS10 - DGS2`.
 The answering tools read only that snapshot. They never call FRED. Native
 frequencies remain sparse; monthly and quarterly releases are not forward-filled
 to daily dates. Every tool applies `Request.as_of` before selecting data.
+
+The default `auto` transport uses FRED's official JSON API when
+`FRED_API_KEY` is present in the environment or ignored `.env`, and falls back
+to the public graph CSV endpoint when no key is configured. `--transport api`
+is recommended for a deterministic setup check. The key is never written to
+rows, manifests, logs, or committed files.
 
 ## Tools
 
@@ -69,7 +75,7 @@ has written `data/macro/observations.parquet`.
 
 ## Known deployment item
 
-The official FRED graph endpoint timed out from Cheryl's current network on 12
-Nov 2026 after three bounded attempts. The ingest code and offline tests are
-complete; build and commit the public snapshot from a network that can reach
-FRED before the demo.
+The public graph CSV endpoint timed out from Cheryl's current network on 12
+Nov 2026 after three bounded attempts. Official keyed-API ingestion is now the
+preferred route. If both official endpoints time out, switch networks or build
+and commit the public snapshot from a teammate's reachable environment.

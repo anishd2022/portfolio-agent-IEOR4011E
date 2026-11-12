@@ -21,9 +21,11 @@ Downloading filings also needs a name and email in `EDGAR_IDENTITY`. The SEC doe
 
 The price snapshot is built with `python -m agent.quant.ingest` (Yahoo, no key). Add `--bloomberg-csv data/quant/bloomberg/<file>.csv` to splice a terminal export; that folder is gitignored because the licence bars redistribution.
 
-The macro snapshot is built with `python -m agent.macro.ingest` (public FRED
-data, no key). FRED access is an ingest job only; the answering agent reads the
-local snapshot and never makes a live data request.
+The macro snapshot is built with `python -m agent.macro.ingest`. Put a free
+`FRED_API_KEY` in `.env` and the ingest job automatically uses FRED's official
+JSON API; without a key it uses the public CSV endpoint. FRED access is an
+ingest job only—the answering agent reads the local snapshot and never makes a
+live data request.
 
 Run the no-key Macro demo with `python demos/macro_demo.py`. It uses a
 prominently labelled synthetic fixture. After ingest, add `--snapshot

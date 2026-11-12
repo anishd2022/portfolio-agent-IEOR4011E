@@ -4,3 +4,5 @@
 __pycache__/
 # Bloomberg Terminal exports: the licence bars redistribution
 data/quant/bloomberg/
+# Local embedding cache. Rebuilt the first time a company is searched.
+data/fundamentals/vectors.parquet

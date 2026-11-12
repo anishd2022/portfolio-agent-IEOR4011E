@@ -22,6 +22,10 @@
     "PFE",
     "PG",
     "UNH",
-    "WMT"
-  ]
+    "WMT",
+    "XOM"
+  ],
+  "xom_added": "2026-11-12",
+  "xom_cik": "0000034088",
+  "xom_note": "Added for the step 12 revenue check. The other tickers remain the 2026-11-10 extraction."
 }

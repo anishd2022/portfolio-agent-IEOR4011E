@@ -37,11 +37,23 @@ CHECKED = [
 ]
 
 
-def test_sample_covers_twenty_companies_from_2024():
+def test_sample_covers_the_checked_companies_from_2024():
     filings = read_filings()
-    assert filings["cik"].nunique() == 20
+    assert {ticker for ticker, *_rest in CHECKED} <= set(filings["ticker"])
     assert len(CHECKED) == 20
     assert filings["filing_date"].min() >= "2024-01-01"
+
+
+def test_exxon_revenue_matches_the_10k():
+    income = get_financials("XOM", "income", "latest-annual", as_of="2026-11-10")
+    _assert_line(
+        income,
+        "revenue",
+        332238000000,
+        "Revenues",
+        "0000034088-26-000045",
+        "2026-02-18",
+    )
 
 
 def test_checked_lines_match_the_10k():

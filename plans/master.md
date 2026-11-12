@@ -36,7 +36,7 @@ The subagents split the work by data, not by how hard the math is.
 
 **Macro** owns the economy. Its source is series such as interest rates, inflation, and growth. The Fed funds rate and the 10-year yield live here. It does not read a 10-K, and it does not price a portfolio. A company's interest expense is not a macro series. That line is on the income statement.
 
-**Fundamental** owns the company filing. Its source is the 10-K and 10-Q: the statements, the accounting ratios computed only from those statements, and the prose (business, risk factors, MD&A). It does not see prices, and it does not see FRED. It does not produce a weight, a trade, or a rates forecast. Management discussing rates or oil inside the MD&A is still a Fundamental passage. The passage is a quote. The rate and the oil price come from the other agents. The build notes are in [fundamental.md](fundamental.md).
+**Fundamental** owns the company filing. Its source is the 10-K and 10-Q: the statements, the accounting ratios computed only from those statements, and the prose of the primary document. Business, risk factors, and MD&A are the named sections. Search also covers the rest of that document. It does not see prices, and it does not see FRED. It does not produce a weight, a trade, or a rates forecast. Management discussing rates or oil inside the MD&A is still a Fundamental passage. The passage is a quote. The rate and the oil price come from the other agents. The build notes are in [fundamental.md](fundamental.md).
 
 A question can need more than one. "Should I buy Apple, and what happens to my portfolio if rates rise" is Fundamental for Apple's filings, Quant for the price and the portfolio math, and Macro for the rate move.
 
@@ -102,7 +102,7 @@ Every subagent has the same shape:
 
 The chat model needs an OpenAI API key. The key lives in `.env` as `OPENAI_API_KEY`, which is gitignored. `.env.example` names that variable and does not contain the secret. The model is `gpt-5.6-terra` and the host is `https://api.openai.com/v1`, both set in code. All three subagents use that model and that key. Fundamental's filing-text ranker is a separate local embedding model and does not use this key. EDGAR still needs no API key. Its identity is a name and an email in `EDGAR_IDENTITY`.
 
-Each subagent answers from its own local snapshot. It does not query EDGAR, a price API, FRED, or WRDS while it is answering. Ingest is a separate job, run ahead of time, with the extraction date recorded. A missing name can be filled on demand and written into the snapshot. That is a cache miss, not the normal path. The names in the query set are ingested before the demo.
+Each subagent answers from its own local snapshot. It does not query EDGAR, a price API, FRED, or WRDS while it is answering. Ingest is a separate job, run ahead of time, with the extraction date recorded. A missing name can be filled on demand and written into the snapshot. That is a cache miss, not the normal path. The names in the query set are ingested before the demo. Fundamental does not embed during a question. It reads a precomputed embedding file, and a company missing from that file returns no passage. The later store for the whole universe is a cloud database. That design is not chosen yet.
 
 SQL is the same shape if we later want it. SQLite would be enough for this project, because it is one file and it does not need a server. Postgres is the step we would take if more than one person were querying a deployed copy at the same time. We are not starting on Postgres. The tools would not change. Only the reader behind them would.
 
@@ -181,7 +181,6 @@ Fundamental's own unit tests, which never call the chat provider, are listed in 
 
 ## Open items
 
-- Freeze the universe: a dated S&P 500 constituent file. The cross-asset instruments are decided: 46 ETFs and crypto pairs (Universe A, in [quant.md](quant.md)), tagged `fund` or `no-filing`.
 - Who owns the coordinator and Macro. Mo owns Quant. Anish and MinSung own Fundamental. Whether they split "download and parse" from "tools and routing" is still open.
 - The demo cap on the human feedback loop. The agent revision cap is two. The subagent tool loop is capped at eight calls.
 - The coordinator's agent framework, chosen when the coordinator is built.
@@ -197,3 +196,4 @@ Fundamental's own unit tests, which never call the chat provider, are listed in 
 - 9 Nov 2026. Split this plan into the files in `Final_Project/plans/`. This file is the architecture. The Fundamental build notes moved to `fundamental.md`.
 - 10 Nov 2026. Each subagent answers through a tool-calling loop and one shared chat model. The model picks that agent's tools. Rows and citations are copied from the tool returns. The API key sits in `.env` as `OPENAI_API_KEY`. The model is `gpt-5.6-terra` at `https://api.openai.com/v1`. The coordinator's framework is still chosen later, and it only wraps the three `handle()` calls.
 - 12 Nov 2026. Quant v1. Universe A is 46 ETFs and crypto pairs across equities, sectors, rates and credit, commodities, FX, and crypto, added to `data/universe.parquet` (asset classes `fx` and `crypto` added). ETFs rather than futures: Yahoo's front-month splices jump at rolls and printed a negative oil price. Prices come from Yahoo into `data/quant/`, with an optional Bloomberg history spliced on returns and checked at the seam. Gap kinds `filing` and `user_input` added. Quant rows in `tests/queries.yaml` use `quant_run`.
+- 12 Nov 2026. The S&P 500 list is frozen from the SPY holdings of 11 Nov 2026 into `data/sp500.csv` and `data/universe.parquet`. 503 tickers, 500 companies, one snapshot date. XOM is Exxon Mobil Corp, CIK `0000034088`. Oil, gold, and bonds stay the Universe A funds. The new operating companies are not in the price snapshot.

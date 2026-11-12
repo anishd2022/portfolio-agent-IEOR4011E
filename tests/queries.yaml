@@ -92,15 +92,20 @@
   tickers: [XOM]
   as_of: "2026-11-10"
   subagents: [fundamental, quant]
-  run: false
+  run: true
   tool: get_financials
   statement: income
   period: latest-annual
   concept: revenue
   expect:
+    found: true
+    value: 332238000000
+    tag: Revenues
+    accession: "0000034088-26-000045"
+    period_end: "2025-12-31"
     gaps:
       - {kind: price, name: oil}
-    revenue_asserted: false
+    revenue_asserted: true
 
 - id: apple-sharpe
   question: What is Apple's Sharpe ratio over the last year?

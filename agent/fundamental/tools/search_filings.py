@@ -1,19 +1,20 @@
 """Search filing prose for companies the caller already named.
 
-Chunks come from the section Markdown. The CIK filter runs before any
-similarity score. Each chunk is a local term-frequency vector, and the score
-is cosine similarity with the query. There is no hosted model and no call to
-EDGAR. A hit is a quote with a citation, not a reported number.
+Chunks come from document.md, the full primary document, when that file
+exists. Otherwise they come from the named section files. The CIK filter
+runs before any similarity score. The score is cosine similarity with BAAI/bge-small-en-v1.5,
+run locally. Vectors for one CIK are written to vectors.parquet the first
+time that company is searched. A test passes embed so pytest does not load
+the model. A hit is a quote with a citation, not a reported number.
 """
 
 from __future__ import annotations
 
-import math
 import re
-from collections import Counter
 from datetime import date
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from agent.fundamental.sections import read_section
@@ -40,16 +41,17 @@ _COLUMNS = (
     "text",
     "score",
 )
-_WORDS = re.compile(r"[a-z0-9]+")
-_STOP = frozenset(
-    """
-    a an the of and or to for in on at by from with about what does do is are was
-    were be been say says said mention mentions discuss discusses how why which
-    who this that these those it its their company companies filing filings form
-    """.split()
-)
+MODEL_NAME = "BAAI/bge-small-en-v1.5"
+# The model card asks for this on a retrieval query. Passages stay unprefixed.
+_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
+_VECTORS = "vectors.parquet"
+_MODEL_VERSION = "bge-small-en-v1.5-document"
+_ITEM_HEADING = re.compile(r"^Item\s+(\d+[A-Z]?)[.\u2013\u2014\-:]", re.I)
 _CHUNK_WORDS = 180
 _CACHE: dict[tuple, list[dict]] = {}
+# Tests assign a function here so a run of pytest does not download the model.
+_encoder = None
+_model = None
 
 
 def search_filings(
@@ -61,6 +63,8 @@ def search_filings(
     snapshot: Path | str | None = None,
     universe: Path | str | None = None,
     limit: int = 5,
+    *,
+    embed=None,
 ) -> pd.DataFrame:
     names = (tickers,) if isinstance(tickers, str) else tuple(tickers)
     if not names:
@@ -70,20 +74,21 @@ def search_filings(
     directory = snapshot_dir() if snapshot is None else Path(snapshot)
     universe_frame = load_universe(universe)
     allowed = _allowed(names, period, as_of_text, directory, universe_frame)
-    query_counts = Counter(_tokens(query))
-    if not query_counts or not allowed:
+    if not str(query).strip() or not allowed:
         return _empty()
 
+    chunks = _chunks(directory, set(allowed), universe_frame)
+    kept = {id(chunk) for chunk in chunks if _selected(chunk, allowed, item_name, as_of_text)}
+    if not kept:
+        return _empty()
+    encoder, cache = _encoder_for(embed)
+    vectors = _vectors(directory, chunks, encoder, cache)
+    query_vector = _encode(encoder, [query], query=True)[0]
     scored = []
-    for chunk in _chunks(directory, set(allowed), universe_frame):
-        period_end = allowed.get(chunk["cik"])
-        if period_end is not None and chunk["period_end"] != period_end:
+    for chunk, vector in zip(chunks, vectors):
+        if id(chunk) not in kept:
             continue
-        if item_name is not None and chunk["item"] != item_name:
-            continue
-        if chunk["filing_date"] > as_of_text:
-            continue
-        score = _cosine(query_counts, Counter(_tokens(f"{chunk['name']} {chunk['text']}")))
+        score = _cosine(query_vector, vector)
         if score <= 0:
             continue
         scored.append({**chunk, "score": score})
@@ -119,7 +124,7 @@ def _company_chunks(directory: Path, cik: str, name: str) -> list[dict]:
     root = directory / "sections" / cik
     if not root.is_dir():
         return []
-    files = sorted(root.glob("*/*.md"))
+    files = _source_files(root)
     stamp = tuple((str(path), path.stat().st_mtime_ns) for path in files)
     key = (str(directory), cik, stamp)
     cached = _CACHE.get(key)
@@ -133,26 +138,49 @@ def _company_chunks(directory: Path, cik: str, name: str) -> list[dict]:
     return rows
 
 
+def _source_files(root: Path) -> list[Path]:
+    files = []
+    for accession in sorted(path for path in root.iterdir() if path.is_dir()):
+        document = accession / "document.md"
+        if document.is_file():
+            files.append(document)
+        else:
+            files.extend(sorted(accession.glob("*.md")))
+    return files
+
+
 def _chunk_section(fields: dict[str, str], body: str, name: str) -> list[dict]:
-    heading = fields.get("item", "")
-    blocks: list[tuple[str, list[str]]] = []
+    file_item = fields.get("item", "")
+    form = fields.get("form", "")
+    heading = file_item
+    current = file_item
+    blocks: list[tuple[str, str, list[str]]] = []
     words: list[str] = []
+
+    def flush() -> None:
+        if words:
+            blocks.append((heading, current, words.copy()))
+            words.clear()
+
     for line in body.splitlines():
         text = line.strip()
         if not text:
             continue
+        named = _named_item(text, form) if file_item == "document" else None
+        if named:
+            flush()
+            heading = text
+            current = named
+            continue
         if _heading(text):
-            if words:
-                blocks.append((heading, words))
-                words = []
+            flush()
             heading = text
             continue
         words.extend(text.split())
-    if words:
-        blocks.append((heading, words))
+    flush()
 
     rows = []
-    for block_heading, block_words in blocks:
+    for block_heading, item_name, block_words in blocks:
         for start in range(0, len(block_words), _CHUNK_WORDS):
             window = block_words[start : start + _CHUNK_WORDS]
             quote = block_heading + "\n" + " ".join(window)
@@ -165,7 +193,7 @@ def _chunk_section(fields: dict[str, str], body: str, name: str) -> list[dict]:
                     "filing_date": fields.get("filing_date", ""),
                     "period_end": fields.get("period_of_report", ""),
                     "accession": fields.get("accession", ""),
-                    "item": fields.get("item", ""),
+                    "item": item_name,
                     "text": quote.strip(),
                 }
             )
@@ -180,22 +208,144 @@ def _heading(line: str) -> bool:
     return line[-1] not in ".!?;:"
 
 
-def _tokens(text: str) -> list[str]:
-    return [
-        token
-        for token in _WORDS.findall(text.lower())
-        if len(token) >= 3 and token not in _STOP and not token.isdigit()
-    ]
+def _selected(chunk: dict, allowed: dict[str, str | None], item_name: str | None, as_of_text: str) -> bool:
+    period_end = allowed.get(chunk["cik"])
+    if period_end is not None and chunk["period_end"] != period_end:
+        return False
+    if item_name is not None and chunk["item"] != item_name:
+        return False
+    return chunk["filing_date"] <= as_of_text
 
 
-def _cosine(query: Counter, document: Counter) -> float:
-    dot = sum(query[token] * document[token] for token in query)
-    if dot <= 0:
+def _encoder_for(embed):
+    if embed is not None:
+        return embed, False
+    if _encoder is not None:
+        return _encoder, False
+    return embed_passages, True
+
+
+def embed_passages(texts, *, query: bool = False) -> list[list[float]]:
+    prepared = [f"{_QUERY_PREFIX}{text}" for text in texts] if query else list(texts)
+    encoded = _load_model().embed(prepared)
+    return [vector.tolist() for vector in encoded]
+
+
+def _load_model():
+    global _model
+    if _model is None:
+        from fastembed import TextEmbedding
+
+        _model = TextEmbedding(MODEL_NAME)
+    return _model
+
+
+def _vectors(directory: Path, chunks: list[dict], encoder, cache: bool) -> list[list[float]]:
+    grouped: dict[str, list[int]] = {}
+    for index, chunk in enumerate(chunks):
+        grouped.setdefault(chunk["cik"], []).append(index)
+    vectors: list[list[float] | None] = [None] * len(chunks)
+    for cik, indexes in grouped.items():
+        company = [chunks[index] for index in indexes]
+        encoded = _company_vectors(directory, cik, company, _stamp(directory, cik), encoder, cache)
+        for index, vector in zip(indexes, encoded):
+            vectors[index] = vector
+    return vectors
+
+
+def _company_vectors(directory, cik, chunks, stamp, encoder, cache: bool) -> list[list[float]]:
+    if not chunks:
+        return []
+    if not cache:
+        return _encode(encoder, [_embed_input(chunk) for chunk in chunks], query=False)
+    path = Path(directory) / _VECTORS
+    frame = _read_vectors(path)
+    if frame.empty:
+        saved = frame
+    else:
+        saved = frame[(frame["cik"] == cik) & (frame["source_stamp"] == stamp) & (frame["model"] == _MODEL_VERSION)]
+    if _same_chunks(saved, chunks):
+        return [[float(value) for value in vector] for vector in saved["vector"]]
+    vectors = _encode(encoder, [_embed_input(chunk) for chunk in chunks], query=False)
+    rows = []
+    for chunk, vector in zip(chunks, vectors):
+        rows.append({**chunk, "vector": vector, "source_stamp": stamp, "model": _MODEL_VERSION})
+    fresh = pd.DataFrame(rows)
+    kept = fresh if frame.empty else pd.concat([frame[frame["cik"] != cik], fresh], ignore_index=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    kept.to_parquet(path, index=False)
+    return vectors
+
+
+def _same_chunks(saved: pd.DataFrame, chunks: list[dict]) -> bool:
+    if len(saved) != len(chunks):
+        return False
+    for column in ("text", "name", "accession", "item"):
+        stored = [str(value) for value in saved[column]]
+        current = [str(chunk[column]) for chunk in chunks]
+        if stored != current:
+            return False
+    return True
+
+
+def _read_vectors(path: Path) -> pd.DataFrame:
+    if not path.exists():
+        return pd.DataFrame()
+    frame = pd.read_parquet(path)
+    if "cik" not in frame.columns or "model" not in frame.columns:
+        return pd.DataFrame()
+    return frame
+
+
+def _stamp(directory: Path, cik: str) -> str:
+    root = directory / "sections" / cik
+    if not root.is_dir():
+        return ""
+    return "|".join(
+        f"{path.relative_to(root)}:{path.stat().st_mtime_ns}" for path in _source_files(root)
+    )
+
+
+def _named_item(line: str, form: str) -> str | None:
+    if len(line) > 180:
+        return None
+    match = _ITEM_HEADING.match(line)
+    if not match:
+        return None
+    number = match.group(1).upper()
+    annual = form.upper().startswith("10-K")
+    quarterly = form.upper().startswith("10-Q")
+    if number == "1A":
+        return "risk_factors"
+    if number == "1" and annual:
+        return "business"
+    if number == "7" and annual:
+        return "mda"
+    if number == "2" and quarterly:
+        return "mda"
+    return f"item_{number.lower()}"
+
+
+def _embed_input(chunk: dict) -> str:
+    name = chunk["name"].strip()
+    if not name:
+        return chunk["text"]
+    return f"{name}\n{chunk['text']}"
+
+
+def _encode(encoder, texts: list[str], *, query: bool) -> list[list[float]]:
+    if not texts:
+        return []
+    return [[float(value) for value in vector] for vector in encoder(texts, query=query)]
+
+
+def _cosine(left, right) -> float:
+    one = np.asarray(left, dtype=np.float64)
+    other = np.asarray(right, dtype=np.float64)
+    denom = float(np.linalg.norm(one) * np.linalg.norm(other))
+    if denom == 0.0:
         return 0.0
-    query_norm = math.sqrt(sum(count * count for count in query.values()))
-    if query_norm == 0:
-        return 0.0
-    return dot / query_norm
+    return float(np.dot(one, other) / denom)
 
 
 def _item(item: str) -> str:

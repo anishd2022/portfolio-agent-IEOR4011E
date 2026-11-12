@@ -1,7 +1,8 @@
-"""Markdown section files.
+"""Markdown filing text.
 
-One file per section per filing. The header is the citation. The body is the text.
-The tools open these files. They do not open the HTML.
+document.md is the visible text of one primary document. The header is the
+citation. The body is the text. The tools open this file. They do not open
+the HTML.
 """
 
 from __future__ import annotations
@@ -9,9 +10,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent.fundamental.schema import FILING_COLUMNS
-
-ITEMS = ("business", "risk_factors", "mda")
-
 
 def section_path(directory: Path | str, cik: str, accession: str, item: str) -> Path:
     return Path(directory) / "sections" / cik / accession / f"{item}.md"

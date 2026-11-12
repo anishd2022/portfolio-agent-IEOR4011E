@@ -1,14 +1,18 @@
-"""Search stays inside the companies the caller named."""
+"""Search stays inside the companies the caller named.
+
+The vectors in these tests are supplied by the test. Pytest does not load
+BAAI/bge-small-en-v1.5.
+"""
 
 from pathlib import Path
 
 import pandas as pd
 
 from agent.fundamental.sections import write_section
-from agent.fundamental.tools.search_filings import search_filings
+from agent.fundamental.tools.search_filings import _company_vectors, search_filings
 
 
-def test_search_for_one_company_does_not_return_the_other(tmp_path: Path):
+def test_search_for_one_company_does_not_return_the_other(tmp_path: Path, monkeypatch):
     universe = tmp_path / "universe.parquet"
     snapshot = tmp_path / "snapshot"
     _universe(universe)
@@ -28,18 +32,29 @@ def test_search_for_one_company_does_not_return_the_other(tmp_path: Path):
         "risk_factors",
         "Beta also supplies widgets and buys parts from Alpha.",
     )
+    seen: list[str] = []
 
+    def embed(texts, *, query=False):
+        seen.extend(texts)
+        return [[1.0, 0.0] if "widget" in text.lower() else [0.0, 1.0] for text in texts]
+
+    def _model(*args, **kwargs):
+        raise AssertionError("the embedding model was loaded")
+
+    monkeypatch.setattr("agent.fundamental.tools.search_filings.embed_passages", _model)
     hits = search_filings(
         "ONE",
         "widgets",
         as_of="2026-11-10",
         snapshot=snapshot,
         universe=universe,
+        embed=embed,
     )
     assert list(hits["ticker"]) == ["ONE"]
     assert list(hits["accession"]) == ["0000000001-25-000001"]
     assert "widgets" in hits.iloc[0]["text"]
     assert "0000000002-25-000001" not in set(hits["accession"])
+    assert all("Beta" not in text for text in seen)
 
 
 def test_item_filter_drops_the_other_section(tmp_path: Path):
@@ -84,6 +99,83 @@ def test_item_filter_drops_the_other_section(tmp_path: Path):
     assert "Tariffs" in risks.iloc[0]["text"]
 
 
+def test_vectors_for_one_company_are_written_once(tmp_path: Path):
+    calls = []
+
+    def embed(texts, *, query=False):
+        calls.append(list(texts))
+        return [[1.0, 0.0] for _ in texts]
+
+    first_company = [_piece("0000000001", "Alpha", "0000000001-25-000001", "Alpha supplies widgets.")]
+    second_company = [_piece("0000000002", "Beta", "0000000002-25-000001", "Beta buys parts.")]
+    first = _company_vectors(tmp_path, "0000000001", first_company, "stamp-a", embed, True)
+    again = _company_vectors(tmp_path, "0000000001", first_company, "stamp-a", embed, True)
+    _company_vectors(tmp_path, "0000000002", second_company, "stamp-b", embed, True)
+    _company_vectors(tmp_path, "0000000001", first_company, "stamp-c", embed, True)
+    table = pd.read_parquet(tmp_path / "vectors.parquet")
+    assert first == again
+    assert len(calls) == 3
+    assert set(table["cik"]) == {"0000000001", "0000000002"}
+    assert list(table.loc[table["cik"] == "0000000001", "source_stamp"]) == ["stamp-c"]
+
+
+def test_search_chunks_the_whole_document(tmp_path: Path):
+    universe = tmp_path / "universe.parquet"
+    snapshot = tmp_path / "snapshot"
+    _universe(universe)
+    _section(
+        snapshot,
+        "0000000001",
+        "ONE",
+        "0000000001-25-000001",
+        "risk_factors",
+        "Only the named risk file mentions zirconium alloys.",
+    )
+    _section(
+        snapshot,
+        "0000000001",
+        "ONE",
+        "0000000001-25-000001",
+        "document",
+        "\n".join(
+            [
+                "Item 1A. Risk Factors",
+                "Tariffs on imports are a supply risk.",
+                "Item 3. Legal Proceedings",
+                "The company is a defendant in a supply contract case.",
+            ]
+        ),
+    )
+
+    legal = search_filings(
+        "ONE",
+        "defendant contract",
+        as_of="2026-11-10",
+        snapshot=snapshot,
+        universe=universe,
+    )
+    risks = search_filings(
+        "ONE",
+        "tariffs",
+        item="risk factors",
+        as_of="2026-11-10",
+        snapshot=snapshot,
+        universe=universe,
+    )
+    named_only = search_filings(
+        "ONE",
+        "zirconium alloys",
+        as_of="2026-11-10",
+        snapshot=snapshot,
+        universe=universe,
+    )
+    assert list(legal["item"]) == ["item_3"]
+    assert "defendant" in legal.iloc[0]["text"]
+    assert list(risks["item"]) == ["risk_factors"]
+    assert "Tariffs" in risks.iloc[0]["text"]
+    assert named_only.empty
+
+
 def test_apple_china_search_stays_inside_apple():
     hits = search_filings("AAPL", "China mainland", as_of="2026-11-10")
     assert not hits.empty
@@ -114,6 +206,20 @@ def _universe(path: Path) -> None:
             },
         ]
     ).astype("string").to_parquet(path, index=False)
+
+
+def _piece(cik: str, name: str, accession: str, sentence: str) -> dict:
+    return {
+        "ticker": "ONE" if cik.endswith("1") else "TWO",
+        "cik": cik,
+        "name": name,
+        "form": "10-K",
+        "filing_date": "2025-02-15",
+        "period_end": "2024-12-31",
+        "accession": accession,
+        "item": "risk_factors",
+        "text": sentence,
+    }
 
 
 def _section(directory: Path, cik: str, ticker: str, accession: str, item: str, sentence: str) -> None:

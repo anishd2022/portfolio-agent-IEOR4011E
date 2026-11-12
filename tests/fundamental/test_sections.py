@@ -1,11 +1,11 @@
-"""Section Markdown is what get_filing_section reads. The HTML stays in ingest."""
+"""document.md is what get_filing_section reads. The HTML stays in ingest."""
 
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
-from agent.fundamental.ingest.sections import sections_from_html
+from agent.fundamental.ingest.sections import document_text, sections_from_html
 from agent.fundamental.schema import FACT_COLUMNS
 from agent.fundamental.sections import write_section
 from agent.fundamental.store.snapshot import write_snapshot
@@ -20,6 +20,56 @@ CAT_RISK = (
     "Our business and the industries we serve are highly sensitive "
     "to global and regional economic conditions."
 )
+
+
+def test_parser_accepts_an_emdash_heading_and_skips_a_split_cross_reference():
+    document = """
+    <html><body>
+    <p>Item 1.</p><p>Business</p><p>4</p>
+    <p>Item 1A.</p><p>Risk Factors</p><p>8</p>
+    <p>Item 7.</p><p>Management's Discussion</p><p>20</p>
+    <p>Item 1—Business</p>
+    <p>Costco operates membership warehouses.</p>
+    <p>Item 1A—Risk Factors</p>
+    <p>The company is exposed to commodity prices.</p>
+    <p>Item 7—Management's Discussion and Analysis of Financial Condition and Results of Operations</p>
+    <p>Overview</p>
+    <p>Net sales increased because of higher traffic. See</p>
+    <p>Item 1A. Risk Factors</p>
+    <p>."</p>
+    <p>Comparable sales rose in the year.</p>
+    <p>Item 7A.</p>
+    <p>Quantitative and Qualitative Disclosures About Market Risk</p>
+    </body></html>
+    """
+    sections = sections_from_html(document, "10-K")
+    assert "Costco operates membership warehouses." in sections["business"]
+    assert SENTENCE in sections["risk_factors"]
+    assert "Comparable sales rose in the year." in sections["mda"]
+    assert "\n4\n" not in sections["business"]
+
+
+def test_full_document_keeps_text_outside_the_three_sections():
+    document = """
+    <html><body>
+    <ix:hidden><p>us-gaap:Revenues 999</p></ix:hidden>
+    <p>Item 1. Business</p>
+    <p>The company designs phones.</p>
+    <p>Item 1A. Risk Factors</p>
+    <p>The company is exposed to commodity prices.</p>
+    <p>Item 3. Legal Proceedings</p>
+    <p>The company is a defendant in a supply contract case.</p>
+    <p>Item 7. Management's Discussion and Analysis</p>
+    <p>Net sales increased in the year.</p>
+    </body></html>
+    """
+    text = document_text(document)
+    assert "defendant in a supply contract case" in text
+    assert "designs phones" in text
+    assert "us-gaap:Revenues" not in text
+    sections = sections_from_html(document, "10-K")
+    assert "defendant in a supply contract case" not in sections["business"]
+    assert SENTENCE in sections["risk_factors"]
 
 
 def test_parser_keeps_the_section_and_skips_the_table_of_contents():
@@ -47,7 +97,19 @@ def test_section_file_returns_the_sentence_and_the_item_name(tmp_path: Path):
     _universe(universe)
     filing = _filing()
     write_snapshot(snapshot, pd.DataFrame([filing]), pd.DataFrame(columns=list(FACT_COLUMNS)), {})
-    write_section(snapshot, filing, "risk_factors", f"Item 1A. Risk Factors\n{SENTENCE}\n")
+    write_section(
+        snapshot,
+        filing,
+        "document",
+        "\n".join(
+            [
+                "Item 1A. Risk Factors",
+                SENTENCE,
+                "Item 1B. Unresolved Staff Comments",
+                "None.",
+            ]
+        ),
+    )
 
     result = get_filing_section(
         "EX",

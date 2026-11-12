@@ -1,17 +1,81 @@
 # Macro agent
 
-TBD. Last updated 10 Nov 2026.
+Implemented 12 Nov 2026. The architecture boundary remains in
+[master.md](master.md).
 
-The boundary is in [master.md](master.md). This file is only a placeholder until someone builds it.
+Macro owns public economy series: interest rates, the Treasury curve,
+inflation, real growth, and unemployment. It does not read filings, price a
+security, or calculate portfolio risk. It never calls Fundamental or Quant;
+missing work returns as a typed gap to the coordinator.
 
-Already decided there: Macro owns economy series such as interest rates, inflation, and growth. The Fed funds rate and the 10-year yield live here. A company's interest expense does not. It does not read a 10-K and it does not price a portfolio. It does not call Fundamental or Quant.
+## Approved FRED catalog
 
-`handle(request)` runs the same tool-calling loop as Fundamental. The chat model chooses this agent's tools. The loop, the shared model, and the API key are specified in [master.md](master.md). This package gets its own system prompt. It does not reuse Fundamental's.
+| Topic | Series | Native frequency | Units |
+| --- | --- | --- | --- |
+| Effective Fed funds | `DFF` | Daily | Percent |
+| 2-year Treasury | `DGS2` | Daily | Percent |
+| 10-year Treasury | `DGS10` | Daily | Percent |
+| CPI | `CPIAUCSL` | Monthly | Index, 1982–1984 = 100 |
+| Real GDP | `GDPC1` | Quarterly | Billions of chained 2017 dollars, SAAR |
+| Unemployment | `UNRATE` | Monthly | Percent |
 
-## TODO
+`DFF` is used instead of monthly `FEDFUNDS` so Fed-policy event questions can
+use daily observations. `GDPC1` is real rather than nominal GDP. The canonical
+curve is `DGS10 - DGS2`.
 
-- TBD: which FRED series, and the snapshot layout under `data/macro/`.
-- TBD: the tool list.
-- TBD: how a "rates up 100 bp" question is handed to Quant as an input, rather than computed here.
-- TBD: the fixture and the unit tests.
-- TBD: who owns this package.
+## Snapshot
+
+`python -m agent.macro.ingest` retrieves public FRED data and writes:
+
+- `data/macro/observations.parquet`: long, one series/date observation per row;
+- `data/macro/manifest.json`: extraction date, requested coverage, source, and
+  coverage by series.
+
+The answering tools read only that snapshot. They never call FRED. Native
+frequencies remain sparse; monthly and quarterly releases are not forward-filled
+to daily dates. Every tool applies `Request.as_of` before selecting data.
+
+The default `auto` transport uses FRED's official JSON API when
+`FRED_API_KEY` is present in the environment or ignored `.env`, and falls back
+to the public graph CSV endpoint when no key is configured. `--transport api`
+is recommended for a deterministic setup check. The key is never written to
+rows, manifests, logs, or committed files.
+
+## Tools
+
+- `get_macro_observation`: latest release on or before a requested date;
+- `macro_change`: absolute, percent, year-over-year, or quarterly-annualized
+  change using source observations;
+- `treasury_curve`: latest 10y-minus-2y spread and its change over a period;
+- `report_gap`: typed `price`, `macro_series`, `portfolio_math`, `filing`, or
+  `user_input` hole.
+
+Every numeric row contains a formatted display value, units, dates, formula,
+snapshot ID, and the exact series/date points used. `handle()` converts those
+points into the shared `Citation` schema with IDs such as
+`DGS10@2026-11-10`. The shared loop removes a number from model text when it
+does not appear in a tool return.
+
+## Coordinator boundary
+
+The coordinator passes the shared `Request(question, tickers, as_of)` and calls
+`agent.macro.handle.handle`. The subagent's model chooses Macro tools. Security
+tickers are context only. For a rate-shock portfolio question, Macro can return
+the observed rate or curve rows and a `portfolio_math` gap; the coordinator
+routes the missing calculation to Quant. Macro never calls Quant itself.
+
+## Tests
+
+`tests/macro/` builds a deterministic mixed-frequency fixture. It independently
+checks levels, CPI YoY, real-GDP QoQ annualized growth, unemployment percentage-
+point changes, the Treasury curve, `as_of`, exact citations, typed gaps, and the
+unknown-number guard. `tests/queries.yaml` contains the shared Macro evaluation
+rows. The real-snapshot query test skips until `python -m agent.macro.ingest`
+has written `data/macro/observations.parquet`.
+
+## Known deployment item
+
+The public graph CSV endpoint timed out from Cheryl's current network on 12
+Nov 2026 after three bounded attempts. Official keyed-API ingestion is now the
+preferred route. If both official endpoints time out, switch networks or build
+and commit the public snapshot from a teammate's reachable environment.

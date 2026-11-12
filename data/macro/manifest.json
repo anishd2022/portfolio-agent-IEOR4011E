@@ -1,0 +1,42 @@
+{
+  "extraction_date": "2026-11-12",
+  "requested_start": "2006-01-01",
+  "requested_end": "2026-11-12",
+  "source": [
+    "FRED API"
+  ],
+  "transport": "api",
+  "series": {
+    "CPIAUCSL": {
+      "first": "2006-01-01",
+      "last": "2026-10-01",
+      "observations": 249
+    },
+    "DFF": {
+      "first": "2006-01-01",
+      "last": "2026-11-11",
+      "observations": 7620
+    },
+    "DGS10": {
+      "first": "2006-01-03",
+      "last": "2026-11-10",
+      "observations": 5219
+    },
+    "DGS2": {
+      "first": "2006-01-03",
+      "last": "2026-11-10",
+      "observations": 5219
+    },
+    "GDPC1": {
+      "first": "2006-01-01",
+      "last": "2026-07-01",
+      "observations": 83
+    },
+    "UNRATE": {
+      "first": "2006-01-01",
+      "last": "2026-10-01",
+      "observations": 249
+    }
+  },
+  "pandas_version": "2.3.2"
+}

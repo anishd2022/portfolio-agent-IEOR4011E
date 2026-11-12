@@ -168,7 +168,19 @@ Numbers stay out of the vector index. Revenue, assets, and cash flow come from `
 
 `search_filings` chunks `document.md` into pieces of about 180 words, copies the citation fields onto every piece, and ranks those pieces by cosine similarity with `BAAI/bge-small-en-v1.5`. The model runs locally through fastembed. The company name is prepended to the text that is embedded, and the returned passage stays the quote. A chunk inside Item 1, Item 1A, or Item 7 keeps that section name. A chunk in the rest of the filing keeps its item number. Those chunks are stored in `data/fundamentals/chunks.parquet` and committed. They are the pieces, not the vectors. The question path does not embed. It reads `data/fundamentals/embeddings-sample.parquet`. A company that is not in that file returns no passage. Pytest passes its own vectors and does not download the model. `document.md` is the latest 10-K for every frozen company that has filed one.
 
-The embedding model is local, English, and small enough to run on a laptop, and its 512-token context covers a piece of a few hundred tokens. Embedding one large 10-K takes about a minute on this machine, which is too slow for a question. The ten-company file is built ahead of time. The eventual store for the whole universe is a cloud database, so any machine can read the vectors without computing them. That design is not chosen yet. Until it exists, the committed ten-company file is what a question searches. The CIK filter still runs before any score. The tool's arguments do not change. This model is not the chat model. It has no API key.
+The embedding model is local, English, and small enough to run on a laptop, and its 512-token context covers a piece of a few hundred tokens. Embedding one large 10-K takes about a minute on this machine, which is too slow for a question. The ten-company file is built ahead of time. Until the full set below exists, the committed ten-company file is what a question searches. The CIK filter still runs before any score. The tool's arguments do not change. This model is not the chat model. It has no API key.
+
+### Embeddings for the whole universe
+
+Decided 12 Nov 2026. This replaces the open "cloud database" item.
+
+Embed `chunks.parquet` once, offline, with `BAAI/bge-small-en-v1.5` through fastembed. That is 492,547 chunks at 384 dimensions: about 750 MB as float32, about 380 MB as float16. Store float16. The output is `vectors.parquet`: a `chunk_id` and the vector, nothing else. `chunks.parquet` gets a stable `chunk_id` column so the two files join on it. The model name and version are recorded with the file, and a vector built with a different model is rejected.
+
+The vectors do not go in GitHub. One file is over GitHub's 100 MB limit, and every rebuild would add hundreds of megabytes to the history and to every clone. They live in a Hugging Face dataset. A fetch script downloads them into `data/fundamentals/vectors.parquet`, which is already gitignored. GitHub keeps the build script, the fetch script, and the model name and version. A question never computes a vector.
+
+Search is in-memory numpy. Load `chunks.parquet` and `vectors.parquet` once per process. Filter rows by CIK, then by item and period, with pandas. Score what is left with one matrix multiply against the normalized query vector, and take the top hits. `search_filings` reads those two files. It stops re-chunking `document.md` per company and stops scoring one chunk at a time. Its arguments and return columns do not change. The CIK filter still runs before any score.
+
+We looked at a vector database (LanceDB, Chroma) and did not take one. Numpy is fast enough at about 500,000 vectors once the CIK filter has cut the rows to one or a few companies, and it adds no service to run. Revisit if the store grows to several years of 10-Ks and 10-Qs (millions of chunks), or if a question needs results in under 10 ms.
 
 ## Tools
 
@@ -275,7 +287,7 @@ Steps 1–12 and 14 are done. The snapshot was extracted on 10 Nov 2026. It has 
 
 15. A ten-company embedding file. Embed AAPL, MSFT, AMZN, GOOG, NVDA, JPM, WMT, JNJ, UNH, and KO from the pilot `document.md` files into `data/fundamentals/embeddings-sample.parquet`, and commit that file. This step does not wait on step 14. Those ten files are already on disk. `search_filings` reads the file and does not embed during a question. A ticker outside the ten returns no passage. Pytest still supplies its own vectors. The interactive check is a query typed by hand against this file, so we can see what the agent returns before any cloud store exists.
 
-The cloud store comes after that check. It holds embeddings for the frozen universe. A question reads it and does not compute vectors. The product and the schema are open. Step 15 is how we learn whether the agent behaves before that work starts.
+16. Full-universe embeddings, as described under Retrieval. Add `chunk_id` to `chunks.parquet`, build float16 `vectors.parquet` offline, publish it to a Hugging Face dataset, add the fetch script, and switch `search_filings` to the load-once, filter-then-matrix-multiply path. This comes after the step 15 check. Step 15 is how we learn whether the agent behaves before that work starts.
 
 The coordinator, Quant, Macro, and the validator are not steps in this file. `handle` already returns the gaps those agents fill.
 
@@ -283,4 +295,4 @@ The coordinator, Quant, Macro, and the validator are not steps in this file. `ha
 
 - Whether MinSung and Anish split "download and parse" from "tools and routing," or share both.
 - ExxonMobil Holdings Corp, CIK `0002115436`, filed a 10-Q on 2026-11-02. The frozen XOM row is the operating company, CIK `0000034088`, which holds the 10-K. Step 13 has to decide whether that quarterly report is in the snapshot.
-- Which cloud database holds the full embedding set, and how a question reads one company from it. Tentative direction only. Not designed yet.
+- The Hugging Face dataset name, and whether it is public. The vectors come from public EDGAR text, so public is allowed.

@@ -1,12 +1,12 @@
 # Master plan
 
-Living plan for the IEOR 4011 financial agent. Last updated 10 Nov 2026.
+Living plan for the IEOR 4011 financial agent. Last updated 12 Nov 2026.
 
 The other plans in this folder:
 
 - [Fundamental](fundamental.md). Anish and MinSung. Filled in.
 - [Coordinator](coordinator.md). Stub.
-- [Quant](quant.md). Stub.
+- [Quant](quant.md). Mo. Filled in; v1 built.
 - [Macro](macro.md). Stub.
 - [Validator](validator.md). Stub.
 
@@ -97,7 +97,7 @@ Every subagent has the same shape:
 - `handle(request)` is the only function the coordinator calls. The request carries the question, the tickers already resolved, and an `as_of` date. The coordinator chooses the subagent. It does not choose that subagent's tools.
 - Inside `handle`, a tool-calling loop asks one shared chat model which of that agent's tools to run. The model does not answer a filing line, a price, or a rate from memory. It calls a tool, reads the return value, and calls another tool if the question still needs one. The loop stops when the model returns a final message, or after eight tool calls. The shared loop is `agent/loop.py`. Each agent supplies its own system prompt and its own tools. Quant does not see Fundamental's tools.
 - The rows, passages, citations, and gaps on the result are copied from the tool returns. The model's final message is the text. A number in that text that does not appear in a tool row is removed before the result is returned.
-- A gap is a typed hole: `price`, `macro_series`, or `portfolio_math`, plus the ticker or series name. The model records one by calling `report_gap`. Apple's diluted EPS plus a missing price is a Fundamental result with a `price` gap. The coordinator sends that ticker to Quant. Fundamental never fetches the price itself.
+- A gap is a typed hole: `price`, `macro_series`, `portfolio_math`, `filing`, or `user_input`, plus the ticker or series name. `filing` is a figure only Fundamental has, such as the EPS for a P/E. `user_input` is something only the user can give, such as portfolio weights; the coordinator asks for it and does not guess. The model records one by calling `report_gap`. Apple's diluted EPS plus a missing price is a Fundamental result with a `price` gap. The coordinator sends that ticker to Quant. Fundamental never fetches the price itself.
 - Citations share one schema: source (`filing`, later `price` or `fred`), ticker, date, and the id that locates the row. For a filing that id is the accession number.
 
 The chat model needs an OpenAI API key. The key lives in `.env` as `OPENAI_API_KEY`, which is gitignored. `.env.example` names that variable and does not contain the secret. The model is `gpt-5.6-terra` and the host is `https://api.openai.com/v1`, both set in code. All three subagents use that model and that key. Fundamental's filing-text ranker is a separate local embedding model and does not use this key. EDGAR still needs no API key. Its identity is a name and an email in `EDGAR_IDENTITY`.
@@ -123,7 +123,7 @@ Final_Project/
       ingest/
       store/
       tools/
-    quant/                     # same shape, added when that work starts
+    quant/                     # same shape; instruments.py lists Universe A
     macro/
     coordinator/               # routes, calls the three handle functions
     validator/                 # stitches their results, writes the user-facing answer
@@ -181,8 +181,8 @@ Fundamental's own unit tests, which never call the chat provider, are listed in 
 
 ## Open items
 
-- Freeze the universe: a dated S&P 500 constituent file, plus the exact oil, gold, and bond instruments (futures, ETFs, or cash bonds). Tag each name.
-- Who owns the coordinator, Quant, and Macro. Anish and MinSung own Fundamental. Whether they split "download and parse" from "tools and routing" is still open.
+- Freeze the universe: a dated S&P 500 constituent file. The cross-asset instruments are decided: 46 ETFs and crypto pairs (Universe A, in [quant.md](quant.md)), tagged `fund` or `no-filing`.
+- Who owns the coordinator and Macro. Mo owns Quant. Anish and MinSung own Fundamental. Whether they split "download and parse" from "tools and routing" is still open.
 - The demo cap on the human feedback loop. The agent revision cap is two. The subagent tool loop is capped at eight calls.
 - The coordinator's agent framework, chosen when the coordinator is built.
 
@@ -196,3 +196,4 @@ Fundamental's own unit tests, which never call the chat provider, are listed in 
 - 8 Nov 2026. Guardrails: any finance question is in scope, including ones outside the universe. Questions that are not finance are refused. A raw fact the tools did not return is never stated. Opinions are allowed when the facts they rest on are cited.
 - 9 Nov 2026. Split this plan into the files in `Final_Project/plans/`. This file is the architecture. The Fundamental build notes moved to `fundamental.md`.
 - 10 Nov 2026. Each subagent answers through a tool-calling loop and one shared chat model. The model picks that agent's tools. Rows and citations are copied from the tool returns. The API key sits in `.env` as `OPENAI_API_KEY`. The model is `gpt-5.6-terra` at `https://api.openai.com/v1`. The coordinator's framework is still chosen later, and it only wraps the three `handle()` calls.
+- 12 Nov 2026. Quant v1. Universe A is 46 ETFs and crypto pairs across equities, sectors, rates and credit, commodities, FX, and crypto, added to `data/universe.parquet` (asset classes `fx` and `crypto` added). ETFs rather than futures: Yahoo's front-month splices jump at rolls and printed a negative oil price. Prices come from Yahoo into `data/quant/`, with an optional Bloomberg history spliced on returns and checked at the seam. Gap kinds `filing` and `user_input` added. Quant rows in `tests/queries.yaml` use `quant_run`.

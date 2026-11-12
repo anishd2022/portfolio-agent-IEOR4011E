@@ -1,0 +1,551 @@
+{
+  "extraction_date": "2026-11-12",
+  "last_price_date": "2026-11-11",
+  "start": "2006-01-01",
+  "price_field": "adjusted close (splits and dividends), simple daily returns",
+  "sources": [
+    "yahoo"
+  ],
+  "yfinance_version": "1.8.0",
+  "tickers": {
+    "AAPL": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "AGG": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "AMZN": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "BA": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "BIL": {
+      "first": "2007-05-30",
+      "last": "2026-11-11",
+      "rows": 4896,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "BNO": {
+      "first": "2010-06-02",
+      "last": "2026-11-11",
+      "rows": 4138,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "BTC-USD": {
+      "first": "2014-09-17",
+      "last": "2026-11-11",
+      "rows": 4439,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "CAT": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "CORN": {
+      "first": "2010-06-09",
+      "last": "2026-11-11",
+      "rows": 4133,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "COST": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "CPER": {
+      "first": "2011-11-15",
+      "last": "2026-11-11",
+      "rows": 3769,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "CSCO": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "DBA": {
+      "first": "2007-01-05",
+      "last": "2026-11-11",
+      "rows": 4995,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "DBB": {
+      "first": "2007-01-05",
+      "last": "2026-11-11",
+      "rows": 4995,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "DBC": {
+      "first": "2006-02-06",
+      "last": "2026-11-11",
+      "rows": 5225,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "DIS": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "EEM": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "EFA": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "EMB": {
+      "first": "2007-12-19",
+      "last": "2026-11-11",
+      "rows": 4754,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "ETH-USD": {
+      "first": "2017-11-09",
+      "last": "2026-11-11",
+      "rows": 3290,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "EWJ": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "FEZ": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "FXA": {
+      "first": "2006-06-26",
+      "last": "2026-11-11",
+      "rows": 5128,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "FXE": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "FXI": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "FXY": {
+      "first": "2007-02-13",
+      "last": "2026-11-11",
+      "rows": 4969,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "GLD": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "GOOG": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "GOOGL": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "HD": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "HYG": {
+      "first": "2007-04-11",
+      "last": "2026-11-11",
+      "rows": 4930,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "IEF": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "IWM": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "JNJ": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "JPM": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "KO": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "LQD": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "MSFT": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "NKE": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "NVDA": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "PEP": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "PFE": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "PG": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "PPLT": {
+      "first": "2010-01-08",
+      "last": "2026-11-11",
+      "rows": 4237,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "QQQ": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "SHY": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "SLV": {
+      "first": "2006-04-28",
+      "last": "2026-11-11",
+      "rows": 5168,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "SOYB": {
+      "first": "2011-09-19",
+      "last": "2026-11-11",
+      "rows": 3810,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "SPY": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "TIP": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "TLT": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "UNG": {
+      "first": "2007-04-18",
+      "last": "2026-11-11",
+      "rows": 4925,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "UNH": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "USO": {
+      "first": "2006-04-10",
+      "last": "2026-11-11",
+      "rows": 5181,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "UUP": {
+      "first": "2007-03-01",
+      "last": "2026-11-11",
+      "rows": 4958,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "VNQ": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "WEAT": {
+      "first": "2011-09-19",
+      "last": "2026-11-11",
+      "rows": 3810,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "WMT": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "XLB": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "XLE": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "XLF": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "XLI": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "XLK": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "XLP": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "XLU": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "XLV": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "XLY": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    }
+  },
+  "seam_check": {},
+  "seam_flagged": [],
+  "outliers": []
+}

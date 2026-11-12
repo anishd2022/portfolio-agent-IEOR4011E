@@ -2,7 +2,9 @@
 
 Course project for IEOR 4011. A finance question is routed to one or more subagents. Fundamental reads company filings. Quant owns prices. Macro owns economy series. A validator writes the answer the user sees. The architecture is in [plans/master.md](plans/master.md).
 
-Fundamental is the part that exists today. It answers from a local SEC snapshot for a 20-company pilot: statement lines, accounting ratios, and short passages from the 10-K. Quant, Macro, the coordinator, and the validator are not built yet.
+Fundamental answers from a local SEC snapshot for a 20-company pilot: statement lines, accounting ratios, and short passages from the 10-K. Quant answers from a local price snapshot of the pilot stocks plus Universe A, 46 cross-asset ETFs and crypto pairs: returns, volatility, Sharpe, beta, correlation, VaR and CVaR, stress tests, and price multiples. Macro, the coordinator, and the validator are not built yet.
+
+`MVP.ipynb` runs everything that exists, top to bottom. It is the team's runner until the coordinator and a dashboard exist.
 
 ## Setup
 
@@ -17,18 +19,21 @@ Put an OpenAI key in `.env` as `OPENAI_API_KEY`. That file is gitignored. A live
 
 Downloading filings also needs a name and email in `EDGAR_IDENTITY`. The SEC does not use an API key.
 
+The price snapshot is built with `python -m agent.quant.ingest` (Yahoo, no key). Add `--bloomberg-csv data/quant/bloomberg/<file>.csv` to splice a terminal export; that folder is gitignored because the licence bars redistribution.
+
 ## Tests
 
 ```bash
 pytest
 ```
 
-The tests read the snapshot in `data/` and do not call the SEC or OpenAI.
+The tests read the snapshots in `data/` and do not call the SEC, Yahoo, or OpenAI. Quant's tests recompute every number with plain NumPy, separately from the tool code.
 
 ## Layout
 
 - `agent/fundamental/` reads the snapshot and answers a filing question.
+- `agent/quant/` reads the price snapshot and answers a market or portfolio question. `instruments.py` lists Universe A.
 - `agent/loop.py` is the tool-calling loop the subagents share.
-- `data/universe.parquet` is the instrument list. `data/fundamentals/` is the filing snapshot.
+- `data/universe.parquet` is the instrument list. `data/fundamentals/` is the filing snapshot. `data/quant/` is the price snapshot.
 - `tests/queries.yaml` is the shared query list.
 - `plans/` is the build plan. `resources/` holds the course handouts.

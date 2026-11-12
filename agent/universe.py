@@ -16,7 +16,7 @@ COLUMNS = (
     "snapshot_date",
 )
 
-ASSET_CLASSES = frozenset({"equity", "commodity", "bond", "rate"})
+ASSET_CLASSES = frozenset({"equity", "commodity", "bond", "rate", "fx", "crypto"})
 FILING_TAGS = frozenset({"10-K", "20-F", "40-F", "fund", "no-filing"})
 FILER_TAGS = frozenset({"10-K", "20-F", "40-F"})
 

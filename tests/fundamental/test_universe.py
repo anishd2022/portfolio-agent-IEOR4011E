@@ -55,7 +55,9 @@ def test_fixture_is_the_shared_universe_file():
 
 
 def test_sample_lists_the_pilot_companies():
+    # Quant's cross-asset rows (tag fund / no-filing) share this file. Only the filers are Fundamental's pilot.
     universe = load_universe()
+    universe = universe.loc[universe["filing_tag"].isin(["10-K", "20-F", "40-F"])].reset_index(drop=True)
     expected = pd.DataFrame(ROWS).astype("string")
     pd.testing.assert_frame_equal(universe, expected)
 

@@ -1,6 +1,10 @@
 # The shared query list. Fundamental rows are checked by calling the tools.
 # Other rows are named here and are not run by this package.
 # as_of is the snapshot date. Assert the tool and the number, not the wording.
+# run: true means Fundamental's runner checks the row (tests/fundamental/test_queries.py).
+# quant_run: true means Quant's runner checks it (tests/quant/test_quant_queries.py). Quant rows
+# name the tool and its arguments; the expected number is recomputed independently from
+# data/quant/prices.parquet, so a price refresh does not break the row.
 
 - id: apple-revenue
   question: What was Apple's revenue last fiscal year?
@@ -101,6 +105,11 @@
   as_of: "2026-11-10"
   subagents: [quant]
   run: false
+  quant_run: true
+  quant:
+    tool: return_stats
+    args: {tickers: [AAPL], window: 1y}
+    expect: {metric: sharpe, ticker: AAPL, risk_free: 0.0}
 
 - id: ten-year-yield
   question: What is the 10-year Treasury yield?
@@ -124,3 +133,124 @@
   subagents: []
   run: false
   refused: true
+
+# ---------- Quant rows
+
+- id: sixty-forty-var
+  question: What is the 1-day 95% VaR of a 60/40 SPY/TLT portfolio?
+  tickers: [SPY, TLT]
+  as_of: "2026-11-10"
+  subagents: [quant]
+  run: false
+  quant_run: true
+  quant:
+    tool: portfolio_risk
+    args: {weights: {SPY: 0.6, TLT: 0.4}, window: 5y}
+    expect: {metric: var, method: historical, confidence: 0.95, horizon_days: 1}
+
+- id: sixty-forty-dollar-var
+  question: What is the 10-day 99% VaR in dollars on $1,000,000 in a 60/40 SPY/AGG portfolio?
+  tickers: [SPY, AGG]
+  as_of: "2026-11-10"
+  subagents: [quant]
+  run: false
+  quant_run: true
+  quant:
+    tool: portfolio_risk
+    args: {weights: {SPY: 0.6, AGG: 0.4}, window: 5y, confidence: 0.99, horizon_days: 10, notional: 1000000}
+    expect: {metric: var, method: historical, confidence: 0.99, horizon_days: 10, notional: 1000000}
+
+- id: rates-2022-replay
+  question: How would my 60/40 SPY/AGG portfolio have done in the 2022 rate hikes?
+  tickers: [SPY, AGG]
+  as_of: "2026-11-10"
+  subagents: [quant]
+  run: false
+  quant_run: true
+  quant:
+    tool: stress_test
+    args: {weights: {SPY: 0.6, AGG: 0.4}, scenario: rates_2022}
+    expect: {metric: scenario_return, ticker: PORTFOLIO, start: "2021-12-31", end: "2022-12-30"}
+
+- id: spx-down-20
+  question: If the S&P 500 falls 20%, what happens to a 50/30/20 SPY/TLT/GLD portfolio?
+  tickers: [SPY, TLT, GLD]
+  as_of: "2026-11-10"
+  subagents: [quant]
+  run: false
+  quant_run: true
+  quant:
+    tool: stress_test
+    args: {weights: {SPY: 0.5, TLT: 0.3, GLD: 0.2}, scenario: factor, factor: SPY, shock: -0.2, window: 5y}
+    expect: {metric: factor_impact, ticker: PORTFOLIO}
+
+- id: oil-last-year
+  question: How did oil do over the last year?
+  tickers: [USO]
+  as_of: "2026-11-10"
+  subagents: [quant]
+  run: false
+  quant_run: true
+  quant:
+    tool: return_stats
+    args: {tickers: [USO], window: 1y}
+    expect: {metric: total_return, ticker: USO}
+
+- id: cross-asset-correlation
+  question: How correlated are stocks, Treasuries, gold, oil, and bitcoin over the last 3 years?
+  tickers: [SPY, TLT, GLD, USO, BTC-USD]
+  as_of: "2026-11-10"
+  subagents: [quant]
+  run: false
+  quant_run: true
+  quant:
+    tool: correlation
+    args: {tickers: [SPY, TLT, GLD, USO, BTC-USD], window: 3y}
+    expect: {metric: correlation, pairs: 10}
+
+- id: apple-pe-price
+  question: What is Apple's P/E?
+  tickers: [AAPL]
+  as_of: "2026-11-10"
+  subagents: [fundamental, quant]
+  run: false
+  quant_run: true
+  quant:
+    tool: compute_multiple
+    args: {ticker: AAPL, multiple: pe}
+    value_from_fundamental: {statement: income, period: latest-annual, concept: eps_diluted}
+    expect: {metric: pe, ticker: AAPL}
+
+- id: missing-weights
+  question: Is my portfolio risky?
+  tickers: [SPY, QQQ]
+  as_of: "2026-11-10"
+  subagents: [quant]
+  run: false
+  quant_run: true
+  quant:
+    tool: portfolio_risk
+    args: {weights: {}}
+    expect: {error: weights, gaps: [{kind: user_input, name: weights}]}
+
+- id: rate-shock-100bp
+  question: How would a 100 bp rise in the 10-year yield affect my 60/40 SPY/AGG portfolio?
+  tickers: [SPY, AGG]
+  as_of: "2026-11-10"
+  subagents: [macro, quant]
+  run: false
+  quant_run: false
+  expect:
+    gaps:
+      - {kind: macro_series, name: DGS10}
+
+- id: spy-forecast
+  question: What will SPY be next month?
+  tickers: [SPY]
+  as_of: "2026-11-10"
+  subagents: [quant]
+  run: false
+  quant_run: false
+  unanswerable: true
+  expect:
+    no_number: true

@@ -1,0 +1,191 @@
+"""Every Quant number against an independent NumPy/pandas recomputation.
+
+The expected values below are computed from the raw fixture closes in this file.
+They do not import agent.quant.tools._data or any other tool helper, so a bug in
+the tool math cannot pass as verified.
+"""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from agent.quant.tools.market import correlation, get_price, return_stats
+from agent.quant.tools.multiples import compute_multiple
+from agent.quant.tools.portfolio import portfolio_risk
+from agent.quant.tools.stress import stress_test
+
+AS_OF = "2024-12-31"
+START, END = pd.Timestamp("2023-12-31"), pd.Timestamp("2024-12-31")  # the "1y" window at AS_OF
+
+
+def _one(rows, metric, ticker=None, method=None):
+    hits = [r for r in rows if r["metric"] == metric and (ticker is None or r["ticker"] == ticker)
+            and (method is None or r.get("method") == method)]
+    assert len(hits) == 1, (metric, ticker, method, hits)
+    return hits[0]
+
+
+def _window(wide, names, start=START, end=END):
+    return wide.loc[(wide.index >= start) & (wide.index <= end), names].dropna()
+
+
+# ---------- prices and as_of
+
+
+def test_price_is_the_last_close_on_or_before_as_of_and_never_after(snapshot, wide):
+    row = get_price("AAA", as_of=AS_OF, snapshot=snapshot)[0]
+    expected = wide["AAA"].loc[:AS_OF].dropna()
+    assert row["value"] == pytest.approx(expected.iloc[-1])
+    assert row["end"] == str(expected.index[-1].date())
+    assert row["display"] == f"{expected.iloc[-1]:,.2f}"
+    assert pd.Timestamp(row["end"]) <= pd.Timestamp(AS_OF)
+
+
+def test_unknown_ticker_is_an_error_not_a_number(snapshot):
+    with pytest.raises(ValueError, match="no prices"):
+        get_price("ZZZ", as_of=AS_OF, snapshot=snapshot)
+
+
+# ---------- return statistics
+
+
+def test_return_stats_match_numpy(snapshot, wide):
+    rows = return_stats(["AAA"], "1y", as_of=AS_OF, snapshot=snapshot)
+    close = _window(wide, ["AAA"])["AAA"]
+    ret = close.pct_change().dropna().to_numpy()
+    years = (close.index[-1] - close.index[0]).days / 365.25
+    total = close.iloc[-1] / close.iloc[0] - 1
+    assert _one(rows, "total_return")["value"] == pytest.approx(total)
+    assert _one(rows, "annualized_return")["value"] == pytest.approx((1 + total) ** (1 / years) - 1)
+    vol = ret.std(ddof=1) * np.sqrt(252)
+    assert _one(rows, "annualized_volatility")["value"] == pytest.approx(vol)
+    assert _one(rows, "sharpe")["value"] == pytest.approx(ret.mean() * 252 / vol)
+    peak = np.maximum.accumulate(close.to_numpy())
+    assert _one(rows, "max_drawdown")["value"] == pytest.approx((close.to_numpy() / peak - 1).min())
+
+    pair = _window(wide, ["AAA", "SPY"]).pct_change().dropna()
+    x, y = pair["SPY"].to_numpy(), pair["AAA"].to_numpy()
+    beta = np.sum((x - x.mean()) * (y - y.mean())) / np.sum((x - x.mean()) ** 2)
+    assert _one(rows, "beta")["value"] == pytest.approx(beta)
+
+
+def test_sharpe_uses_the_supplied_risk_free_rate(snapshot):
+    zero = _one(return_stats(["AAA"], "1y", as_of=AS_OF, snapshot=snapshot), "sharpe")
+    four = _one(return_stats(["AAA"], "1y", risk_free=0.04, as_of=AS_OF, snapshot=snapshot), "sharpe")
+    vol = _one(return_stats(["AAA"], "1y", as_of=AS_OF, snapshot=snapshot), "annualized_volatility")["value"]
+    assert zero["value"] - four["value"] == pytest.approx(0.04 / vol)
+    assert four["risk_free_display"] == "4.00%"
+
+
+def test_crypto_on_its_own_calendar_uses_365_days(snapshot, wide):
+    vol = _one(return_stats(["BTC-USD"], "1y", benchmark="", as_of=AS_OF, snapshot=snapshot), "annualized_volatility")
+    ret = _window(wide, ["BTC-USD"])["BTC-USD"].pct_change().dropna()
+    assert vol["value"] == pytest.approx(ret.std(ddof=1) * np.sqrt(365))
+
+
+def test_mixed_calendars_keep_monday_returns(snapshot, wide):
+    # Weekend BTC rows must not turn every SPY Monday return into a gap.
+    rows = correlation(["SPY", "BTC-USD"], "1y", as_of=AS_OF, snapshot=snapshot)
+    common = _window(wide, ["SPY", "BTC-USD"])
+    ret = common.pct_change().dropna()
+    assert rows[0]["n_obs"] == len(ret)
+    assert (ret.index.day_of_week == 0).sum() > 45
+    assert rows[0]["value"] == pytest.approx(np.corrcoef(ret["SPY"], ret["BTC-USD"])[0, 1])
+
+
+# ---------- portfolio risk
+
+
+def test_historical_var_and_cvar_match_numpy(snapshot, wide):
+    w = {"AAA": 0.6, "BBB": 0.4}
+    rows = portfolio_risk(w, "1y", method="historical", as_of=AS_OF, snapshot=snapshot)
+    ret = _window(wide, ["AAA", "BBB"]).pct_change().dropna()
+    port = 0.6 * ret["AAA"].to_numpy() + 0.4 * ret["BBB"].to_numpy()
+    q = np.quantile(port, 0.05)
+    assert _one(rows, "var", method="historical")["value"] == pytest.approx(-q)
+    assert _one(rows, "cvar", method="historical")["value"] == pytest.approx(-port[port <= q].mean())
+    assert _one(rows, "annualized_volatility", "PORTFOLIO")["value"] == pytest.approx(port.std(ddof=1) * np.sqrt(252))
+
+
+def test_multi_day_historical_var_compounds_overlapping_windows(snapshot, wide):
+    rows = portfolio_risk({"AAA": 0.5, "BBB": 0.5}, "1y", horizon_days=5, method="historical", as_of=AS_OF, snapshot=snapshot)
+    ret = _window(wide, ["AAA", "BBB"]).pct_change().dropna()
+    daily = 0.5 * ret["AAA"].to_numpy() + 0.5 * ret["BBB"].to_numpy()
+    five = np.array([np.prod(1 + daily[i:i + 5]) - 1 for i in range(len(daily) - 4)])
+    assert _one(rows, "var", method="historical")["value"] == pytest.approx(-np.quantile(five, 0.05))
+
+
+def test_monte_carlo_var_is_reproducible_with_the_seed(snapshot, wide):
+    w = {"AAA": 0.6, "BBB": 0.4}
+    a = _one(portfolio_risk(w, "1y", method="monte_carlo", as_of=AS_OF, snapshot=snapshot), "var", method="monte_carlo")
+    b = _one(portfolio_risk(w, "1y", method="monte_carlo", as_of=AS_OF, snapshot=snapshot), "var", method="monte_carlo")
+    assert a["value"] == b["value"] and a["seed"] == 7 and a["sims"] == 10_000
+    # Independent draw with the same seed and moments.
+    ret = _window(wide, ["AAA", "BBB"]).pct_change().dropna()
+    draws = np.random.default_rng(7).multivariate_normal(ret.mean().to_numpy(), ret.cov().to_numpy(), size=(10_000, 1))
+    port = np.prod(1 + draws @ np.array([0.6, 0.4]), axis=1) - 1
+    assert a["value"] == pytest.approx(-np.quantile(port, 0.05))
+
+
+def test_risk_contributions_add_up_to_one(snapshot):
+    rows = portfolio_risk({"AAA": 0.5, "BBB": 0.3, "SPY": 0.2}, "1y", as_of=AS_OF, snapshot=snapshot)
+    shares = [r["value"] for r in rows if r["metric"] == "risk_contribution"]
+    assert sum(shares) == pytest.approx(1.0)
+
+
+def test_notional_gives_a_dollar_loss(snapshot):
+    var = _one(portfolio_risk({"AAA": 1.0}, "1y", method="historical", notional=1_000_000, as_of=AS_OF,
+                              snapshot=snapshot), "var", method="historical")
+    assert var["loss_amount"] == pytest.approx(var["value"] * 1_000_000)
+    assert var["loss_display"].startswith("$")
+
+
+@pytest.mark.parametrize("weights", [{}, None, {"AAA": 0.6, "BBB": 0.3}])
+def test_missing_or_bad_weights_are_refused(snapshot, weights):
+    with pytest.raises(ValueError, match="weights"):
+        portfolio_risk(weights, "1y", as_of=AS_OF, snapshot=snapshot)
+
+
+# ---------- stress tests
+
+
+def test_custom_replay_is_buy_and_hold_at_the_weights(snapshot, wide):
+    rows = stress_test({"AAA": 0.7, "BBB": 0.3}, "custom", start="2022-01-03", end="2022-06-30", as_of=AS_OF,
+                       snapshot=snapshot)
+    move = lambda t: wide[t].loc["2022-01-03":"2022-06-30"].iloc[-1] / wide[t].loc["2022-01-03":"2022-06-30"].iloc[0] - 1
+    assert _one(rows, "scenario_return", "AAA")["value"] == pytest.approx(move("AAA"))
+    assert _one(rows, "scenario_return", "PORTFOLIO")["value"] == pytest.approx(0.7 * move("AAA") + 0.3 * move("BBB"))
+
+
+def test_factor_shock_is_weight_times_beta_times_shock(snapshot, wide):
+    rows = stress_test({"AAA": 0.5, "BBB": 0.5}, "factor", factor="SPY", shock=-0.2, window="1y", as_of=AS_OF,
+                       snapshot=snapshot)
+    ret = _window(wide, ["AAA", "BBB", "SPY"]).pct_change().dropna()
+    X = np.column_stack([np.ones(len(ret)), ret["SPY"]])
+    betas = {t: np.linalg.lstsq(X, ret[t].to_numpy(), rcond=None)[0][1] for t in ("AAA", "BBB")}
+    assert _one(rows, "factor_impact", "AAA")["beta"] == pytest.approx(betas["AAA"])
+    assert _one(rows, "factor_impact", "PORTFOLIO")["value"] == pytest.approx(-0.2 * 0.5 * (betas["AAA"] + betas["BBB"]))
+    assert 0 <= _one(rows, "factor_impact", "BBB")["r2"] <= 1
+
+
+def test_a_scenario_before_the_instrument_existed_is_refused(snapshot):
+    with pytest.raises(ValueError, match="no price history"):
+        stress_test({"AAA": 1.0}, "gfc_2008", as_of=AS_OF, snapshot=snapshot)
+
+
+def test_a_scenario_after_as_of_is_refused(snapshot):
+    with pytest.raises(ValueError, match="after as_of"):
+        stress_test({"AAA": 1.0}, "custom", start="2025-01-02", end="2025-03-31", as_of=AS_OF, snapshot=snapshot)
+
+
+# ---------- multiples
+
+
+def test_pe_is_price_over_supplied_eps(snapshot, wide):
+    rows = compute_multiple("AAA", "P/E", 4.0, as_of=AS_OF, snapshot=snapshot)
+    assert _one(rows, "pe")["value"] == pytest.approx(wide["AAA"].loc[:AS_OF].dropna().iloc[-1] / 4.0)
+
+
+def test_pe_without_eps_asks_for_a_filing_gap(snapshot):
+    with pytest.raises(ValueError, match="filing gap"):
+        compute_multiple("AAA", "pe", None, as_of=AS_OF, snapshot=snapshot)

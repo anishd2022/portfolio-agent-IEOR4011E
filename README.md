@@ -25,6 +25,10 @@ The macro snapshot is built with `python -m agent.macro.ingest` (public FRED
 data, no key). FRED access is an ingest job only; the answering agent reads the
 local snapshot and never makes a live data request.
 
+Run the no-key Macro demo with `python demos/macro_demo.py`. It uses a
+prominently labelled synthetic fixture. After ingest, add `--snapshot
+data/macro` to run the same agent path on real FRED observations.
+
 ## Tests
 
 ```bash

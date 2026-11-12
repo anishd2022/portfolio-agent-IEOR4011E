@@ -5,6 +5,9 @@
 # quant_run: true means Quant's runner checks it (tests/quant/test_quant_queries.py). Quant rows
 # name the tool and its arguments; the expected number is recomputed independently from
 # data/quant/prices.parquet, so a price refresh does not break the row.
+# macro_run: true means Macro's runner checks it (tests/macro/test_macro_queries.py). Macro rows
+# are recomputed independently from data/macro/observations.parquet and skip until that public
+# snapshot has been built with python -m agent.macro.ingest.
 
 - id: apple-revenue
   question: What was Apple's revenue last fiscal year?
@@ -117,6 +120,59 @@
   as_of: "2026-11-10"
   subagents: [macro]
   run: false
+  macro_run: true
+  macro:
+    tool: get_macro_observation
+    args: {series: DGS10}
+    expect: {metric: level, series: DGS10}
+
+- id: cpi-yoy
+  question: How much did CPI rise over the last year?
+  tickers: []
+  as_of: "2026-11-10"
+  subagents: [macro]
+  run: false
+  macro_run: true
+  macro:
+    tool: macro_change
+    args: {series: CPIAUCSL, comparison: yoy}
+    expect: {metric: yoy_change, series: CPIAUCSL}
+
+- id: real-gdp-qoq
+  question: What was annualized real GDP growth in the latest quarter?
+  tickers: []
+  as_of: "2026-11-10"
+  subagents: [macro]
+  run: false
+  macro_run: true
+  macro:
+    tool: macro_change
+    args: {series: GDPC1, comparison: qoq_annualized}
+    expect: {metric: qoq_annualized_change, series: GDPC1}
+
+- id: unemployment-change
+  question: How did unemployment change over the last year?
+  tickers: []
+  as_of: "2026-11-10"
+  subagents: [macro]
+  run: false
+  macro_run: true
+  macro:
+    tool: macro_change
+    args: {series: UNRATE, comparison: absolute, window: 1y}
+    expect: {metric: absolute_change, series: UNRATE, units: percentage points}
+
+- id: treasury-curve
+  question: Is the 10-year minus 2-year Treasury curve inverted?
+  tickers: []
+  as_of: "2026-11-10"
+  subagents: [macro]
+  run: false
+  macro_run: true
+  macro:
+    tool: treasury_curve
+    args: {window: 1y}
+    expect: {metric: yield_curve_spread, series: DGS10-DGS2}
 
 - id: duration
   question: What is duration?

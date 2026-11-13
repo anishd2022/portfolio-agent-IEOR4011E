@@ -44,6 +44,10 @@ class Tool:
     description: str
     parameters: dict
     function: object
+    # OpenAI structured outputs: the arguments must match the schema exactly.
+    # The schema then lists every property as required and sets
+    # additionalProperties to false. Off by default.
+    strict: bool = False
 
 
 @dataclass
@@ -164,6 +168,9 @@ class _CompatibleModel:
             "tools": tools,
             "reasoning_effort": "none",
         }
+        if any(tool.get("function", {}).get("strict") for tool in tools):
+            # Strict arguments are only guaranteed one call at a time.
+            body["parallel_tool_calls"] = False
         payload = _post(self._url, body, self._key)
         message = payload["choices"][0]["message"]
         calls = []
@@ -195,14 +202,14 @@ def _execute(by_name: dict, call: ToolCall) -> Trace:
 
 
 def _schema(tool: Tool) -> dict:
-    return {
-        "type": "function",
-        "function": {
-            "name": tool.name,
-            "description": tool.description,
-            "parameters": tool.parameters,
-        },
+    function = {
+        "name": tool.name,
+        "description": tool.description,
+        "parameters": tool.parameters,
     }
+    if tool.strict:
+        function["strict"] = True
+    return {"type": "function", "function": function}
 
 
 def _clean(text: str, traces: list[Trace]) -> str:

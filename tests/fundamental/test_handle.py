@@ -217,6 +217,29 @@ def test_concept_and_statement_are_enums_and_a_free_text_concept_is_refused():
     assert "net income" not in schema["properties"]["concept"]["enum"]
 
 
+def test_every_tool_but_search_is_strict_and_optional_arguments_are_nullable():
+    from agent.fundamental.handle import _tools
+    from agent.loop import _schema
+
+    schemas = {t.name: _schema(t)["function"] for t in _tools(("AAPL",), AS_OF, None, None)}
+    assert "strict" not in schemas["search_filings"]
+    for name in ("get_financials", "compute_ratios", "get_filing_section", "list_filings", "report_gap"):
+        function = schemas[name]
+        assert function["strict"] is True, name
+        params = function["parameters"]
+        assert params["additionalProperties"] is False
+        assert set(params["required"]) == set(params["properties"])
+    concept = schemas["get_financials"]["parameters"]["properties"]["concept"]
+    assert concept["type"] == ["string", "null"] and None in concept["enum"]
+    assert "gross_margin" in schemas["compute_ratios"]["parameters"]["properties"]["ratio"]["enum"]
+
+
+def test_a_null_concept_returns_the_whole_statement():
+    arguments = {**_line("AAPL", "revenue"), "concept": None}
+    result = handle(Request("Apple's income statement?", ("AAPL",), AS_OF), model=_script(("get_financials", arguments)))
+    assert {"revenue", "net_income"} <= {row["concept"] for row in result.rows}
+
+
 def test_the_loop_stops_after_eight_tool_calls():
     turns = [ModelTurn(tool_calls=(ToolCall("get_financials", _line("AAPL", "revenue")),)) for _ in range(9)]
     turns.append(ModelTurn(text="done"))

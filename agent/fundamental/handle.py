@@ -13,11 +13,11 @@ import pandas as pd
 
 from agent.contract import Citation, Gap, Request, Result
 from agent.fundamental.concepts import STATEMENTS
-from agent.fundamental.tools.compute_ratios import compute_ratios
+from agent.fundamental.tools.compute_ratios import RATIOS, compute_ratios
 from agent.fundamental.tools.get_filing_section import get_filing_section
 from agent.fundamental.tools.get_financials import get_financials
 from agent.fundamental.tools.list_filings import list_filings
-from agent.fundamental.tools.report_gap import report_gap
+from agent.fundamental.tools.report_gap import KINDS, report_gap
 from agent.fundamental.tools.search_filings import search_filings
 from agent.loop import Tool, live_model, run_tool_loop
 
@@ -106,35 +106,32 @@ def _tools(allowed, as_of, snapshot, universe) -> list[Tool]:
         return _records(list_filings(ticker, as_of=as_of, snapshot=snapshot, universe=universe))
 
     return [
-        Tool("get_financials", "One statement from the filing cache.", _params(
+        Tool("get_financials", "One statement from the filing cache.", _strict(
             {
                 "ticker": _string(),
                 "statement": _enum(STATEMENTS),
                 "period": _string(),
                 "concept": _enum(c for concepts in STATEMENTS.values() for c in concepts),
             },
-            ("ticker", "statement", "period"),
-        ), financials),
-        Tool("compute_ratios", "Accounting ratios from statement lines. No price and no market multiple.", _params(
-            {"ticker": _string(), "period": _string(), "ratio": _string()},
-            ("ticker", "period"),
-        ), ratios),
-        Tool("get_filing_section", "The business, risk factors, or MD&A of one filing.", _params(
-            {"ticker": _string(), "form": _string(), "item": _string()},
-            ("ticker", "form", "item"),
-        ), section),
+            optional=("concept",),
+        ), financials, strict=True),
+        Tool("compute_ratios", "Accounting ratios from statement lines. No price and no market multiple.", _strict(
+            {"ticker": _string(), "period": _string(), "ratio": _enum(RATIOS)},
+            optional=("ratio",),
+        ), ratios, strict=True),
+        Tool("get_filing_section", "The business, risk factors, or MD&A of one filing.", _strict(
+            {"ticker": _string(), "form": _enum(("10-K", "10-Q")), "item": _enum(("business", "risk_factors", "mda"))},
+        ), section, strict=True),
         Tool("search_filings", "Quotes from the named companies' filing text.", _params(
             {"tickers": _string(), "query": _string(), "item": _string(), "period": _string()},
             ("tickers", "query"),
         ), search),
-        Tool("list_filings", "The 10-K and 10-Q index for one company.", _params(
+        Tool("list_filings", "The 10-K and 10-Q index for one company.", _strict(
             {"ticker": _string()},
-            ("ticker",),
-        ), filings),
-        Tool("report_gap", "Record a price, macro series, or portfolio-math hole. Do not fetch it.", _params(
-            {"kind": _string(), "name": _string()},
-            ("kind", "name"),
-        ), report_gap),
+        ), filings, strict=True),
+        Tool("report_gap", "Record a price, macro series, or portfolio-math hole. Do not fetch it.", _strict(
+            {"kind": _enum(KINDS), "name": _string()},
+        ), report_gap, strict=True),
     ]
 
 
@@ -236,6 +233,24 @@ def _plain(value):
 
 def _params(properties: dict, required: tuple[str, ...]) -> dict:
     return {"type": "object", "properties": properties, "required": list(required)}
+
+
+def _strict(properties: dict, optional: tuple[str, ...] = ()) -> dict:
+    """A strict schema: every property is required and nothing else is allowed.
+    An optional property may be null, and null means "not given"."""
+    properties = dict(properties)
+    for name in optional:
+        prop = dict(properties[name])
+        prop["type"] = [prop["type"], "null"]
+        if "enum" in prop:
+            prop["enum"] = [*prop["enum"], None]
+        properties[name] = prop
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }
 
 
 def _string() -> dict:

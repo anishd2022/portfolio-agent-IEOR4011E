@@ -64,7 +64,7 @@ def test_snapshot_rows_run_through_handle_with_a_scripted_model(tmp_path: Path):
     assert missing.rows
     assert not missing.rows[0]["found"]
     assert missing.citations == ()
-    assert "478834000000" not in missing.text
+    assert "478834000000 [unverified]" in missing.text
 
 
 def test_rows_this_package_does_not_run_are_still_listed():

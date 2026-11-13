@@ -10,19 +10,20 @@ from agent.loop import (
     ScriptedModel,
     Tool,
     ToolCall,
-    drop_unknown_numbers,
+    flag_unknown_numbers,
     live_model,
     run_tool_loop,
 )
 
 
-def test_a_number_missing_from_the_tool_is_removed():
-    text = drop_unknown_numbers(
+def test_a_number_missing_from_the_tool_is_flagged_not_removed():
+    text = flag_unknown_numbers(
         "Revenue is 478,834,000,000 and the guess is 123456789.",
         [{"value": 478834000000}],
     )
-    assert "478,834,000,000" in text
-    assert "123456789" not in text
+    assert "478,834,000,000 [unverified]" not in text
+    assert "Revenue is 478,834,000,000 and" in text
+    assert "the guess is 123456789 [unverified]." in text
 
 
 def test_the_ninth_call_is_not_run():

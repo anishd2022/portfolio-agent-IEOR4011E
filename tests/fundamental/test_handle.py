@@ -35,7 +35,7 @@ def test_apple_revenue_cites_the_10k():
     assert result.gaps == ()
     assert result.passages == ()
     assert "478834000000" in result.text
-    assert "123456789" not in result.text
+    assert "123456789 [unverified]" in result.text
 
 
 def test_caterpillar_revenue_uses_its_own_tag_and_accession():
@@ -116,7 +116,7 @@ def test_price_multiple_returns_eps_and_a_price_gap():
     eps = result.rows[0]
     assert eps["found"]
     assert _one_citation(result, "eps_diluted").id == eps["accession"]
-    assert "35" not in result.text
+    assert "35 [unverified]" in result.text
 
 
 def test_sharpe_and_the_treasury_yield_are_gaps_with_no_number():
@@ -161,7 +161,7 @@ def test_a_question_does_not_resolve_a_ticker_from_the_words():
     assert result.rows == ()
     assert result.citations == ()
     assert "No ticker was on the request." in result.text
-    assert "478834000000" not in result.text
+    assert "478834000000 [unverified]" in result.text
 
 
 def test_unknown_ticker_is_rejected():

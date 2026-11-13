@@ -24,7 +24,7 @@ def test_yield_answer_keeps_tool_number_drops_invention_and_cites_fred(macro_sna
         ),
     )
     assert row["display"] in result.text
-    assert "99.99" not in result.text
+    assert "99.99% [unverified]" in result.text
     assert result.rows[0]["tool"] == "get_macro_observation"
     assert result.citations[0].source == "fred"
     assert result.citations[0].ticker == "DGS10"

@@ -3,7 +3,7 @@
 The model chooses a tool. This module runs that tool and asks again.
 It stops when the model returns a final message, or after eight tool calls.
 Rows are copied from the tool returns by the caller. A number in the model's
-text that does not appear in those returns is removed.
+text that does not appear in those returns is kept but flagged [unverified].
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ LIMIT = 8
 OPENAI_MODEL = "gpt-5.6-terra"
 OPENAI_BASE_URL = "https://api.openai.com/v1"
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+_NUMBER_WITH_PERCENT = re.compile(r"(" + _NUMBER.pattern + r")(%?)")
 
 
 @dataclass
@@ -125,10 +126,20 @@ def run_tool_loop(system: str, user: str, tools: list[Tool], model, limit: int =
             return LoopResult(_clean(turn.text, traces), tuple(traces))
 
 
-def drop_unknown_numbers(text: str, records: object) -> str:
+UNVERIFIED = "[unverified]"
+
+
+def flag_unknown_numbers(text: str, records: object) -> str:
+    """Mark each number that no tool returned. The number stays in the text."""
     allowed = {_normalize(token) for token in _NUMBER.findall(_payload(records))}
-    cleaned = _NUMBER.sub(lambda match: match.group(0) if _normalize(match.group(0)) in allowed else "", text)
-    return re.sub(r"[ ]{2,}", " ", cleaned).strip()
+
+    def mark(match: re.Match) -> str:
+        token, percent = match.group(1), match.group(2)
+        if _normalize(token) in allowed:
+            return match.group(0)
+        return f"{token}{percent} {UNVERIFIED}"
+
+    return _NUMBER_WITH_PERCENT.sub(mark, text).strip()
 
 
 def live_model():
@@ -196,7 +207,7 @@ def _schema(tool: Tool) -> dict:
 
 def _clean(text: str, traces: list[Trace]) -> str:
     kept = [trace.value for trace in traces if trace.error is None]
-    return drop_unknown_numbers(text or "", kept)
+    return flag_unknown_numbers(text or "", kept)
 
 
 def _payload(value: object) -> str:

@@ -240,6 +240,22 @@ def test_a_null_concept_returns_the_whole_statement():
     assert {"revenue", "net_income"} <= {row["concept"] for row in result.rows}
 
 
+def test_user_input_and_not_disclosed_are_gaps():
+    model = _script(
+        ("report_gap", {"kind": "not_disclosed", "name": "NVDA GPU units shipped"}),
+        ("report_gap", {"kind": "user_input", "name": "holdings"}),
+        text="NVIDIA does not disclose unit shipments.",
+    )
+    result = handle(Request("How many GPUs did NVIDIA ship?", ("NVDA",), AS_OF), model=model)
+    assert set(result.gaps) == {Gap("not_disclosed", "NVDA GPU units shipped"), Gap("user_input", "holdings")}
+    assert result.rows == ()
+
+    from agent.fundamental.handle import _tools
+
+    schema = next(t for t in _tools(("NVDA",), AS_OF, None, None) if t.name == "report_gap").parameters
+    assert {"user_input", "not_disclosed"} <= set(schema["properties"]["kind"]["enum"])
+
+
 def test_the_loop_stops_after_eight_tool_calls():
     turns = [ModelTurn(tool_calls=(ToolCall("get_financials", _line("AAPL", "revenue")),)) for _ in range(9)]
     turns.append(ModelTurn(text="done"))

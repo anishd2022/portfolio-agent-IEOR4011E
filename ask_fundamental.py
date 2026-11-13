@@ -78,19 +78,43 @@ def main(model=None):
         found = find_tickers(q, tickers, names)
         print("Tickers:", ", ".join(found) or "none found")
         r = handle(Request(q, found, date.today()), model=model)
+        print("\n" + r.text)
+
+        print()
         for i, t in enumerate(_traces, 1):
             status = f"ERROR {t.error}" if t.error else "ok"
             print(f"  tool {i}: {t.name}({t.arguments}) -> {status}")
-        print("\n" + r.text)
-        for row in r.rows:
-            print("  row:", {k: row[k] for k in ("kind", "ticker", "concept", "ratio", "value", "period_end", "found") if k in row})
-        for p in r.passages:
-            print("  passage:", p.get("ticker"), p.get("item"), p.get("filing_date"), "|", (p.get("text") or "")[:120].replace("\n", " "))
+            if t.error is None:
+                _print_results(t.name, t.value)
+
+        if r.citations or r.gaps:
+            print()
         for c in r.citations:
             print("  cite:", c.id, c.form, c.concept)
         for g in r.gaps:
             print("  gap:", g.kind, g.name)
 
+
+_ROW_KEYS = ("ticker", "concept", "ratio", "form", "value", "period_end", "period_of_report", "found")
+
+
+def _print_results(name, value):
+    """Print what one tool call returned, under that call."""
+    if name == "report_gap":
+        return  # listed with the gaps at the bottom
+    if isinstance(value, dict) and "passages" in value:
+        value = value["passages"]  # search_filings with an internal note
+    records = value if isinstance(value, list) else [value]
+    if not records:
+        print("       (nothing returned)")
+    for rec in records:
+        if not isinstance(rec, dict):
+            print("      ", rec)
+        elif name in ("search_filings", "get_filing_section"):
+            text = (rec.get("text") or "")[:120].replace("\n", " ")
+            print("       passage:", rec.get("ticker"), rec.get("item"), rec.get("filing_date"), "|", text)
+        else:
+            print("       row:", {k: rec[k] for k in _ROW_KEYS if k in rec})
 
 if __name__ == "__main__":
     main()

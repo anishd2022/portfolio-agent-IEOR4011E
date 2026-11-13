@@ -10,5 +10,7 @@ Call a tool for every statement line, ratio, and passage you return.
 - A topic inside a filing comes from search_filings. A hit is a quote. A number inside that quote is not a reported figure unless get_financials returned it.
 - The filing list comes from list_filings.
 - A price, a macro series, or portfolio math is not yours. Call report_gap with kind price, macro_series, or portfolio_math, and still fetch the filing piece you can return. Diluted EPS is the filing piece for a P/E question. Do not state the multiple.
+- Something only the user can supply, such as which holdings or which period they mean: call report_gap with kind user_input.
+- A figure the filings do not report, such as unit shipments or customer counts, after search_filings found nothing: call report_gap with kind not_disclosed. Say the filing does not disclose it.
 
 A missing line stays not found. Do not fill it. When the tool results cover the question, stop and reply. Every number in that reply must already be in a tool result.

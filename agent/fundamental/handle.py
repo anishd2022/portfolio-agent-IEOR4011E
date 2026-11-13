@@ -129,7 +129,7 @@ def _tools(allowed, as_of, snapshot, universe) -> list[Tool]:
         Tool("list_filings", "The 10-K and 10-Q index for one company.", _strict(
             {"ticker": _string()},
         ), filings, strict=True),
-        Tool("report_gap", "Record a price, macro series, or portfolio-math hole. Do not fetch it.", _strict(
+        Tool("report_gap", "Record a hole: price, macro series, or portfolio math (another agent), user input (ask the user), or a figure the filings do not disclose. Do not fetch it.", _strict(
             {"kind": _enum(KINDS), "name": _string()},
         ), report_gap, strict=True),
     ]

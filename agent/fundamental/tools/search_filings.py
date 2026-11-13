@@ -2,10 +2,11 @@
 
 Chunks come from document.md, the full primary document, when that file
 exists. Otherwise they come from the named section files. The CIK filter
-runs before any similarity score. The score is cosine similarity with BAAI/bge-small-en-v1.5,
-run locally. Vectors for one CIK are written to vectors.parquet the first
-time that company is searched. A test passes embed so pytest does not load
-the model. A hit is a quote with a citation, not a reported number.
+runs before any similarity score. A question reads embeddings-sample.parquet
+and does not embed those chunks. The query is the only text embedded then.
+A company that is not in the file returns no passage. A test passes embed,
+or pytest installs its own encoder, so the model is not loaded. A hit is a
+quote with a citation, not a reported number.
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ MODEL_NAME = "BAAI/bge-small-en-v1.5"
 # The model card asks for this on a retrieval query. Passages stay unprefixed.
 _QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 _VECTORS = "vectors.parquet"
+_SAMPLE = "embeddings-sample.parquet"
 _MODEL_VERSION = "bge-small-en-v1.5-document"
 _ITEM_HEADING = re.compile(r"^Item\s+(\d+[A-Z]?)[.\u2013\u2014\-:]", re.I)
 _CHUNK_WORDS = 180
@@ -81,12 +83,18 @@ def search_filings(
     kept = {id(chunk) for chunk in chunks if _selected(chunk, allowed, item_name, as_of_text)}
     if not kept:
         return _empty()
-    encoder, cache = _encoder_for(embed)
-    vectors = _vectors(directory, chunks, encoder, cache)
-    query_vector = _encode(encoder, [query], query=True)[0]
+    if embed is None and _encoder is None:
+        vectors = _sample_vectors(directory, chunks)
+        if all(vector is None or id(chunk) not in kept for chunk, vector in zip(chunks, vectors)):
+            return _empty()
+        query_vector = _encode(embed_passages, [query], query=True)[0]
+    else:
+        encoder, cache = _encoder_for(embed)
+        vectors = _vectors(directory, chunks, encoder, cache)
+        query_vector = _encode(encoder, [query], query=True)[0]
     scored = []
     for chunk, vector in zip(chunks, vectors):
-        if id(chunk) not in kept:
+        if vector is None or id(chunk) not in kept:
             continue
         score = _cosine(query_vector, vector)
         if score <= 0:
@@ -215,6 +223,22 @@ def _selected(chunk: dict, allowed: dict[str, str | None], item_name: str | None
     if item_name is not None and chunk["item"] != item_name:
         return False
     return chunk["filing_date"] <= as_of_text
+
+
+def _sample_vectors(directory: Path, chunks: list[dict]) -> list[list[float] | None]:
+    path = Path(directory) / _SAMPLE
+    if not path.is_file() or not chunks:
+        return [None] * len(chunks)
+    frame = pd.read_parquet(path)
+    stored: dict[tuple[str, str, str, str], list[float]] = {}
+    for row in frame.itertuples(index=False):
+        stored[(str(row.cik), str(row.accession), str(row.item), str(row.text))] = [
+            float(value) for value in row.vector
+        ]
+    return [
+        stored.get((chunk["cik"], chunk["accession"], chunk["item"], chunk["text"]))
+        for chunk in chunks
+    ]
 
 
 def _encoder_for(embed):

@@ -9,7 +9,7 @@ from pathlib import Path
 import pandas as pd
 
 from agent.fundamental.sections import write_section
-from agent.fundamental.tools.search_filings import _company_vectors, search_filings
+from agent.fundamental.tools.search_filings import _company_chunks, _company_vectors, search_filings
 
 
 def test_search_for_one_company_does_not_return_the_other(tmp_path: Path, monkeypatch):
@@ -174,6 +174,58 @@ def test_search_chunks_the_whole_document(tmp_path: Path):
     assert list(risks["item"]) == ["risk_factors"]
     assert "Tariffs" in risks.iloc[0]["text"]
     assert named_only.empty
+
+
+def test_question_path_reads_the_sample_and_skips_a_missing_company(tmp_path: Path, monkeypatch):
+    universe = tmp_path / "universe.parquet"
+    snapshot = tmp_path / "snapshot"
+    _universe(universe)
+    _section(
+        snapshot,
+        "0000000001",
+        "ONE",
+        "0000000001-25-000001",
+        "risk_factors",
+        "Alpha supplies widgets to its own customers.",
+    )
+    _section(
+        snapshot,
+        "0000000002",
+        "TWO",
+        "0000000002-25-000001",
+        "risk_factors",
+        "Beta also supplies widgets and buys parts from Alpha.",
+    )
+    chunks = _company_chunks(snapshot, "0000000001", "Alpha")
+    pd.DataFrame([{**chunk, "vector": [1.0, 0.0], "model": "test"} for chunk in chunks]).to_parquet(
+        snapshot / "embeddings-sample.parquet", index=False
+    )
+    calls = []
+
+    def embed(texts, *, query=False):
+        calls.append(query)
+        assert query
+        return [[1.0, 0.0]]
+
+    monkeypatch.setattr("agent.fundamental.tools.search_filings._encoder", None)
+    monkeypatch.setattr("agent.fundamental.tools.search_filings.embed_passages", embed)
+    hits = search_filings(
+        "ONE",
+        "widgets",
+        as_of="2026-11-10",
+        snapshot=snapshot,
+        universe=universe,
+    )
+    missing = search_filings(
+        "TWO",
+        "widgets",
+        as_of="2026-11-10",
+        snapshot=snapshot,
+        universe=universe,
+    )
+    assert list(hits["ticker"]) == ["ONE"]
+    assert missing.empty
+    assert calls == [True]
 
 
 def test_apple_china_search_stays_inside_apple():

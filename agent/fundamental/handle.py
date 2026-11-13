@@ -12,6 +12,7 @@ from pathlib import Path
 import pandas as pd
 
 from agent.contract import Citation, Gap, Request, Result
+from agent.fundamental.concepts import STATEMENTS
 from agent.fundamental.tools.compute_ratios import compute_ratios
 from agent.fundamental.tools.get_filing_section import get_filing_section
 from agent.fundamental.tools.get_financials import get_financials
@@ -64,11 +65,12 @@ def _tools(allowed, as_of, snapshot, universe) -> list[Tool]:
         refused = _refused(ticker, allowed)
         if refused:
             raise ValueError(refused)
+        if concept and concept not in STATEMENTS.get(statement, ()):
+            valid = ", ".join(STATEMENTS.get(statement, ())) or "none"
+            raise ValueError(f"unknown concept for {statement}: {concept}. Valid concepts: {valid}")
         frame = get_financials(ticker, statement, period, as_of=as_of, snapshot=snapshot, universe=universe)
         if concept:
             frame = frame.loc[frame["concept"] == concept]
-            if frame.empty:
-                raise ValueError(f"unknown concept: {concept}")
         return _records(frame)
 
     def ratios(ticker: str, period: str, ratio: str | None = None):
@@ -105,7 +107,12 @@ def _tools(allowed, as_of, snapshot, universe) -> list[Tool]:
 
     return [
         Tool("get_financials", "One statement from the filing cache.", _params(
-            {"ticker": _string(), "statement": _string(), "period": _string(), "concept": _string()},
+            {
+                "ticker": _string(),
+                "statement": _enum(STATEMENTS),
+                "period": _string(),
+                "concept": _enum(c for concepts in STATEMENTS.values() for c in concepts),
+            },
             ("ticker", "statement", "period"),
         ), financials),
         Tool("compute_ratios", "Accounting ratios from statement lines. No price and no market multiple.", _params(
@@ -233,3 +240,8 @@ def _params(properties: dict, required: tuple[str, ...]) -> dict:
 
 def _string() -> dict:
     return {"type": "string"}
+
+
+def _enum(values) -> dict:
+    """A string the model must pick from a fixed list. The list is sent with the schema."""
+    return {"type": "string", "enum": list(values)}

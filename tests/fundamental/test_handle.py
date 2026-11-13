@@ -202,6 +202,21 @@ def test_an_unknown_item_searches_every_section_and_tells_only_the_model():
     assert any("Valid items" in reply for reply in tool_replies)
 
 
+def test_concept_and_statement_are_enums_and_a_free_text_concept_is_refused():
+    model = _script(("get_financials", _line("AAPL", "net income")))
+    result = handle(Request("What was Apple's net income?", ("AAPL",), AS_OF), model=model)
+    assert result.rows == ()
+    tool_replies = [m["content"] for m in model.seen[-1] if m.get("role") == "tool"]
+    assert any("Valid concepts: revenue" in reply and "net_income" in reply for reply in tool_replies)
+
+    from agent.fundamental.handle import _tools
+
+    schema = next(t for t in _tools(("AAPL",), AS_OF, None, None) if t.name == "get_financials").parameters
+    assert schema["properties"]["statement"]["enum"] == ["income", "balance_sheet", "cash_flow"]
+    assert "net_income" in schema["properties"]["concept"]["enum"]
+    assert "net income" not in schema["properties"]["concept"]["enum"]
+
+
 def test_the_loop_stops_after_eight_tool_calls():
     turns = [ModelTurn(tool_calls=(ToolCall("get_financials", _line("AAPL", "revenue")),)) for _ in range(9)]
     turns.append(ModelTurn(text="done"))

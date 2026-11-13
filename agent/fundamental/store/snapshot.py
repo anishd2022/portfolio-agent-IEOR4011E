@@ -27,7 +27,7 @@ def write_snapshot(
     path.mkdir(parents=True, exist_ok=True)
     filings.to_parquet(path / "filings.parquet", index=False)
     facts.to_parquet(path / "facts.parquet", index=False)
-    (path / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (path / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
 def read_filings(directory: Path | str | None = None) -> pd.DataFrame:
@@ -53,7 +53,7 @@ def read_facts(directory: Path | str | None = None) -> pd.DataFrame:
 
 
 def read_manifest(directory: Path | str | None = None) -> dict:
-    return json.loads((_directory(directory) / "manifest.json").read_text())
+    return json.loads((_directory(directory) / "manifest.json").read_text(encoding="utf-8"))
 
 
 def _directory(directory: Path | str | None) -> Path:

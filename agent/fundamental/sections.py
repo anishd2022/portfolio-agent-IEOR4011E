@@ -20,12 +20,12 @@ def write_section(directory: Path | str, filing, item: str, body: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     header = [f"{column}: {_cell(filing[column])}" for column in FILING_COLUMNS]
     header.append(f"item: {item}")
-    path.write_text("\n".join(header) + "\n\n" + body.strip() + "\n")
+    path.write_text("\n".join(header) + "\n\n" + body.strip() + "\n", encoding="utf-8")
     return path
 
 
 def read_section(path: Path | str) -> tuple[dict[str, str], str]:
-    header, _, body = Path(path).read_text().partition("\n\n")
+    header, _, body = Path(path).read_text(encoding="utf-8").partition("\n\n")
     fields: dict[str, str] = {}
     for line in header.splitlines():
         if ": " not in line:

@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(f"{args.ticker} {args.accession} is not in the filing catalog.")
     filing = rows.iloc[0]
     if args.html is not None:
-        document = args.html.read_text(errors="replace")
+        document = args.html.read_text(encoding="utf-8", errors="replace")
     else:
         identity = os.environ.get("EDGAR_IDENTITY", "").strip()
         if not identity:

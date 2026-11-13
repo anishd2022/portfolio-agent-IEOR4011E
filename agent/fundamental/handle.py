@@ -32,7 +32,7 @@ def handle(
 ) -> Result:
     allowed = tuple(request.tickers)
     outcome = run_tool_loop(
-        _PROMPT.read_text(),
+        _PROMPT.read_text(encoding="utf-8"),
         _user(request),
         _tools(allowed, request.as_of, snapshot, universe),
         model if model is not None else live_model(),

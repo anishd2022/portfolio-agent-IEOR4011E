@@ -19,7 +19,7 @@ from pathlib import Path
 import certifi
 
 LIMIT = 8
-OPENAI_MODEL = "gpt-5.6-terra"
+OPENAI_MODEL = "gpt-5.6-luna"
 OPENAI_BASE_URL = "https://api.openai.com/v1"
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _NUMBER_WITH_PERCENT = re.compile(r"(" + _NUMBER.pattern + r")(%?)")

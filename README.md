@@ -27,7 +27,7 @@ cp "Team 3 Portfolio Agent Tracker.xlsx" data/quant/bloomberg/all_assets.xlsx
 python -m agent.quant.ingest --bloomberg-xlsx data/quant/bloomberg/all_assets.xlsx
 ```
 
-The xlsx path reads the `All Assets` sheet (Universe v2), skips the four rate series (Macro owns those via FRED), maps futures/FX/index symbols to Yahoo for the live tail, and merges into the existing snapshot. Keep Bloomberg files under `data/quant/bloomberg/`; that folder is gitignored because the licence bars redistribution. Do not commit a snapshot that was built from a Bloomberg splice.
+The xlsx path reads the `All Assets` sheet (Universe v2). It skips the four rate series (Macro owns those via FRED) and anything with no Yahoo feed, never replaces a stock or ETF's adjusted Yahoo series with Bloomberg PX_LAST (which leaves out dividends), maps futures/FX/index symbols to Yahoo for the live tail, and merges into the existing snapshot. Keep Bloomberg files under `data/quant/bloomberg/`; that folder is gitignored because the licence bars redistribution. Do not commit a snapshot that was built from a Bloomberg splice.
 
 The macro snapshot is built with `python -m agent.macro.ingest`. Put a free
 `FRED_API_KEY` in `.env` and the ingest job automatically uses FRED's official

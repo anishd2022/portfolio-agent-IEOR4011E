@@ -66,6 +66,7 @@ def stress_test(
         if series.empty or history.min() > begin + pd.Timedelta(days=5):
             short.append(ticker)
             continue
+        d.check_positive(series.set_index("date")[["close"]].rename(columns={"close": ticker}))
         move = float(series["close"].iloc[-1] / series["close"].iloc[0] - 1)
         total += w[ticker] * move
         rows.append(

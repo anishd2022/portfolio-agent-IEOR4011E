@@ -8,6 +8,14 @@ Conventions (agreed for every Quant number):
 - Annualisation uses 252 periods a year.
 - VaR and CVaR are positive loss fractions of portfolio value.
 - Portfolios are rebalanced to the stated weights every day.
+- A window with a non-positive close is refused (front-month oil closed at -37.63 on
+  20 April 2020; a return across it is meaningless).
+- A series whose last price is more than STALE_DAYS before the window end is refused,
+  so a multi-asset number never quietly ends early.
+- A window in which a series has a hole longer than MAX_GAP_DAYS is refused: Yahoo's
+  platinum and palladium futures miss about two months at a time in 2007-2009, and a
+  "daily" return across the hole is months of moves.
+- Rows on front-month futures or VIX carry `warnings`, which the answer must state.
 
 Every tool returns a list of rows with the same keys, so the validator and the
 independent verifier can read any of them. Each row carries `display`, the value
@@ -25,6 +33,7 @@ import numpy as np
 import pandas as pd
 
 from agent.quant.store.snapshot import read_manifest, read_prices, snapshot_dir
+from agent.quant.universe_v2 import warnings_for
 
 WINDOWS = {
     "1m": pd.DateOffset(months=1),
@@ -36,6 +45,8 @@ WINDOWS = {
     "10y": pd.DateOffset(years=10),
 }
 TRADING_DAYS = 252
+STALE_DAYS = 7
+MAX_GAP_DAYS = 10
 
 
 def prices(snapshot: Path | str | None = None) -> pd.DataFrame:
@@ -96,11 +107,36 @@ def closes(tickers, begin, stop, snapshot=None) -> pd.DataFrame:
     if missing:
         raise ValueError(f"no prices in the snapshot for: {', '.join(missing)}")
     picked = frame.loc[frame["ticker"].isin(names) & (frame["date"] <= stop)]
+    stale = []
+    for name, last in picked.groupby("ticker")["date"].max().items():
+        if (stop - last).days > STALE_DAYS:
+            stale.append(f"{name} (last price {last.date()})")
+    if stale:
+        raise ValueError(f"no recent prices for {', '.join(stale)}; the window ends {stop.date()}")
+    holes = []
+    for name, dates in picked.loc[picked["date"] >= begin].groupby("ticker")["date"]:
+        gaps = dates.sort_values().diff().dt.days.fillna(0)
+        if gaps.max() > MAX_GAP_DAYS:
+            at = dates.sort_values().iloc[int(gaps.to_numpy().argmax())]
+            holes.append(f"{name} ({int(gaps.max())} days to {at.date()})")
+    if holes:
+        raise ValueError(f"missing prices inside the window: {', '.join(holes)}. Choose a later window")
     wide = picked.pivot(index="date", columns="ticker", values="close").loc[:, names]
     wide = wide.loc[wide.index >= begin].dropna()
+    check_positive(wide)
     if len(wide) < 3:
         raise ValueError(f"fewer than 3 common trading days for {', '.join(names)} in that window")
     return wide
+
+
+def check_positive(wide: pd.DataFrame) -> None:
+    bad = [f"{name} on {wide.index[(wide[name] <= 0).to_numpy()][0].date()}"
+           for name in wide.columns if (wide[name] <= 0).any()]
+    if bad:
+        raise ValueError(
+            f"non-positive close in the window: {', '.join(bad)}. Returns across it are meaningless; "
+            "choose a window that avoids it or use the ETF (e.g. USO for WTI)"
+        )
 
 
 def returns(tickers, begin, stop, snapshot=None) -> pd.DataFrame:
@@ -114,7 +150,7 @@ def periods_per_year(tickers) -> int:
 def check_weights(weights: dict) -> dict[str, float]:
     if not isinstance(weights, dict) or not weights:
         raise ValueError("weights are required, as {ticker: weight}. Do not assume them; report a user_input gap")
-    clean = {str(k).strip().upper(): float(v) for k, v in weights.items()}
+    clean = {str(k).strip(): float(v) for k, v in weights.items()}  # exact tickers: Universe v2 uses Gold, Brent
     total = sum(clean.values())
     if abs(total - 1.0) > 1e-6:
         raise ValueError(f"weights sum to {total:.6g}, not 1. Ask for weights that sum to 1")
@@ -138,6 +174,11 @@ def weights_display(weights: dict[str, float]) -> str:
 
 
 def row(kind: str, ticker: str, metric: str, value, display, begin, stop, n_obs: int, snapshot=None, **extra) -> dict:
+    names = list(extra.get("weights") or extra.get("pair") or [ticker])
+    names += [extra[key] for key in ("factor", "benchmark") if extra.get(key)]
+    notes = warnings_for(names)
+    if notes:
+        extra = {**extra, "warnings": notes}
     return {
         "kind": kind,
         "ticker": ticker,

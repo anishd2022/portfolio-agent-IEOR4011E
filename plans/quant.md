@@ -1,6 +1,6 @@
 # Quant agent
 
-Mo. Last updated 12 Nov 2026. The 7 Nov session listed MinSung as Quant lead; confirm the split now that MinSung is on Fundamental.
+Mo. Last updated 13 Nov 2026. The 7 Nov session listed MinSung as Quant lead; confirm the split now that MinSung is on Fundamental.
 
 How this agent connects to the others is in [master.md](master.md). This file is how the agent itself is built. The guardrails in the master plan apply here.
 
@@ -28,11 +28,27 @@ It does not read a 10-K, call FRED, or call another agent. A missing filing figu
 | Rates and credit | BIL, SHY, IEF, TLT, TIP, AGG, LQD, HYG, EMB |
 | Commodities | DBC, USO, BNO, UNG, GLD, SLV, PPLT, CPER, DBB, DBA, CORN, WEAT, SOYB |
 | FX | UUP, FXE, FXY, FXA |
+
 They are ETFs, not futures. Yahoo's futures tickers splice the front-month contract with no roll adjustment. From 2010 to 2026, CL=F and USO daily returns differ by more than 3% on 50 days, and CL=F closed at -37.63 on 20 April 2020. That breaks any return-based risk number. Bloomberg's generic futures roll on different rules, so Bloomberg history extended with Yahoo would also jump at the join. ETF returns splice cleanly and are what an investor can hold, roll costs included. Each instrument also records its Bloomberg ETF ticker and the nearest generic future, for checks. Confirm those on the terminal.
 
 The youngest history in Universe A is CPER (Nov 2011). Any multi-asset number uses only the days every named instrument traded.
 
 The 21 Fundamental equities are priced too, so Quant can answer "Apple's Sharpe".
+
+## Universe v2
+
+The tracker's All Assets sheet, in `agent/quant/universe_v2.py`, kept to instruments with a live Yahoo feed so the snapshot refreshes every day. `python -m agent.quant.universe_v2` adds the ones not already in `data/universe.parquet` (25, tagged `no-filing`).
+
+| Group | Instruments | What the price is |
+|---|---|---|
+| Stocks, ETFs | the 21 pilot stocks, SPY, QQQ, sector SPDRs | Yahoo adjusted closes only |
+| Indices | SX5E, HSI, VIX | price indices, no dividends. VIX is not investable: a factor, not a position |
+| FX | DXY, EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF | spot, no carry |
+| Futures | WTI, Brent, NatGas, HeatOil, Gold, Silver, Platinum, Palladium, Corn, Soybeans, Wheat, Coffee, Sugar, Cocoa, Cotton | front month, not adjusted for rolls |
+
+Dropped on 13 Nov because Yahoo has no feed for them: MXEF and the Bloomberg bond total-return indices (LBUSTRUU, LUATTRUU, LUTLTRUU, LUACTRUU, LF98TRUU). After the last export they would go stale. AGG, TLT, IEF, LQD, and HYG cover the same exposures. Macro's four Bloomberg rate series stay in `MACRO_TICKERS` only so the ingest can skip them.
+
+Futures rows carry a warning, and the prompt offers the ETF (USO, BNO, GLD, CORN) for a holding-period number. Tickers are case-sensitive: `Gold` is the future, `GLD` the ETF.
 
 ## Data
 
@@ -40,9 +56,12 @@ Yahoo Finance is the snapshot source. Bloomberg is the history and the check.
 
 - `python -m agent.quant.ingest` pulls adjusted closes (splits and dividends) from 2006 for every ticker in the universe file and writes `data/quant/prices.parquet` and `manifest.json`.
 - Before 6 pm New York time it stops at the previous close. A bar pulled during the session is a live quote, not a close.
-- `--bloomberg-csv data/quant/bloomberg/<file>.csv` splices a terminal export: Bloomberg returns up to its last date, Yahoo after. The splice is on returns, because Yahoo rewrites its adjusted history after each dividend. Levels are rebuilt back from today's Yahoo close. The manifest records, per ticker, the largest daily-return gap between the two sources over their last 20 common days and flags anything above 0.2%.
-- `data/quant/bloomberg/` is gitignored. The terminal licence bars redistribution. Commit the Yahoo snapshot, never a Bloomberg export.
-- The manifest also lists any day with a move above 50% or a non-positive close. Nothing is dropped silently.
+- Every run merges into the existing snapshot: the tickers it pulls are replaced, the rest stay. `--replace-snapshot` writes only the pulled tickers.
+- `--bloomberg-xlsx` (the tracker's All Assets sheet) or `--bloomberg-csv` splices a terminal export: Bloomberg returns up to its last date, Yahoo after, for indices, FX, and futures. The splice is on returns, because Yahoo rewrites its adjusted history after each dividend. Levels are rebuilt back from today's Yahoo close.
+- Stocks and ETFs never take Bloomberg history. PX_LAST leaves out dividends: a test run took SPY's 5-year return from 72.94% to 61.75%. They always come from Yahoo's adjusted closes. Macro's rate series and any series with no Yahoo feed are skipped too. The manifest lists every skipped series under `skipped`, by reason.
+- The seam check records, per spliced ticker, the largest daily-return gap over the last 20 common days (flag above 0.2%) and the annualised return drift over every common day (flag above 0.5%). The drift catches a source without dividends, which the daily gaps miss.
+- `data/quant/bloomberg/` is gitignored. The terminal licence bars redistribution. The committed snapshot is Yahoo only, and `tests/quant/test_universe_a.py` checks it.
+- The manifest also lists any day with a move above 50% or a non-positive close. Nothing is dropped from the snapshot; the tools refuse the windows (below).
 
 Re-run the ingest at the end of a trading day to refresh. The agent never calls Yahoo or Bloomberg while answering.
 
@@ -57,11 +76,14 @@ Every Quant number follows these. The independent verifier assumes them.
 - Sharpe uses a risk-free rate the caller supplies, 0 by default, stated on the row.
 - VaR and CVaR are positive loss fractions. Historical VaR at an h-day horizon uses overlapping h-day compounded returns. Monte Carlo draws 10,000 multivariate-normal paths from the sample mean and covariance with seed 7, so the number is reproducible. Normal draws understate fat tails; the answer says so when the two methods differ.
 - Portfolios are rebalanced daily to the stated weights. Historical replays are buy-and-hold over the scenario window.
-- Weights sum to 1. Missing weights are never assumed.
+- Weights sum to 1. Missing weights are never assumed. Tickers are kept exactly as given.
+- A window with a non-positive close is refused. WTI closed at -37.63 on 20 April 2020.
+- A series whose last price is more than 7 days before the window end is refused, so a multi-asset number never quietly ends early.
+- A window in which a series has a hole longer than 10 days is refused. Yahoo's platinum and palladium futures miss about two months at a time in 2007-2009, and a "daily" return across the hole is months of moves. Brent, EURUSD, and USDJPY have one 17-18 day hole each in 2008-09. Nothing after 2010 is affected.
 
 ## Tools
 
-Each tool returns a list of rows with the same keys: `kind`, `ticker`, `metric`, `value`, `display`, `start`, `end`, `n_obs`, `found`, `snapshot`, plus the method and inputs. `display` is the value formatted for text. The shared loop removes any number in the model's answer that no tool returned, so the prompt tells the model to quote `display`.
+Each tool returns a list of rows with the same keys: `kind`, `ticker`, `metric`, `value`, `display`, `start`, `end`, `n_obs`, `found`, `snapshot`, plus the method and inputs. `display` is the value formatted for text. The shared loop lists any number in the model's answer that no tool returned on `LoopResult.unverified` (the text is left unchanged), so the prompt tells the model to quote `display`. `Result` does not carry that list yet, so the coordinator cannot see it; see open items. Rows on futures or VIX also carry `warnings`, which the answer must state.
 
 | Tool | Answers |
 |---|---|
@@ -75,16 +97,18 @@ Each tool returns a list of rows with the same keys: `kind`, `ticker`, `metric`,
 
 `handle(request)` binds these to the request. Positions and weights may use only the request's tickers. A benchmark or a factor may be any instrument in the snapshot. Citations use `source="price"`, the snapshot id, and the window.
 
-A rate shock in basis points needs the 10-year series, which is Macro's. Until Macro exists, Quant reports a `macro_series` gap and can run a bond-price shock with TLT or IEF as the factor, labelled as such.
+A rate shock in basis points needs the 10-year series, which is Macro's. Macro's snapshot has DGS10 and DGS2 daily since 13 Nov; until the handoff is decided, Quant reports a `macro_series` gap and can run a bond-price shock with TLT or IEF as the factor, labelled as such.
 
 ## Tests
 
 `pytest tests/quant`, with no network and no model.
 
 - A seeded synthetic snapshot (`tests/quant/conftest.py`). Every tool number is recomputed with plain NumPy/pandas in the test file, which does not import the tool helpers.
-- The splice: a level mismatch between sources leaves no jump, and disagreeing sources are flagged.
+- The splice: a level mismatch between sources leaves no jump, disagreeing sources are flagged, and a price-only source is flagged by the drift check.
+- The tracker ingest, end to end with Yahoo faked: SPY keeps its adjusted series, WTI is spliced, the 10-year rate is skipped, and a one-ticker refresh merges instead of wiping the snapshot.
+- The guards: a negative close, a series that stopped early, and a hole are refused; futures rows carry the warning; mixed-case tickers survive.
 - Mixed calendars keep Monday returns. The first prototype lost every Monday when a 7-day series sat in the panel.
-- `handle` with a scripted model: tool numbers survive, invented numbers are removed, missing weights become a `user_input` gap, a position not on the request is refused.
+- `handle` with a scripted model: tool numbers survive, invented numbers stay in the text (the loop lists them separately), missing weights become a `user_input` gap, a position not on the request is refused.
 - `tests/quant/test_quant_queries.py` runs the `quant_run` rows of `tests/queries.yaml` on the real snapshot and recomputes each expected number from the raw parquet file. A price refresh does not break them.
 
 ## Work plan
@@ -98,7 +122,9 @@ A rate shock in basis points needs the 10-year series, which is Macro's. Until M
 
 ## Open items
 
+- `LoopResult.unverified` lists the numbers no tool returned, but no `handle()` copies it into `Result`, which has no field for it. The coordinator and validator cannot see an invented number. Adding `unverified` to `Result` in `agent/contract.py` and copying it in each `handle()` closes this; it is shared code, so agree it with Anish and Cheryl.
+
 - How a yield shock reaches Quant. Option A: Macro returns daily yield changes and the coordinator passes them in. Option B: Quant reads Macro's snapshot file read-only. A breaks no boundary but sends a long series through the request. Decide with Macro.
-- The shared loop removes an unknown number but leaves its `%` sign behind. A one-line fix in `agent/loop.py`, shared code, so ask before changing it.
+- Commodity exposure is now in two forms: ETFs (USO, GLD) and futures (WTI, Gold). Decide which one the agent uses by default for "oil" or "gold". The ETFs are investable and roll-adjusted; the futures are what the tracker shows.
 - `run` in `tests/queries.yaml` means Fundamental's runner. Quant rows use `quant_run`. One runner keyed on `subagents` would be cleaner once the coordinator exists.
 - Whether to commit `data/quant/prices.parquet` (about 5.5 MB) or a smaller public sample.

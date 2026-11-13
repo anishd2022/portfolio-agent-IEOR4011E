@@ -3,7 +3,8 @@
 Chunks come from document.md, the full primary document, when that file
 exists. Otherwise they come from the named section files. The CIK filter
 runs before any similarity score. A question reads embeddings-sample.parquet
-and does not embed those chunks. The query is the only text embedded then.
+and joins each chunk on chunk_id. It does not embed those chunks. The query
+is the only text embedded then.
 A company that is not in the file returns no passage. A test passes embed,
 or pytest installs its own encoder, so the model is not loaded. A hit is a
 quote with a citation, not a reported number.
@@ -29,6 +30,36 @@ _ITEMS = {
     "risk_factors": "risk_factors",
     "mda": "mda",
     "md&a": "mda",
+}
+# 10-K item numbers. Item 1, Item 1A, and Item 7 keep the names already used
+# by get_filing_section. A 10-Q is not in this table: its MD&A is Item 2.
+_ANNUAL_ITEMS = {
+    "1": "business",
+    "1A": "risk_factors",
+    "1B": "unresolved_staff_comments",
+    "1C": "cybersecurity",
+    "1D": "executive_officers",
+    "2": "properties",
+    "3": "legal_proceedings",
+    "4": "mine_safety",
+    "4A": "executive_officers",
+    "5": "market_for_equity",
+    "6": "reserved",
+    "7": "mda",
+    "7A": "market_risk",
+    "8": "financial_statements",
+    "8A": "supplemental_financial_statements",
+    "9": "accountant_changes",
+    "9A": "controls_and_procedures",
+    "9B": "other_information",
+    "9C": "foreign_jurisdiction_inspections",
+    "10": "directors_and_governance",
+    "11": "executive_compensation",
+    "12": "security_ownership",
+    "13": "related_transactions",
+    "14": "accountant_fees",
+    "15": "exhibits",
+    "16": "form_summary",
 }
 _COLUMNS = (
     "ticker",
@@ -142,6 +173,7 @@ def _company_chunks(directory: Path, cik: str, name: str) -> list[dict]:
     for path in files:
         fields, body = read_section(path)
         rows.extend(_chunk_section(fields, body, name))
+    _assign_chunk_ids(rows)
     _CACHE[key] = rows
     return rows
 
@@ -225,20 +257,33 @@ def _selected(chunk: dict, allowed: dict[str, str | None], item_name: str | None
     return chunk["filing_date"] <= as_of_text
 
 
+def chunk_id(cik: str, accession: str, index: int) -> str:
+    """Identity of one piece inside one filing.
+
+    index is the piece's position in the chunker output for that accession,
+    starting at 0. The same cut of the same file always yields the same id.
+    """
+    return f"{cik}:{accession}:{index}"
+
+
+def _assign_chunk_ids(rows: list[dict]) -> None:
+    counts: dict[str, int] = {}
+    for row in rows:
+        accession = row["accession"]
+        index = counts.get(accession, 0)
+        row["chunk_id"] = chunk_id(row["cik"], accession, index)
+        counts[accession] = index + 1
+
+
 def _sample_vectors(directory: Path, chunks: list[dict]) -> list[list[float] | None]:
     path = Path(directory) / _SAMPLE
     if not path.is_file() or not chunks:
         return [None] * len(chunks)
-    frame = pd.read_parquet(path)
-    stored: dict[tuple[str, str, str, str], list[float]] = {}
+    frame = pd.read_parquet(path, columns=["chunk_id", "vector"])
+    stored: dict[str, list[float]] = {}
     for row in frame.itertuples(index=False):
-        stored[(str(row.cik), str(row.accession), str(row.item), str(row.text))] = [
-            float(value) for value in row.vector
-        ]
-    return [
-        stored.get((chunk["cik"], chunk["accession"], chunk["item"], chunk["text"]))
-        for chunk in chunks
-    ]
+        stored[str(row.chunk_id)] = [float(value) for value in row.vector]
+    return [stored.get(chunk.get("chunk_id", "")) for chunk in chunks]
 
 
 def _encoder_for(embed):
@@ -341,12 +386,10 @@ def _named_item(line: str, form: str) -> str | None:
     quarterly = form.upper().startswith("10-Q")
     if number == "1A":
         return "risk_factors"
-    if number == "1" and annual:
-        return "business"
-    if number == "7" and annual:
-        return "mda"
     if number == "2" and quarterly:
         return "mda"
+    if annual and number in _ANNUAL_ITEMS:
+        return _ANNUAL_ITEMS[number]
     return f"item_{number.lower()}"
 
 

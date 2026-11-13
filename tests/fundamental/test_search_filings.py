@@ -169,7 +169,7 @@ def test_search_chunks_the_whole_document(tmp_path: Path):
         snapshot=snapshot,
         universe=universe,
     )
-    assert list(legal["item"]) == ["item_3"]
+    assert list(legal["item"]) == ["legal_proceedings"]
     assert "defendant" in legal.iloc[0]["text"]
     assert list(risks["item"]) == ["risk_factors"]
     assert "Tariffs" in risks.iloc[0]["text"]

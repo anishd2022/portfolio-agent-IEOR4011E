@@ -1,4 +1,4 @@
-"""The tool loop stops at eight calls and does not keep an invented number."""
+"""The tool loop stops at eight calls and records numbers no tool returned."""
 
 import pytest
 
@@ -10,20 +10,30 @@ from agent.loop import (
     ScriptedModel,
     Tool,
     ToolCall,
-    flag_unknown_numbers,
+    unknown_numbers,
     live_model,
     run_tool_loop,
 )
 
 
-def test_a_number_missing_from_the_tool_is_flagged_not_removed():
-    text = flag_unknown_numbers(
+def test_a_number_missing_from_the_tool_is_listed_not_shown():
+    found = unknown_numbers(
         "Revenue is 478,834,000,000 and the guess is 123456789.",
         [{"value": 478834000000}],
     )
-    assert "478,834,000,000 [unverified]" not in text
-    assert "Revenue is 478,834,000,000 and" in text
-    assert "the guess is 123456789 [unverified]." in text
+    assert found == ("123456789",)
+
+
+def test_the_answer_text_is_unchanged_and_unverified_numbers_are_recorded():
+    model = ScriptedModel([
+        ModelTurn(tool_calls=(ToolCall("ping", {}),)),
+        ModelTurn(text="The tool said 42 and I guess 7."),
+    ])
+    tool = Tool("ping", "", {"type": "object", "properties": {}}, lambda: {"n": 42})
+    result = run_tool_loop("s", "u", [tool], model)
+    assert result.text == "The tool said 42 and I guess 7."
+    assert "[unverified]" not in result.text
+    assert result.unverified == ("7",)
 
 
 def test_the_ninth_call_is_not_run():

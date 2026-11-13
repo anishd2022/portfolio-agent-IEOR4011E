@@ -3,7 +3,8 @@
 The model chooses a tool. This module runs that tool and asks again.
 It stops when the model returns a final message, or after eight tool calls.
 Rows are copied from the tool returns by the caller. A number in the model's
-text that does not appear in those returns is kept but flagged [unverified].
+text that does not appear in those returns is listed in LoopResult.unverified.
+The text itself is not changed.
 """
 
 from __future__ import annotations
@@ -22,7 +23,6 @@ LIMIT = 8
 OPENAI_MODEL = "gpt-5.6-luna"
 OPENAI_BASE_URL = "https://api.openai.com/v1"
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
-_NUMBER_WITH_PERCENT = re.compile(r"(" + _NUMBER.pattern + r")(%?)")
 
 
 @dataclass
@@ -62,6 +62,8 @@ class Trace:
 class LoopResult:
     text: str
     traces: tuple[Trace, ...] = ()
+    # Numbers in text that no tool returned. Kept out of the answer; for checks.
+    unverified: tuple[str, ...] = ()
 
 
 @dataclass
@@ -90,7 +92,7 @@ def run_tool_loop(system: str, user: str, tools: list[Tool], model, limit: int =
     while True:
         turn = model.complete(messages, schemas)
         if not turn.tool_calls:
-            return LoopResult(_clean(turn.text, traces), tuple(traces))
+            return _finish(turn.text, traces)
         calls = []
         for index, call in enumerate(turn.tool_calls, start=executed + 1):
             if not call.id:
@@ -115,7 +117,7 @@ def run_tool_loop(system: str, user: str, tools: list[Tool], model, limit: int =
         )
         for call in calls:
             if executed >= limit:
-                return LoopResult(_clean(turn.text, traces), tuple(traces))
+                return _finish(turn.text, traces)
             trace = _execute(by_name, call)
             traces.append(trace)
             executed += 1
@@ -127,23 +129,13 @@ def run_tool_loop(system: str, user: str, tools: list[Tool], model, limit: int =
                 }
             )
         if executed >= limit:
-            return LoopResult(_clean(turn.text, traces), tuple(traces))
+            return _finish(turn.text, traces)
 
 
-UNVERIFIED = "[unverified]"
-
-
-def flag_unknown_numbers(text: str, records: object) -> str:
-    """Mark each number that no tool returned. The number stays in the text."""
+def unknown_numbers(text: str, records: object) -> tuple[str, ...]:
+    """The numbers in text that no tool returned, in order of appearance."""
     allowed = {_normalize(token) for token in _NUMBER.findall(_payload(records))}
-
-    def mark(match: re.Match) -> str:
-        token, percent = match.group(1), match.group(2)
-        if _normalize(token) in allowed:
-            return match.group(0)
-        return f"{token}{percent} {UNVERIFIED}"
-
-    return _NUMBER_WITH_PERCENT.sub(mark, text).strip()
+    return tuple(token for token in _NUMBER.findall(text) if _normalize(token) not in allowed)
 
 
 def live_model():
@@ -212,9 +204,10 @@ def _schema(tool: Tool) -> dict:
     return {"type": "function", "function": function}
 
 
-def _clean(text: str, traces: list[Trace]) -> str:
+def _finish(text: str | None, traces: list[Trace]) -> LoopResult:
+    text = (text or "").strip()
     kept = [trace.value for trace in traces if trace.error is None]
-    return flag_unknown_numbers(text or "", kept)
+    return LoopResult(text, tuple(traces), unknown_numbers(text, kept))
 
 
 def _payload(value: object) -> str:

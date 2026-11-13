@@ -24,7 +24,7 @@ def test_var_answer_keeps_the_tool_number_and_drops_an_invented_one(snapshot):
                       text=f"The historical VaR is {var['display']}. I would guess 7.77%."),
     )
     assert var["display"] in result.text
-    assert "7.77% [unverified]" in result.text
+    assert "7.77%" in result.text
     assert any(c.source == "price" and c.ticker == "PORTFOLIO" and c.concept == "var (historical)"
                for c in result.citations)
     assert all(c.id == "quant-snapshot@2025-07-01" for c in result.citations)

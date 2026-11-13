@@ -6,10 +6,14 @@
     python -m agent.quant.ingest --bloomberg-csv data/quant/bloomberg/history.csv
     python -m agent.quant.ingest --bloomberg-xlsx data/quant/bloomberg/all_assets.xlsx
 
-With --bloomberg-xlsx, Bloomberg history from the All Assets sheet is spliced to a
-Yahoo live tail for every Quant-owned instrument in that sheet, then merged into
-the existing snapshot so S&P / Universe A names you already priced stay put.
-Macro's four rate series are skipped. Re-run to refresh. Agents read the snapshot only.
+Every run merges into the existing snapshot: the tickers it pulls are replaced and the
+rest stay put. --replace-snapshot writes only the pulled tickers.
+
+With --bloomberg-xlsx (the tracker's All Assets sheet) or --bloomberg-csv, Bloomberg
+supplies history and Yahoo the days after it, for indices, FX and futures. Stocks and
+ETFs are never taken from Bloomberg: PX_LAST leaves out dividends, so they always come
+from Yahoo's adjusted closes. Macro's rate series and anything with no Yahoo feed are
+skipped and listed in the manifest. Agents read the snapshot only.
 """
 
 from __future__ import annotations
@@ -26,7 +30,8 @@ from agent.quant.ingest.splice import coverage, outliers, splice, with_returns
 from agent.quant.instruments import UNIVERSE_A
 from agent.quant.store.snapshot import read_prices, snapshot_dir, write_snapshot
 from agent.quant.universe_v2 import BY_TICKER as V2_BY_TICKER
-from agent.quant.universe_v2 import MACRO_TICKERS, YAHOO_SYMBOL
+from agent.quant.universe_v2 import ADJUSTED_GROUPS, MACRO_TICKERS, YAHOO_SYMBOL
+from agent.quant.instruments import BY_TICKER as A_BY_TICKER
 from agent.universe import load_universe
 
 DEFAULT_START = "2006-01-01"
@@ -43,7 +48,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--replace-snapshot",
         action="store_true",
-        help="with --bloomberg-xlsx, write only the refreshed tickers instead of merging into the existing snapshot",
+        help="write only the pulled tickers instead of merging into the existing snapshot",
     )
     parser.add_argument("--snapshot", type=Path, default=None)
     args = parser.parse_args(argv)
@@ -53,33 +58,37 @@ def main(argv: list[str] | None = None) -> None:
 
     out = Path(args.snapshot) if args.snapshot is not None else snapshot_dir()
     seam = {}
-    skipped_rates: list[str] = []
+    skipped: dict[str, list[str]] = {}
 
+    history = None
     if args.bloomberg_xlsx is not None:
         history = read_bloomberg_xlsx(args.bloomberg_xlsx)
-        rate_rows = history.loc[history["ticker"].isin(MACRO_TICKERS)]
-        skipped_rates = sorted(rate_rows["ticker"].unique())
-        history = history.loc[~history["ticker"].isin(MACRO_TICKERS)]
-        tickers = args.ticker or sorted(history["ticker"].unique())
+    elif args.bloomberg_csv is not None:
+        history = read_bloomberg_csv(args.bloomberg_csv)
+
+    if history is not None:
+        history, skipped = _screen_bloomberg(history)
+        tickers = args.ticker or sorted(set(history["ticker"]) | set(skipped.get("price_only_bloomberg", [])))
         history = history.loc[history["ticker"].isin(tickers)]
-        yahoo_tickers = [name for name in tickers if _yahoo_symbol(name) is not None]
-        recent = (
-            fetch_yahoo(yahoo_tickers, args.start, args.end or _default_end())
-            if yahoo_tickers
-            else pd.DataFrame(columns=["ticker", "date", "close", "source"])
-        )
-        prices, seam = _combine(history, recent)
-        if not args.replace_snapshot and (out / "prices.parquet").exists():
-            prices = _merge_into_existing(out, prices)
     else:
         tickers = args.ticker or _universe_tickers(args.tier)
-        recent = fetch_yahoo(tickers, args.start, args.end or _default_end())
-        if args.bloomberg_csv is not None:
-            history = read_bloomberg_csv(args.bloomberg_csv)
-            history = history.loc[history["ticker"].isin(tickers)]
-            prices, seam = _combine(history, recent)
-        else:
-            prices = with_returns(recent)
+
+    no_feed = [name for name in tickers if _yahoo_symbol(name) is None]
+    if no_feed:
+        skipped["no_yahoo_feed"] = sorted(set(skipped.get("no_yahoo_feed", [])) | set(no_feed))
+    yahoo_tickers = [name for name in tickers if _yahoo_symbol(name) is not None]
+    recent = (
+        fetch_yahoo(yahoo_tickers, args.start, args.end or _default_end())
+        if yahoo_tickers
+        else pd.DataFrame(columns=["ticker", "date", "close", "source"])
+    )
+    if history is not None:
+        history = history.loc[history["ticker"].isin(yahoo_tickers)]
+        prices, seam = _combine(history, recent)
+    else:
+        prices = with_returns(recent)
+    if not args.replace_snapshot and (out / "prices.parquet").exists():
+        prices = _merge_into_existing(out, prices)
 
     if prices.empty:
         raise SystemExit("no prices written; check tickers and Bloomberg/Yahoo sources")
@@ -96,7 +105,7 @@ def main(argv: list[str] | None = None) -> None:
         "seam_check": seam,
         "seam_flagged": flagged,
         "outliers": outliers(prices),
-        "skipped_macro_rates": skipped_rates,
+        "skipped": skipped,
     }
     write_snapshot(out, prices, manifest)
     print(
@@ -104,8 +113,8 @@ def main(argv: list[str] | None = None) -> None:
         f"{manifest['tickers'] and min(v['first'] for v in manifest['tickers'].values())} to {manifest['last_price_date']}",
         flush=True,
     )
-    if skipped_rates:
-        print(f"skipped Macro rate series: {', '.join(skipped_rates)}", flush=True)
+    for reason, names in skipped.items():
+        print(f"skipped ({reason.replace('_', ' ')}): {', '.join(names)}", flush=True)
     if flagged:
         print(f"seam check flagged: {', '.join(flagged)}", flush=True)
     if manifest["outliers"]:
@@ -113,11 +122,44 @@ def main(argv: list[str] | None = None) -> None:
 
 
 def _yahoo_symbol(ticker: str) -> str | None:
+    """The Yahoo symbol for a known instrument, or None if it has no live Yahoo feed.
+
+    Known means Universe v2, Universe A, or a filer in the universe file (its own ticker).
+    """
     if ticker in YAHOO_SYMBOL:
         return YAHOO_SYMBOL[ticker]
-    if ticker in V2_BY_TICKER and V2_BY_TICKER[ticker].yahoo is None:
+    if ticker in V2_BY_TICKER:
         return None
-    return ticker
+    if ticker in A_BY_TICKER or ticker in _filers():
+        return ticker
+    return None
+
+
+def _filers() -> set[str]:
+    universe = load_universe()
+    return set(universe.loc[universe["filing_tag"].isin(["10-K", "20-F", "40-F"]), "ticker"])
+
+
+def _screen_bloomberg(history: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, list[str]]]:
+    """Keep the Bloomberg series that may supply history; list the rest by reason.
+
+    Stocks and ETFs (Universe v2 stocks/etfs groups, Universe A, filers) come from Yahoo's
+    adjusted closes only, because PX_LAST leaves out dividends. Macro's rates are Macro's.
+    A series with no Yahoo feed would go stale after the export, so it is not kept.
+    """
+    names = set(history["ticker"])
+    filers = _filers()
+    macro = sorted(names & set(MACRO_TICKERS))
+    adjusted = sorted(
+        name for name in names - set(macro)
+        if (name in V2_BY_TICKER and V2_BY_TICKER[name].group in ADJUSTED_GROUPS)
+        or name in A_BY_TICKER or name in filers
+    )
+    no_feed = sorted(name for name in names - set(macro) - set(adjusted) if _yahoo_symbol(name) is None)
+    keep = names - set(macro) - set(adjusted) - set(no_feed)
+    skipped = {key: value for key, value in (
+        ("macro_rates", macro), ("price_only_bloomberg", adjusted), ("no_yahoo_feed", no_feed)) if value}
+    return history.loc[history["ticker"].isin(keep)].copy(), skipped
 
 
 def _combine(history: pd.DataFrame, recent: pd.DataFrame):

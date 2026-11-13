@@ -183,3 +183,42 @@ def test_pe_is_price_over_supplied_eps(snapshot, wide):
 def test_pe_without_eps_asks_for_a_filing_gap(snapshot):
     with pytest.raises(ValueError, match="filing gap"):
         compute_multiple("AAA", "pe", None, as_of=AS_OF, snapshot=snapshot)
+
+
+# ---------- data guards (non-positive prices, stale series, holes, warnings)
+
+
+def test_a_window_with_a_negative_close_is_refused(snapshot):
+    with pytest.raises(ValueError, match="non-positive close.*WTI on 2020-04-20"):
+        return_stats(["WTI"], "3y", as_of="2021-12-31", snapshot=snapshot)
+    with pytest.raises(ValueError, match="non-positive close"):
+        portfolio_risk({"SPY": 0.5, "WTI": 0.5}, "3y", as_of="2021-12-31", snapshot=snapshot)
+    with pytest.raises(ValueError, match="non-positive close"):
+        stress_test({"WTI": 1.0}, "custom", start="2020-04-01", end="2020-05-29", as_of=AS_OF, snapshot=snapshot)
+
+
+def test_a_window_after_the_negative_close_is_fine_and_carries_the_futures_warning(snapshot):
+    rows = return_stats(["WTI"], "1y", as_of=AS_OF, snapshot=snapshot)
+    assert all("not adjusted for rolls" in r["warnings"][0] for r in rows)
+
+
+def test_portfolio_rows_name_every_future_in_the_weights(snapshot):
+    rows = portfolio_risk({"SPY": 0.7, "Gold": 0.3}, "1y", as_of=AS_OF, snapshot=snapshot)
+    var = _one(rows, "var", "PORTFOLIO", method="historical")
+    assert var["weights"] == {"SPY": 0.7, "Gold": 0.3}  # mixed case kept: Universe v2 uses Gold, Brent
+    assert var["warnings"] and var["warnings"][0].startswith("Gold:")
+    assert "warnings" not in _one(portfolio_risk({"AAA": 1.0}, "1y", as_of=AS_OF, snapshot=snapshot), "var",
+                                  "PORTFOLIO", method="historical")
+
+
+def test_a_series_that_stopped_early_is_refused_not_silently_truncated(snapshot):
+    with pytest.raises(ValueError, match="no recent prices for STALE.*2024-06-28"):
+        portfolio_risk({"AAA": 0.5, "STALE": 0.5}, "1y", as_of=AS_OF, snapshot=snapshot)
+    # Before it stopped, the same series is fine.
+    portfolio_risk({"AAA": 0.5, "STALE": 0.5}, "1y", as_of="2024-06-28", snapshot=snapshot)
+
+
+def test_a_window_with_a_hole_is_refused(snapshot):
+    with pytest.raises(ValueError, match="missing prices inside the window: HOLEY"):
+        return_stats(["HOLEY"], "5y", as_of=AS_OF, snapshot=snapshot)  # the window spans the 2021 hole
+    return_stats(["HOLEY"], "3y", as_of=AS_OF, snapshot=snapshot)  # starts after it

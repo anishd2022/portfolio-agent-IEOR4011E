@@ -1,5 +1,5 @@
 {
-  "extraction_date": "2026-11-12",
+  "extraction_date": "2026-11-13",
   "last_price_date": "2026-11-11",
   "start": "2006-01-01",
   "price_field": "adjusted close (splits and dividends), simple daily returns",
@@ -32,6 +32,14 @@
         "yahoo"
       ]
     },
+    "AUDUSD": {
+      "first": "2006-05-16",
+      "last": "2026-11-11",
+      "rows": 5330,
+      "sources": [
+        "yahoo"
+      ]
+    },
     "BA": {
       "first": "2006-01-03",
       "last": "2026-11-11",
@@ -52,6 +60,14 @@
       "first": "2010-06-02",
       "last": "2026-11-11",
       "rows": 4138,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "Brent": {
+      "first": "2007-07-30",
+      "last": "2026-11-11",
+      "rows": 4802,
       "sources": [
         "yahoo"
       ]
@@ -96,6 +112,38 @@
         "yahoo"
       ]
     },
+    "Cocoa": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5244,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "Coffee": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5244,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "Corn": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5246,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "Cotton": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5245,
+      "sources": [
+        "yahoo"
+      ]
+    },
     "DBA": {
       "first": "2007-01-05",
       "last": "2026-11-11",
@@ -128,6 +176,14 @@
         "yahoo"
       ]
     },
+    "DXY": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5251,
+      "sources": [
+        "yahoo"
+      ]
+    },
     "EEM": {
       "first": "2006-01-03",
       "last": "2026-11-11",
@@ -148,6 +204,14 @@
       "first": "2007-12-19",
       "last": "2026-11-11",
       "rows": 4754,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "EURUSD": {
+      "first": "2006-01-02",
+      "last": "2026-11-11",
+      "rows": 5411,
       "sources": [
         "yahoo"
       ]
@@ -200,6 +264,14 @@
         "yahoo"
       ]
     },
+    "GBPUSD": {
+      "first": "2006-01-02",
+      "last": "2026-11-11",
+      "rows": 5423,
+      "sources": [
+        "yahoo"
+      ]
+    },
     "GLD": {
       "first": "2006-01-03",
       "last": "2026-11-11",
@@ -224,6 +296,14 @@
         "yahoo"
       ]
     },
+    "Gold": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
     "HD": {
       "first": "2006-01-03",
       "last": "2026-11-11",
@@ -232,10 +312,26 @@
         "yahoo"
       ]
     },
+    "HSI": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5137,
+      "sources": [
+        "yahoo"
+      ]
+    },
     "HYG": {
       "first": "2007-04-11",
       "last": "2026-11-11",
       "rows": 4930,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "HeatOil": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
       "sources": [
         "yahoo"
       ]
@@ -312,6 +408,14 @@
         "yahoo"
       ]
     },
+    "NatGas": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5249,
+      "sources": [
+        "yahoo"
+      ]
+    },
     "PEP": {
       "first": "2006-01-03",
       "last": "2026-11-11",
@@ -340,6 +444,22 @@
       "first": "2010-01-08",
       "last": "2026-11-11",
       "rows": 4237,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "Palladium": {
+      "first": "2006-01-12",
+      "last": "2026-11-11",
+      "rows": 4817,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "Platinum": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 4725,
       "sources": [
         "yahoo"
       ]
@@ -384,6 +504,38 @@
         "yahoo"
       ]
     },
+    "SX5E": {
+      "first": "2007-03-30",
+      "last": "2026-11-11",
+      "rows": 4919,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "Silver": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "Soybeans": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "Sugar": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5245,
+      "sources": [
+        "yahoo"
+      ]
+    },
     "TIP": {
       "first": "2006-01-03",
       "last": "2026-11-11",
@@ -416,6 +568,30 @@
         "yahoo"
       ]
     },
+    "USDCAD": {
+      "first": "2006-01-02",
+      "last": "2026-11-11",
+      "rows": 5426,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "USDCHF": {
+      "first": "2006-01-02",
+      "last": "2026-11-11",
+      "rows": 5424,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "USDJPY": {
+      "first": "2006-01-02",
+      "last": "2026-11-11",
+      "rows": 5411,
+      "sources": [
+        "yahoo"
+      ]
+    },
     "USO": {
       "first": "2006-04-10",
       "last": "2026-11-11",
@@ -428,6 +604,14 @@
       "first": "2007-03-01",
       "last": "2026-11-11",
       "rows": 4958,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "VIX": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5250,
       "sources": [
         "yahoo"
       ]
@@ -449,6 +633,22 @@
       ]
     },
     "WMT": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "WTI": {
+      "first": "2006-01-03",
+      "last": "2026-11-11",
+      "rows": 5248,
+      "sources": [
+        "yahoo"
+      ]
+    },
+    "Wheat": {
       "first": "2006-01-03",
       "last": "2026-11-11",
       "rows": 5248,
@@ -531,5 +731,73 @@
   },
   "seam_check": {},
   "seam_flagged": [],
-  "outliers": []
+  "outliers": [
+    {
+      "ticker": "Palladium",
+      "date": "2008-02-28",
+      "close": 585.25,
+      "ret": 0.6032050940155449
+    },
+    {
+      "ticker": "VIX",
+      "date": "2007-02-27",
+      "close": 18.309999465942383,
+      "ret": 0.6421524746523621
+    },
+    {
+      "ticker": "VIX",
+      "date": "2018-02-05",
+      "close": 37.31999969482422,
+      "ret": 1.1559792516603906
+    },
+    {
+      "ticker": "VIX",
+      "date": "2021-01-27",
+      "close": 37.209999084472656,
+      "ret": 0.6164204319953999
+    },
+    {
+      "ticker": "VIX",
+      "date": "2021-11-26",
+      "close": 28.6200008392334,
+      "ret": 0.540366036423789
+    },
+    {
+      "ticker": "VIX",
+      "date": "2024-08-05",
+      "close": 38.56999969482422,
+      "ret": 0.648995327118046
+    },
+    {
+      "ticker": "VIX",
+      "date": "2024-12-18",
+      "close": 27.6200008392334,
+      "ret": 0.7403907396600702
+    },
+    {
+      "ticker": "VIX",
+      "date": "2025-04-04",
+      "close": 45.310001373291016,
+      "ret": 0.5093271379872046
+    },
+    {
+      "ticker": "VIX",
+      "date": "2026-11-05",
+      "close": 28.18000030517578,
+      "ret": 0.6965682883607871
+    },
+    {
+      "ticker": "WTI",
+      "date": "2020-04-20",
+      "close": -37.630001068115234,
+      "ret": -3.059660652724544
+    },
+    {
+      "ticker": "WTI",
+      "date": "2020-04-21",
+      "close": 10.010000228881836,
+      "ret": -1.2660111598392576
+    }
+  ],
+  "skipped": {}
 }

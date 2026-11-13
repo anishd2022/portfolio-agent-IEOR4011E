@@ -19,14 +19,20 @@ def with_returns(prices: pd.DataFrame) -> pd.DataFrame:
     return frame.reset_index(drop=True)
 
 
-def splice(history: pd.DataFrame, recent: pd.DataFrame, overlap: int = 20, tolerance: float = 0.002):
+DRIFT = 0.005  # 0.5% a year: about the dividend yield of a bond-heavy or low-yield fund
+
+
+def splice(history: pd.DataFrame, recent: pd.DataFrame, overlap: int = 20, tolerance: float = 0.002,
+           drift: float = DRIFT):
     """Join a history source (Bloomberg) to a recent source (Yahoo) for each ticker.
 
     Returns come from history up to its last date and from recent after it. Levels are
     rebuilt backwards from the recent source's last close, so the latest price is the
     one the market shows today. The seam report compares the two sources' daily returns
     over the last `overlap` common days and flags a ticker whose largest gap is above
-    `tolerance`.
+    `tolerance`. It also compares the sources' annualised return over every common day
+    and flags a drift above `drift`. Daily gaps miss a source that leaves out dividends,
+    because only ex-dividend days differ; the drift does not.
     """
     history = with_returns(history)
     recent = with_returns(recent)
@@ -44,6 +50,8 @@ def splice(history: pd.DataFrame, recent: pd.DataFrame, overlap: int = 20, toler
         common = old.index.intersection(new.index)
         tail = common[-overlap:]
         gap = (old.loc[tail, "ret"] - new.loc[tail, "ret"]).abs().dropna()
+        both = (old.loc[common, "ret"] - new.loc[common, "ret"]).dropna()
+        annual_drift = float(both.mean() * 252) if len(both) else None
         cut = old.index.max()
         rets = pd.concat([old.loc[:, ["ret", "source"]], new.loc[new.index > cut, ["ret", "source"]]])
         rets = rets.sort_index()
@@ -59,7 +67,9 @@ def splice(history: pd.DataFrame, recent: pd.DataFrame, overlap: int = 20, toler
             "overlap_days": int(len(gap)),
             "max_abs_gap": float(gap.max()) if len(gap) else None,
             "mean_abs_gap": float(gap.mean()) if len(gap) else None,
-            "flag": bool(len(gap) == 0 or gap.max() > tolerance),
+            "common_days": int(len(both)),
+            "annual_drift": annual_drift,
+            "flag": bool(len(gap) == 0 or gap.max() > tolerance or (annual_drift is not None and abs(annual_drift) > drift)),
         }
     joined = with_returns(pd.concat(pieces, ignore_index=True))
     return joined, report

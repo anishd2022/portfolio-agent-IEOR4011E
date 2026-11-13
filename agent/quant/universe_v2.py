@@ -1,8 +1,27 @@
-"""Universe v2: the 70-instrument Bloomberg All Assets map.
+"""Universe v2: the Bloomberg All Assets map, kept to instruments with a live Yahoo feed.
 
-Rates belong to Macro (FRED). Everything else is a Quant price series. Yahoo is
-the live refresh source where a free symbol exists; Bloomberg total-return bond
-indices have no Yahoo twin and stay Bloomberg-only after the last export date.
+Every Quant instrument here has a Yahoo symbol, so the snapshot can be refreshed
+every day. Series with no Yahoo twin (MXEF and the Bloomberg bond total-return
+indices) were removed: after the last terminal export they would go stale, and any
+multi-asset number that named them would quietly end at the export date. The bond
+ETFs in Universe A (AGG, TLT, IEF, LQD, HYG) cover the same exposures.
+
+Rates belong to Macro (FRED). Their Bloomberg tickers are listed in MACRO_TICKERS only
+so the All Assets ingest can recognise and skip them.
+
+Groups and what their prices are:
+- stocks, etfs: Yahoo adjusted closes only. Bloomberg PX_LAST leaves out dividends,
+  so the All Assets ingest never uses it for these.
+- indices: price indices (no dividends), the same on Bloomberg and Yahoo. VIX is a
+  volatility index; it is not investable and works as a factor, not a position.
+- fx: spot rates (no carry).
+- energy, metals, agriculture: front-month futures, not adjusted for rolls. Returns
+  jump at each roll, and WTI closed at -37.63 on 20 April 2020. The tools refuse a
+  window with a non-positive price and label every futures row. The Universe A ETFs
+  (USO, BNO, UNG, GLD, SLV, PPLT, CORN, WEAT, SOYB) are the investable alternative.
+
+Run `python -m agent.quant.universe_v2` to add the instruments that are not already
+there to data/universe.parquet.
 """
 
 from __future__ import annotations
@@ -62,19 +81,7 @@ UNIVERSE_V2: tuple[Asset, ...] = (
     # Indices
     Asset("SX5E", "EURO STOXX 50", "indices", "equity", "SX5E Index", "^STOXX50E", "quant"),
     Asset("HSI", "Hang Seng Index", "indices", "equity", "HSI Index", "^HSI", "quant"),
-    Asset("MXEF", "MSCI Emerging Markets", "indices", "equity", "MXEF Index", None, "quant"),
     Asset("VIX", "CBOE Volatility Index", "indices", "equity", "VIX Index", "^VIX", "quant"),
-    # Bond total-return indices (Bloomberg only)
-    Asset("LBUSTRUU", "Bloomberg US Aggregate Bond TR", "bond_index", "bond", "LBUSTRUU Index", None, "quant"),
-    Asset("LUATTRUU", "Bloomberg US Treasury TR", "bond_index", "bond", "LUATTRUU Index", None, "quant"),
-    Asset("LUTLTRUU", "Bloomberg US Long Treasury TR", "bond_index", "bond", "LUTLTRUU Index", None, "quant"),
-    Asset("LUACTRUU", "Bloomberg US Corporate TR", "bond_index", "bond", "LUACTRUU Index", None, "quant"),
-    Asset("LF98TRUU", "Bloomberg US High Yield TR", "bond_index", "bond", "LF98TRUU Index", None, "quant"),
-    # Rates -> Macro
-    Asset("USGG2YR", "US 2-Year Treasury Yield", "rates", "rate", "USGG2YR Index", None, "macro"),
-    Asset("USGG10YR", "US 10-Year Treasury Yield", "rates", "rate", "USGG10YR Index", None, "macro"),
-    Asset("USGG30YR", "US 30-Year Treasury Yield", "rates", "rate", "USGG30YR Index", None, "macro"),
-    Asset("USGGBE10", "US 10-Year Breakeven Inflation", "rates", "rate", "USGGBE10 Index", None, "macro"),
     # FX
     Asset("DXY", "US Dollar Index", "fx", "fx", "DXY Curncy", "DX-Y.NYB", "quant"),
     Asset("EURUSD", "EUR/USD", "fx", "fx", "EURUSD Curncy", "EURUSD=X", "quant"),
@@ -107,4 +114,64 @@ BY_TICKER = {asset.ticker: asset for asset in UNIVERSE_V2}
 BY_BBG = {asset.bbg.lower(): asset for asset in UNIVERSE_V2}
 YAHOO_SYMBOL = {asset.ticker: asset.yahoo for asset in UNIVERSE_V2 if asset.yahoo}
 QUANT_TICKERS = [asset.ticker for asset in UNIVERSE_V2 if asset.owner == "quant"]
-MACRO_TICKERS = [asset.ticker for asset in UNIVERSE_V2 if asset.owner == "macro"]
+
+# Bloomberg rate series in the All Assets sheet. Macro owns rates (FRED); the ingest skips these.
+MACRO_TICKERS = ["USGG2YR", "USGG10YR", "USGG30YR", "USGGBE10"]
+
+# Groups whose Bloomberg PX_LAST must not replace Yahoo adjusted closes.
+ADJUSTED_GROUPS = frozenset({"stocks", "etfs"})
+FUTURES_GROUPS = frozenset({"energy", "metals", "agriculture"})
+FUTURES = frozenset(asset.ticker for asset in UNIVERSE_V2 if asset.group in FUTURES_GROUPS)
+NOT_INVESTABLE = frozenset({"VIX"})
+
+FUTURES_WARNING = "front-month future, not adjusted for rolls: returns jump at each roll"
+VIX_WARNING = "VIX is a volatility index and is not investable; use it as a factor, not a position"
+
+
+def warnings_for(tickers) -> list[str]:
+    """Plain-language caveats a tool row must carry for these instruments."""
+    names = set(tickers)
+    notes = []
+    futures = sorted(names & FUTURES)
+    if futures:
+        notes.append(f"{', '.join(futures)}: {FUTURES_WARNING}")
+    if names & NOT_INVESTABLE:
+        notes.append(VIX_WARNING)
+    return notes
+
+
+def universe_rows(snapshot_date: str, skip: set[str]) -> "pd.DataFrame":
+    import pandas as pd
+
+    rows = []
+    for asset in UNIVERSE_V2:
+        if asset.owner != "quant" or asset.ticker in skip:
+            continue
+        suffix = " (front-month future)" if asset.ticker in FUTURES else ""
+        rows.append({
+            "ticker": asset.ticker,
+            "name": asset.name + suffix,
+            "asset_class": asset.asset_class,
+            "cik": pd.NA,
+            "filing_tag": "no-filing",
+            "snapshot_date": snapshot_date,
+        })
+    return pd.DataFrame(rows).astype("string")
+
+
+def main() -> None:
+    import pandas as pd
+
+    from agent.universe import load_universe, universe_path
+
+    path = universe_path()
+    current = load_universe(path)
+    added = universe_rows(current["snapshot_date"].iloc[0], set(current["ticker"]))
+    merged = pd.concat([current, added], ignore_index=True).astype("string")
+    merged.to_parquet(path, index=False)
+    load_universe(path)
+    print(f"universe: {len(current)} rows + {len(added)} Universe v2 rows -> {path}")
+
+
+if __name__ == "__main__":
+    main()

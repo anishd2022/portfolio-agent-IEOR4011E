@@ -30,6 +30,22 @@ def build_prices() -> pd.DataFrame:
         frames.append(pd.DataFrame({"ticker": ticker, "date": weekdays, "close": close, "source": "fixture"}))
     allday = 100 * np.cumprod(1 + rng.normal(0.001, 0.03, len(alldays)))
     frames.append(pd.DataFrame({"ticker": "ALLDAY", "date": alldays, "close": allday, "source": "fixture"}))
+
+    # WTI: a front-month future with a negative close on 2020-04-20, like the real one.
+    wti = 60 * np.cumprod(1 + rng.normal(0, 0.02, len(weekdays)))
+    wti[weekdays.get_loc(pd.Timestamp("2020-04-20"))] = -37.63
+    frames.append(pd.DataFrame({"ticker": "WTI", "date": weekdays, "close": wti, "source": "fixture"}))
+    # Gold: a mixed-case Universe v2 ticker.
+    gold = 1500 * np.cumprod(1 + rng.normal(0.0003, 0.009, len(weekdays)))
+    frames.append(pd.DataFrame({"ticker": "Gold", "date": weekdays, "close": gold, "source": "fixture"}))
+    # STALE stops in mid-2024, like a Bloomberg-only series after its last export.
+    stale_days = weekdays[weekdays <= "2024-06-28"]
+    stale = 100 * np.cumprod(1 + rng.normal(0, 0.01, len(stale_days)))
+    frames.append(pd.DataFrame({"ticker": "STALE", "date": stale_days, "close": stale, "source": "fixture"}))
+    # HOLEY misses two months in 2021, like Yahoo's platinum and palladium history.
+    holey_days = weekdays[(weekdays < "2021-03-01") | (weekdays > "2021-04-30")]
+    holey = 100 * np.cumprod(1 + rng.normal(0, 0.01, len(holey_days)))
+    frames.append(pd.DataFrame({"ticker": "HOLEY", "date": holey_days, "close": holey, "source": "fixture"}))
     return with_returns(pd.concat(frames, ignore_index=True))
 
 

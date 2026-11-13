@@ -64,7 +64,7 @@ def test_snapshot_rows_run_through_handle_with_a_scripted_model(tmp_path: Path):
     assert missing.rows
     assert not missing.rows[0]["found"]
     assert missing.citations == ()
-    assert "478834000000" not in missing.text
+    assert "478834000000 [unverified]" in missing.text
 
 
 def test_rows_this_package_does_not_run_are_still_listed():
@@ -76,16 +76,18 @@ def test_rows_this_package_does_not_run_are_still_listed():
     assert rows["pasta"]["refused"] is True
     assert rows["pasta"]["subagents"] == []
     exxon = rows["exxon-revenue-and-oil"]
-    assert exxon["run"] is False
+    assert exxon["run"] is True
     assert exxon["subagents"] == ["fundamental", "quant"]
     assert exxon["expect"]["gaps"] == [{"kind": "price", "name": "oil"}]
-    assert exxon["expect"]["revenue_asserted"] is False
+    assert exxon["expect"]["value"] == 332238000000
+    assert exxon["expect"]["accession"] == "0000034088-26-000045"
     assert [row["id"] for row in _rows() if row["run"]] == [
         "apple-revenue",
         "apple-gross-margin",
         "apple-china",
         "apple-pe",
         "apple-revenue-missing",
+        "exxon-revenue-and-oil",
     ]
 
 

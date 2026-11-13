@@ -54,12 +54,16 @@ def test_fixture_is_the_shared_universe_file():
     assert path.is_file()
 
 
-def test_sample_lists_the_pilot_companies():
-    # Quant's cross-asset rows (tag fund / no-filing) share this file. Only the filers are Fundamental's pilot.
+def test_pilot_companies_keep_their_ciks():
+    # The frozen S&P list adds the other filers. These 20 keep the CIKs from the pilot.
     universe = load_universe()
-    universe = universe.loc[universe["filing_tag"].isin(["10-K", "20-F", "40-F"])].reset_index(drop=True)
-    expected = pd.DataFrame(ROWS).astype("string")
-    pd.testing.assert_frame_equal(universe, expected)
+    got = universe.set_index("ticker")
+    for row in ROWS:
+        actual = got.loc[row["ticker"]]
+        assert actual["cik"] == row["cik"]
+        assert actual["name"] == row["name"]
+        assert actual["filing_tag"] == "10-K"
+        assert actual["asset_class"] == "equity"
 
 
 def test_dual_share_classes_share_one_cik():

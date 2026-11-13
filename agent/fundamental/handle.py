@@ -12,11 +12,12 @@ from pathlib import Path
 import pandas as pd
 
 from agent.contract import Citation, Gap, Request, Result
-from agent.fundamental.tools.compute_ratios import compute_ratios
+from agent.fundamental.concepts import STATEMENTS
+from agent.fundamental.tools.compute_ratios import RATIOS, compute_ratios
 from agent.fundamental.tools.get_filing_section import get_filing_section
 from agent.fundamental.tools.get_financials import get_financials
 from agent.fundamental.tools.list_filings import list_filings
-from agent.fundamental.tools.report_gap import report_gap
+from agent.fundamental.tools.report_gap import KINDS, report_gap
 from agent.fundamental.tools.search_filings import search_filings
 from agent.loop import Tool, live_model, run_tool_loop
 
@@ -32,7 +33,7 @@ def handle(
 ) -> Result:
     allowed = tuple(request.tickers)
     outcome = run_tool_loop(
-        _PROMPT.read_text(),
+        _PROMPT.read_text(encoding="utf-8"),
         _user(request),
         _tools(allowed, request.as_of, snapshot, universe),
         model if model is not None else live_model(),
@@ -46,7 +47,10 @@ def handle(
         if trace.name == "report_gap":
             gaps.append(Gap(trace.value["kind"], trace.value["name"]))
         elif trace.name in {"get_filing_section", "search_filings"}:
-            passages.extend(_passages(trace.value))
+            value = trace.value
+            if isinstance(value, dict) and "passages" in value:
+                value = value["passages"]
+            passages.extend(_passages(value))
         else:
             rows.extend(_rows(trace.name, trace.value))
     text = outcome.text
@@ -61,11 +65,12 @@ def _tools(allowed, as_of, snapshot, universe) -> list[Tool]:
         refused = _refused(ticker, allowed)
         if refused:
             raise ValueError(refused)
+        if concept and concept not in STATEMENTS.get(statement, ()):
+            valid = ", ".join(STATEMENTS.get(statement, ())) or "none"
+            raise ValueError(f"unknown concept for {statement}: {concept}. Valid concepts: {valid}")
         frame = get_financials(ticker, statement, period, as_of=as_of, snapshot=snapshot, universe=universe)
         if concept:
             frame = frame.loc[frame["concept"] == concept]
-            if frame.empty:
-                raise ValueError(f"unknown concept: {concept}")
         return _records(frame)
 
     def ratios(ticker: str, period: str, ratio: str | None = None):
@@ -86,12 +91,13 @@ def _tools(allowed, as_of, snapshot, universe) -> list[Tool]:
             refused = _refused(name, allowed)
             if refused:
                 raise ValueError(refused)
-        hits = _records(
-            search_filings(names, query, item=item, period=period, as_of=as_of, snapshot=snapshot, universe=universe)
-        )
+        frame = search_filings(names, query, item=item, period=period, as_of=as_of, snapshot=snapshot, universe=universe)
+        hits = _records(frame)
         for hit in hits:
             hit["found"] = True
-        return hits
+        note = frame.attrs.get("note")
+        # The note goes back to the model only. handle() unwraps it below.
+        return {"note": note, "passages": hits} if note else hits
 
     def filings(ticker: str):
         refused = _refused(ticker, allowed)
@@ -100,30 +106,32 @@ def _tools(allowed, as_of, snapshot, universe) -> list[Tool]:
         return _records(list_filings(ticker, as_of=as_of, snapshot=snapshot, universe=universe))
 
     return [
-        Tool("get_financials", "One statement from the filing cache.", _params(
-            {"ticker": _string(), "statement": _string(), "period": _string(), "concept": _string()},
-            ("ticker", "statement", "period"),
-        ), financials),
-        Tool("compute_ratios", "Accounting ratios from statement lines. No price and no market multiple.", _params(
-            {"ticker": _string(), "period": _string(), "ratio": _string()},
-            ("ticker", "period"),
-        ), ratios),
-        Tool("get_filing_section", "The business, risk factors, or MD&A of one filing.", _params(
-            {"ticker": _string(), "form": _string(), "item": _string()},
-            ("ticker", "form", "item"),
-        ), section),
+        Tool("get_financials", "One statement from the filing cache.", _strict(
+            {
+                "ticker": _string(),
+                "statement": _enum(STATEMENTS),
+                "period": _string(),
+                "concept": _enum(c for concepts in STATEMENTS.values() for c in concepts),
+            },
+            optional=("concept",),
+        ), financials, strict=True),
+        Tool("compute_ratios", "Accounting ratios from statement lines. No price and no market multiple.", _strict(
+            {"ticker": _string(), "period": _string(), "ratio": _enum(RATIOS)},
+            optional=("ratio",),
+        ), ratios, strict=True),
+        Tool("get_filing_section", "The business, risk factors, or MD&A of one filing.", _strict(
+            {"ticker": _string(), "form": _enum(("10-K", "10-Q")), "item": _enum(("business", "risk_factors", "mda"))},
+        ), section, strict=True),
         Tool("search_filings", "Quotes from the named companies' filing text.", _params(
             {"tickers": _string(), "query": _string(), "item": _string(), "period": _string()},
             ("tickers", "query"),
         ), search),
-        Tool("list_filings", "The 10-K and 10-Q index for one company.", _params(
+        Tool("list_filings", "The 10-K and 10-Q index for one company.", _strict(
             {"ticker": _string()},
-            ("ticker",),
-        ), filings),
-        Tool("report_gap", "Record a price, macro series, or portfolio-math hole. Do not fetch it.", _params(
-            {"kind": _string(), "name": _string()},
-            ("kind", "name"),
-        ), report_gap),
+        ), filings, strict=True),
+        Tool("report_gap", "Record a price, macro series, or portfolio-math hole. Do not fetch it.", _strict(
+            {"kind": _enum(KINDS), "name": _string()},
+        ), report_gap, strict=True),
     ]
 
 
@@ -227,5 +235,28 @@ def _params(properties: dict, required: tuple[str, ...]) -> dict:
     return {"type": "object", "properties": properties, "required": list(required)}
 
 
+def _strict(properties: dict, optional: tuple[str, ...] = ()) -> dict:
+    """A strict schema: every property is required and nothing else is allowed.
+    An optional property may be null, and null means "not given"."""
+    properties = dict(properties)
+    for name in optional:
+        prop = dict(properties[name])
+        prop["type"] = [prop["type"], "null"]
+        if "enum" in prop:
+            prop["enum"] = [*prop["enum"], None]
+        properties[name] = prop
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }
+
+
 def _string() -> dict:
     return {"type": "string"}
+
+
+def _enum(values) -> dict:
+    """A string the model must pick from a fixed list. The list is sent with the schema."""
+    return {"type": "string", "enum": list(values)}

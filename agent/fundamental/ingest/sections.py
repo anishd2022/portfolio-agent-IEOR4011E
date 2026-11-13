@@ -13,13 +13,14 @@ import argparse
 import html
 import os
 import re
+from collections import Counter
 from pathlib import Path
 
 from agent.fundamental.ingest.edgar import fetch_document
 from agent.fundamental.sections import write_section
 from agent.fundamental.store.snapshot import read_filings, snapshot_dir
 
-_ITEM = re.compile(r"^Item\s+(\d+[A-Z]?)\.(?:\s+\S.*)?$", re.I)
+_ITEM = re.compile(r"^Item\s+(\d+[A-Z]?)[.\u2013\u2014\-:](?:\s*\S.*)?$", re.I)
 _PAGE = re.compile(r"^\d+$")
 _FOOTER = re.compile(r"Form 10-[KQ]\s*\|\s*\d+\s*$", re.I)
 
@@ -29,6 +30,10 @@ _TEN_Q = {"risk_factors": "1A", "mda": "2"}
 
 
 def sections_from_html(document: str, form: str) -> dict[str, str]:
+    return sections_from_lines(_lines(document), form)
+
+
+def sections_from_lines(lines: list[str], form: str) -> dict[str, str]:
     name = form.strip().upper()
     if name.startswith("10-K"):
         wanted = _TEN_K
@@ -37,11 +42,15 @@ def sections_from_html(document: str, form: str) -> dict[str, str]:
     else:
         raise ValueError(f"unknown form: {form}")
 
-    lines = _lines(document)
-    headings = [(index, number) for index, line in enumerate(lines) if (number := _item_number(line))]
+    counts = Counter(lines)
+    headings = [
+        (index, number)
+        for index, _line in enumerate(lines)
+        if (number := _is_heading(lines, index, counts))
+    ]
     found: dict[str, str] = {}
     for item, number in wanted.items():
-        span = _longest_span(headings, number, len(lines))
+        span = _longest_span(headings, number, lines)
         if span is None:
             continue
         start, end = span
@@ -51,9 +60,21 @@ def sections_from_html(document: str, form: str) -> dict[str, str]:
     return found
 
 
+def document_text(document: str) -> str:
+    """Visible text of the primary document.
+
+    The hidden XBRL block is dropped. Those facts are stored in facts.parquet.
+    Page numbers and the other items stay.
+    """
+    text = re.sub(r"(?is)<(script|style|ix:header|ix:hidden)\b[^>]*>[\s\S]*?</\1>", " ", document)
+    return "\n".join(_lines(text)).strip()
+
+
 def write_filing_sections(directory: Path | str, filing, document: str) -> list[Path]:
-    texts = sections_from_html(document, str(filing["form"]))
-    return [write_section(directory, filing, item, body) for item, body in texts.items()]
+    full = document_text(document)
+    if not full:
+        return []
+    return [write_section(directory, filing, "document", full)]
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -71,7 +92,7 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(f"{args.ticker} {args.accession} is not in the filing catalog.")
     filing = rows.iloc[0]
     if args.html is not None:
-        document = args.html.read_text(errors="replace")
+        document = args.html.read_text(encoding="utf-8", errors="replace")
     else:
         identity = os.environ.get("EDGAR_IDENTITY", "").strip()
         if not identity:
@@ -105,7 +126,39 @@ def _item_number(line: str) -> str | None:
     return match.group(1).upper()
 
 
-def _longest_span(headings: list[tuple[int, str]], number: str, length: int) -> tuple[int, int] | None:
+_CONTINUATION = set('.,;:\'"”’!?\u2012\u2013\u2014\u2212-')
+
+
+def _continues(line: str) -> bool:
+    first = line[:1]
+    return first.islower() or first in _CONTINUATION
+
+
+def _is_heading(lines: list[str], index: int, counts: Counter) -> str | None:
+    number = _item_number(lines[index])
+    if number is None:
+        return None
+    # A cross-reference split across a page header continues with a lowercase word or leftover punctuation.
+    if index + 1 < len(lines) and _continues(lines[index + 1]):
+        return None
+    nxt = _following(lines, index, counts)
+    if nxt and _continues(nxt):
+        return None
+    return number
+
+
+def _following(lines: list[str], index: int, counts: Counter) -> str:
+    for cursor in range(index + 1, min(index + 8, len(lines))):
+        line = lines[cursor]
+        if not _keep(line):
+            continue
+        if len(line) < 40 and counts[line] >= 10:
+            continue
+        return line
+    return ""
+
+
+def _longest_span(headings: list[tuple[int, str]], number: str, lines: list[str]) -> tuple[int, int] | None:
     starts = [index for index, item in headings if item == number]
     if not starts:
         return None
@@ -114,11 +167,12 @@ def _longest_span(headings: list[tuple[int, str]], number: str, length: int) -> 
     best_length = -1
     for start in starts:
         later = [index for index in indexes if index > start]
-        end = later[0] if later else length
+        end = later[0] if later else len(lines)
         # The table of contents lists the item first. On a tie, keep the later span.
-        if end - start >= best_length:
+        body = "\n".join(line for line in lines[start:end] if _keep(line))
+        if len(body) >= best_length:
             best = (start, end)
-            best_length = end - start
+            best_length = len(body)
     return best
 
 

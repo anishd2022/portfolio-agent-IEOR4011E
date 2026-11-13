@@ -35,7 +35,7 @@ def test_apple_revenue_cites_the_10k():
     assert result.gaps == ()
     assert result.passages == ()
     assert "478834000000" in result.text
-    assert "123456789" not in result.text
+    assert "123456789 [unverified]" in result.text
 
 
 def test_caterpillar_revenue_uses_its_own_tag_and_accession():
@@ -116,7 +116,7 @@ def test_price_multiple_returns_eps_and_a_price_gap():
     eps = result.rows[0]
     assert eps["found"]
     assert _one_citation(result, "eps_diluted").id == eps["accession"]
-    assert "35" not in result.text
+    assert "35 [unverified]" in result.text
 
 
 def test_sharpe_and_the_treasury_yield_are_gaps_with_no_number():
@@ -161,7 +161,7 @@ def test_a_question_does_not_resolve_a_ticker_from_the_words():
     assert result.rows == ()
     assert result.citations == ()
     assert "No ticker was on the request." in result.text
-    assert "478834000000" not in result.text
+    assert "478834000000 [unverified]" in result.text
 
 
 def test_unknown_ticker_is_rejected():
@@ -187,6 +187,57 @@ def test_handle_does_not_take_a_price():
     request = Request("What was Apple's revenue last fiscal year?", ("AAPL",), AS_OF)
     with pytest.raises(TypeError):
         handle(request, price=100)  # type: ignore[call-arg]
+
+
+def test_an_unknown_item_searches_every_section_and_tells_only_the_model():
+    model = _script(
+        ("search_filings", {"tickers": "AAPL", "query": "China", "item": "Consolidated Statements of Operations"}),
+        text="Apple discusses China.",
+    )
+    result = handle(Request("What does Apple's 10-K say about China?", ("AAPL",), AS_OF), model=model)
+    assert result.passages
+    assert all("note" not in passage for passage in result.passages)
+    assert "Valid items" not in result.text
+    tool_replies = [m["content"] for m in model.seen[-1] if m.get("role") == "tool"]
+    assert any("Valid items" in reply for reply in tool_replies)
+
+
+def test_concept_and_statement_are_enums_and_a_free_text_concept_is_refused():
+    model = _script(("get_financials", _line("AAPL", "net income")))
+    result = handle(Request("What was Apple's net income?", ("AAPL",), AS_OF), model=model)
+    assert result.rows == ()
+    tool_replies = [m["content"] for m in model.seen[-1] if m.get("role") == "tool"]
+    assert any("Valid concepts: revenue" in reply and "net_income" in reply for reply in tool_replies)
+
+    from agent.fundamental.handle import _tools
+
+    schema = next(t for t in _tools(("AAPL",), AS_OF, None, None) if t.name == "get_financials").parameters
+    assert schema["properties"]["statement"]["enum"] == ["income", "balance_sheet", "cash_flow"]
+    assert "net_income" in schema["properties"]["concept"]["enum"]
+    assert "net income" not in schema["properties"]["concept"]["enum"]
+
+
+def test_every_tool_but_search_is_strict_and_optional_arguments_are_nullable():
+    from agent.fundamental.handle import _tools
+    from agent.loop import _schema
+
+    schemas = {t.name: _schema(t)["function"] for t in _tools(("AAPL",), AS_OF, None, None)}
+    assert "strict" not in schemas["search_filings"]
+    for name in ("get_financials", "compute_ratios", "get_filing_section", "list_filings", "report_gap"):
+        function = schemas[name]
+        assert function["strict"] is True, name
+        params = function["parameters"]
+        assert params["additionalProperties"] is False
+        assert set(params["required"]) == set(params["properties"])
+    concept = schemas["get_financials"]["parameters"]["properties"]["concept"]
+    assert concept["type"] == ["string", "null"] and None in concept["enum"]
+    assert "gross_margin" in schemas["compute_ratios"]["parameters"]["properties"]["ratio"]["enum"]
+
+
+def test_a_null_concept_returns_the_whole_statement():
+    arguments = {**_line("AAPL", "revenue"), "concept": None}
+    result = handle(Request("Apple's income statement?", ("AAPL",), AS_OF), model=_script(("get_financials", arguments)))
+    assert {"revenue", "net_income"} <= {row["concept"] for row in result.rows}
 
 
 def test_the_loop_stops_after_eight_tool_calls():

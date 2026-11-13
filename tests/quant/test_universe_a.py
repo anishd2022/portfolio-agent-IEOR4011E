@@ -1,4 +1,7 @@
-"""Universe A is in the shared universe file, and the snapshot prices every universe row."""
+"""Universe A is in the shared universe file, and the price snapshot covers those rows.
+
+The frozen S&P 500 names share the universe file and are not priced yet.
+"""
 
 from pathlib import Path
 
@@ -27,6 +30,6 @@ def test_universe_a_spans_every_sleeve():
 
 
 @pytest.mark.skipif(not PRICES.is_file(), reason="no Quant snapshot")
-def test_snapshot_prices_every_universe_ticker():
+def test_snapshot_prices_universe_a():
     priced = set(pd.read_parquet(PRICES, columns=["ticker"])["ticker"])
-    assert set(load_universe()["ticker"]) <= priced
+    assert {instrument.ticker for instrument in UNIVERSE_A} <= priced

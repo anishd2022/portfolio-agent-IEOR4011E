@@ -1,4 +1,4 @@
-"""One narrative section of one filing, read from the Markdown file."""
+"""One narrative section of one filing, cut from document.md."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from agent.fundamental.ingest.sections import sections_from_lines
 from agent.fundamental.sections import read_section, section_path
 from agent.fundamental.store.snapshot import snapshot_dir
 from agent.fundamental.tools.get_financials import _as_of
@@ -49,20 +50,24 @@ def get_filing_section(
 
     filing = rows.iloc[-1]
     directory = snapshot_dir() if snapshot is None else Path(snapshot)
-    path = section_path(directory, str(filing["cik"]), str(filing["accession"]), item_name)
+    path = section_path(directory, str(filing["cik"]), str(filing["accession"]), "document")
     if not path.is_file():
         return _missing(ticker, item_name, str(filing["form"]), filing)
 
     fields, body = read_section(path)
+    lines = [line.strip() for line in body.splitlines() if line.strip()]
+    text = sections_from_lines(lines, str(filing["form"])).get(item_name)
+    if not text:
+        return _missing(ticker, item_name, str(filing["form"]), filing)
     return pd.Series(
         {
             "ticker": fields.get("ticker") or ticker,
-            "item": fields.get("item") or item_name,
+            "item": item_name,
             "form": fields.get("form") or str(filing["form"]),
             "filing_date": fields.get("filing_date") or str(filing["filing_date"]),
             "period_end": fields.get("period_of_report") or str(filing["period_of_report"]),
             "accession": fields.get("accession") or str(filing["accession"]),
-            "text": body,
+            "text": text,
             "found": True,
         }
     )

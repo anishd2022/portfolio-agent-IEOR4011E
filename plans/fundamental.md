@@ -1,6 +1,6 @@
 # Fundamental agent
 
-Anish and MinSung. Last updated 10 Nov 2026.
+Anish and MinSung. Last updated 12 Nov 2026.
 
 How this agent connects to the others is in [master.md](master.md). This file is how the agent itself is built. The guardrails in the master plan apply here: any finance question is in scope, a raw fact appears only when a tool returned it, and an opinion has to rest on cited facts.
 
@@ -28,7 +28,7 @@ Management discussing rates or oil inside the MD&A is still a passage this agent
 Two kinds of evidence, both traceable to a filing:
 
 1. Structured numbers from the financial statements: income statement, balance sheet, cash flow, and the accounting ratios above. Nothing that needs a market price.
-2. Short passages from the filing text: business, risk factors, MD&A. The agent quotes or paraphrases those passages and cites the form, the period, and the filing date.
+2. Short passages from the filing text. The whole primary document is stored and chunked. Business, risk factors, and MD&A are the named sections a question can open directly. The agent quotes or paraphrases a passage and cites the form, the period, and the filing date.
 
 A 10-K is the annual report. A 10-Q is the quarterly update. For a US operating company, two years of filings is about two 10-Ks and up to eight 10-Qs, plus any `/A` amendments. The latest 10-K already reprints two prior years of audited statements, so that window is enough for year-over-year comparisons.
 
@@ -126,7 +126,7 @@ data/fundamentals/
   manifest.json                 # extraction date, SEC user-agent
   filings.parquet               # one row per 10-K / 10-Q / amendment
   facts.parquet                 # one row per XBRL fact we keep
-  sections/{cik}/{accession}/{item}.md
+  sections/{cik}/{accession}/document.md
   raw/{cik}/{accession}/primary.htm   # optional, so we can re-parse
 ```
 
@@ -136,7 +136,7 @@ data/fundamentals/
 
 Keep every fact whose filing date is on or after 1 Jan 2024, including comparison columns for earlier fiscal years. A 10-K filed in February 2025 reprints the two prior years. Dropping those rows because the period ended in 2023 throws away the year-over-year numbers inside the filing we just downloaded.
 
-`sections/` is one Markdown file per section per filing (business, risk factors, MD&A). A short header at the top carries the same citation fields as the catalog, then the text. `get_filing_section` opens that file. Markdown is there so we can open a section and check it against sec.gov without a query. Raw HTML stays in `raw/` only as the input to the parser. The agent does not read HTML.
+`sections/{cik}/{accession}/document.md` is the visible text of the primary document. A short header carries the citation fields, then the text. There is one file per filing. `get_filing_section` cuts business, risk factors, or MD&A out of that file when a question names the section. The hidden XBRL block is not copied into the markdown. Those facts live in `facts.parquet`. An exhibit incorporated by reference is a different file. It is not inside `document.md`. Raw HTML stays in `raw/` only as the input to the parser. The agent does not read HTML.
 
 Ratios are not stored. `compute_ratios` calculates them from the fact rows at answer time. The evaluation reruns that same function on the same file.
 
@@ -144,7 +144,7 @@ If the same period shows up in a 10-Q and a later 10-K, both rows stay. The tool
 
 Parquet fits the fact table because it is a few columns and a lot of rows, and the rest of the project already lives in pandas. The SEC's own company-facts JSON is the wrong thing to keep: each file is the company's entire history, and a question about one line means opening a huge document.
 
-Size, roughly: the filtered fact table is tens of megabytes. The section files for the whole S&P 500 over two years are a few gigabytes. That directory is gitignored. The repo gets the fetch script, `manifest.json`, and a sample of about 20 names so a grader can run a query without the full cache. The full cache can sit under `Related_To_Final_Project/` while we are building it.
+Size, roughly: the filtered fact table is tens of megabytes. One latest 10-K is a few hundred thousand characters, and the whole universe of those files is on the order of a couple hundred megabytes. Every latest `document.md` is committed, and so is the chunk table cut from those files. A pull brings the text and the chunks. It does not bring vectors. A ten-company embedding file also stays in the repo. The full embedding set does not. The full cache can sit under `Related_To_Final_Project/` while we are building it.
 
 SQLite would also hold these tables, and a `WHERE cik = ?` filter is the same cut. We are not moving the snapshot into SQL yet. The hard part of the next few weeks is checking that a parsed MD&A matches the filing, and a Markdown file is easier to open than a row. If the folder layout gets awkward once the tools exist, we load these same tables into one SQLite file and point the tools at it. That is a storage swap, not a new architecture. Postgres is out of scope, as in the master plan.
 
@@ -152,23 +152,35 @@ SQLite would also hold these tables, and a `WHERE cik = ?` filter is the same cu
 
 EDGAR is the source we download from. It is not the store the agent queries while it answers. An ingest job pulls the filings, parses them, and writes the snapshot. The tools read the snapshot. A question that waits on sec.gov fails in three ways that matter for this class: the SEC cap is 10 requests a second and a portfolio question can fan out across many names, a 10-K still has to be parsed and chunked before RAG can run, and a live pull on demo day can differ from the pull the evaluation used. The course sheet makes the same point about WRDS. Record the extraction date in `manifest.json`, and answer from that freeze.
 
-A missing ticker can be filled on demand: fetch that one company, write it into the snapshot, then answer. That is a cache miss, not the normal path. The names in the query set are ingested before the demo.
+A missing ticker can be filled on demand for facts: fetch that one company, write it into the snapshot, then answer. Filing text is different. A question does not download or embed a company that is missing from the embedding file. The names in the query set are ingested before the demo.
 
 ## Retrieval
 
-RAG is for the narrative, and only after the company is already known. A single index over every S&P 500 10-K and 10-Q is the wrong search. Two years of filings is on the order of 4,000–5,000 documents, and the risk-factor and MD&A sections chunk into something like a few hundred thousand pieces. Most of that text is boilerplate. A similarity search across all of it will mix Apple's China risk with someone else's.
+RAG is for the narrative, and only after the company is already known. A single index over every S&P 500 10-K and 10-Q is the wrong search. Two years of filings is on the order of 4,000–5,000 documents, and the full text of each one chunks into something like a few hundred thousand pieces. Most of that text is boilerplate. A similarity search across all of it will mix Apple's China risk with someone else's.
 
-The label that matters is the CIK, with the ticker and the company name stored next to it. The path `sections/{cik}/{accession}/{item}.md` is already that label. Every chunk keeps the same fields in its metadata: CIK, ticker, name, form, filing date, period end, accession number, item. The search tool takes a hard filter on CIK before it looks at similarity. Putting the company name inside the chunk text is a useful extra. It is not the filter. "Apple" shows up in other companies' filings as a customer and a supplier.
+The label that matters is the CIK, with the ticker and the company name stored next to it. The path `sections/{cik}/{accession}/document.md` is already that label. Every chunk keeps the same fields in its metadata: CIK, ticker, name, form, filing date, period end, accession number, item. The search tool takes a hard filter on CIK before it looks at similarity. Putting the company name inside the chunk text is a useful extra. It is not the filter. "Apple" shows up in other companies' filings as a customer and a supplier.
 
 Name resolution happens before retrieval. The question "should I buy Apple" becomes ticker AAPL, then CIK 0000320193, and only then a search. The coordinator does that resolution against `data/universe.parquet` and passes the tickers on the request. This agent does not guess the universe from a phrase like "the big tech names."
 
-Inside one company the search can shrink again. If the question is about risks, the filter is that CIK and Item 1A. If it names a year, the filter is that CIK and that period. RAG runs on whatever is left. A question that already names the section can skip similarity search and open the Markdown file.
+Inside one company the search can shrink again. If the question is about risks, the filter is that CIK and Item 1A. If it names a year, the filter is that CIK and that period. RAG runs on whatever is left. A question that already names the section skips similarity search. `get_filing_section` cuts that item out of `document.md`.
 
 Numbers stay out of the vector index. Revenue, assets, and cash flow come from `facts.parquet`. A retrieved paragraph is a quote with a citation. It is not the source of a figure in the answer.
 
-`search_filings` already runs on the section files that exist. It cuts each section on its headings into pieces of about 180 words, copies the citation fields onto every piece, and ranks those pieces by word overlap. That ranker is temporary. The tests use it, because the tests do not load a model. Section files exist for two filings only: Apple's fiscal 2026 10-K, accession `0000320193-26-000026`, and Caterpillar's fiscal 2025 10-K, accession `0000018230-26-000008`. A narrative question about any of the other 18 pilot companies has nothing to search.
+`search_filings` chunks `document.md` into pieces of about 180 words, copies the citation fields onto every piece, and ranks those pieces by cosine similarity with `BAAI/bge-small-en-v1.5`. The model runs locally through fastembed. The company name is prepended to the text that is embedded, and the returned passage stays the quote. A chunk inside Item 1, Item 1A, or Item 7 keeps that section name. A chunk in the rest of the filing keeps its item number. Those chunks are stored in `data/fundamentals/chunks.parquet` and committed. They are the pieces, not the vectors. The question path embeds the query and does not embed the filing text. It reads `data/fundamentals/embeddings-sample.parquet`. A company that is not in that file returns no passage. Pytest passes its own vectors and does not download the model. `document.md` is the latest 10-K for every frozen company that has filed one.
 
-The embedding model is `BAAI/bge-small-en-v1.5`. It is local, English, and small enough to run on a laptop, and its 512-token context covers a piece of a few hundred tokens. We embed lazily, one CIK at a time, the first time a question needs that company's text, and we cache the vectors. The demo only embeds the names in the query set. We do not embed all 500 companies in advance. The index is one local table with a metadata filter, not a hosted vector service. The CIK filter still runs before any score. Step 11 below is the swap from word overlap to this model. The tool's arguments do not change. This model is not the chat model. It has no API key.
+The embedding model is local, English, and small enough to run on a laptop, and its 512-token context covers a piece of a few hundred tokens. Embedding one large 10-K takes about a minute on this machine, which is too slow for a question. The ten-company file is built ahead of time. Until the full set below exists, the committed ten-company file is what a question searches. The CIK filter still runs before any score. The tool's arguments do not change. This model is not the chat model. It has no API key.
+
+### Embeddings for the whole universe
+
+Decided 12 Nov 2026. This replaces the open "cloud database" item.
+
+Embed `chunks.parquet` once, offline, with `BAAI/bge-small-en-v1.5` through fastembed. That is 492,547 chunks at 384 dimensions: about 750 MB as float32, about 380 MB as float16. Store float16. The output is `vectors.parquet`: a `chunk_id` and the vector, nothing else. `chunks.parquet` gets a stable `chunk_id` column so the two files join on it. The model name and version are recorded with the file, and a vector built with a different model is rejected.
+
+The vectors do not go in GitHub. One file is over GitHub's 100 MB limit, and every rebuild would add hundreds of megabytes to the history and to every clone. They live in a Hugging Face dataset. A fetch script downloads them into `data/fundamentals/vectors.parquet`, which is already gitignored. GitHub keeps the build script, the fetch script, and the model name and version. A question never computes a vector.
+
+Search is in-memory numpy. Load `chunks.parquet` and `vectors.parquet` once per process. Filter rows by CIK, then by item and period, with pandas. Score what is left with one matrix multiply against the normalized query vector, and take the top hits. `search_filings` reads those two files. It stops re-chunking `document.md` per company and stops scoring one chunk at a time. Its arguments and return columns do not change. The CIK filter still runs before any score.
+
+We looked at a vector database (LanceDB, Chroma) and did not take one. Numpy is fast enough at about 500,000 vectors once the CIK filter has cut the rows to one or a few companies, and it adds no service to run. Revisit if the store grows to several years of 10-Ks and 10-Qs (millions of chunks), or if a question needs results in under 10 ms.
 
 ## Tools
 
@@ -182,8 +194,8 @@ A company with one revenue tag uses that tag. Apple's fiscal 2026 10-K has `Reve
 
 1. `list_filings(ticker)` — the 10-K and 10-Q index for that name.
 2. `get_financials(ticker, statement, period)` — income, balance sheet, or cash flow for a fiscal period, from the cached XBRL.
-3. `get_filing_section(ticker, form, item)` — business, risk factors, or MD&A for one filing, read straight from the Markdown file.
-4. `search_filings(tickers, query, item=None, period=None)` — search over the section pieces whose CIK is in `tickers`. `item` and `period` narrow it further when the question supports that. Each hit returns the passage plus the citation fields. The ranker is word overlap until step 11.
+3. `get_filing_section(ticker, form, item)` — business, risk factors, or MD&A for one filing, cut from `document.md`. The whole section comes back, not a search hit.
+4. `search_filings(tickers, query, item=None, period=None)` — search over the primary-document pieces whose CIK is in `tickers`. `item` and `period` narrow it further when the question supports that. Each hit returns the passage plus the citation fields. The ranker is `BAAI/bge-small-en-v1.5`. The CIK filter runs first.
 5. `report_gap(kind, name)` — records a `price`, `macro_series`, or `portfolio_math` gap. It does not fetch the missing fact. The chat model calls it when the question needs something this agent does not own.
 6. `compute_ratios(ticker, period)` — the accounting ratios listed above, from the statement lines `get_financials` returned. We compute these in Python. We do not ask the model to do the arithmetic. The function has no price input, so it cannot compute P/E, market cap, a return, or a Sharpe ratio.
 
@@ -238,15 +250,15 @@ The rows this agent owns in `tests/queries.yaml` are listed in the master plan, 
 
 ## Build order inside this agent
 
-Steps 1–7 are done. The snapshot was extracted on 10 Nov 2026. It has the 20-name pilot: statement facts for every name, and section Markdown for Apple's fiscal 2026 10-K and Caterpillar's fiscal 2025 10-K only. `search_filings` ranks those sections by word overlap. The tests run without the SEC and without a model.
+Steps 1–12, 14, and 15 are done. The snapshot was extracted on 10 Nov 2026. It has statement facts for the 20-name pilot, plus Exxon Mobil Corp, and `document.md` for every frozen company that has filed a 10-K. `data/fundamentals/chunks.parquet` holds the pieces cut from those files. A question searches `data/fundamentals/embeddings-sample.parquet`, the vectors for ten of those companies. The tests run without the SEC and without a model. The universe file was frozen on 11 Nov 2026.
 
 1. Fixture universe of a few names, shared with `agent/universe.py`. Done. The file is the 20-name pilot, with GOOG and GOOGL on CIK `0001652044`.
 2. Ingest and store for the two hand-checked companies. Tests on the parser and `get_financials`. Done. Apple's revenue tag is `RevenueFromContractWithCustomerExcludingAssessedTax`. Caterpillar's is `Revenues`.
 3. `compute_ratios` and `list_filings`. Done.
-4. Section Markdown and `get_filing_section`. Done for the two 10-Ks above.
+4. Section Markdown and `get_filing_section`. Done for the two 10-Ks above. The stored file is now `document.md`. The tool cuts the named section from it.
 5. `handle.py`, which fills citations and gaps. Done.
 6. The 20-name sample, checked by hand against sec.gov. Done for revenue, net income, and total assets on each company's latest 10-K.
-7. `search_filings`, after the statement tests pass. Done. The ranker is word overlap. The CIK filter is tested. Embeddings are step 11.
+7. `search_filings`, after the statement tests pass. Done. The ranker was word overlap. Step 11 replaced it with the local embedding model. The CIK filter is tested.
 
 8. The fundamental rows in `tests/queries.yaml`. Done. This file is the shared query list from the master plan. This step writes every row, and it asserts only the rows this agent owns. The assertion calls the tools on the current snapshot. It checks the tool, the number or the accession, and the gaps. It does not check the wording, and it does not load a model. `as_of` on these rows is `2026-11-10`. The same rows are run through `handle` in step 9.
 
@@ -257,26 +269,30 @@ Steps 1–7 are done. The snapshot was extracted on 10 Nov 2026. It has the 20-n
    - "What does Apple's 10-K say about China?" `search_filings`. A passage contains "China" and cites accession `0000320193-26-000026`. Caterpillar's accession `0000018230-26-000008` is not in the result.
    - "What is Apple's P/E?" `get_financials` returns diluted EPS, and the result carries a `price` gap for AAPL. The result does not contain a P/E.
    - "What is Apple's revenue?" run against a fixture snapshot that has Apple's filing and no revenue fact. The line is not found. The result does not invent a number. This row does not use `data/fundamentals`.
-   - "What was Exxon's revenue, and what did oil do?" The oil half is a `price` gap named oil. The revenue half is not asserted until step 12. The ticker file maps XOM to ExxonMobil Holdings, CIK `0002115436`, while the operating company's recent filings are Exxon Mobil Corp, CIK `0000034088`. This package does not call Quant.
+   - "What was Exxon's revenue, and what did oil do?" `get_financials`. Value `332238000000`, tag `Revenues`, accession `0000034088-26-000045`, period end `2025-12-31`. The oil half is a `price` gap named oil. This package does not call Quant. The CIK is the operating company, `0000034088`, not the holdings company the ticker file returns.
 
    Rows written into the same file and not executed here: "What is Apple's Sharpe ratio over the last year?" is Quant. "What is the 10-year Treasury yield?" is Macro. "What is duration?" is an explanation with no tool figure. "Write a recipe for pasta." is refused by the coordinator, and no subagent is called. Those wait for the agents that own them.
 
 9. Replace the phrase matcher in `handle` with the tool-calling loop. Done. `prompt.md`, `report_gap`, and the shared loop are in place. `.env.example` names `OPENAI_API_KEY` and holds no secret. The model and the host are set in code. The phrase lists are gone. A fake model returns the tool calls for the fundamental rows the current snapshot can answer, and the tests check the number or the accession. Apple's P/E comes back with diluted EPS and a price gap, and without a multiple. The China row cites `0000320193-26-000026` and does not cite Caterpillar. Pytest does not call the provider.
 
-10. Section text for the other 18 pilot companies. Download the primary document of each company's latest 10-K, the accession already checked in step 6, and run the existing section parser. Keep business, risk factors, and MD&A. Do not download exhibits, and do not download the 10-Qs in this step. Check one sentence from each section against the filing on sec.gov. If the parser misses a section, fix the parser and re-read the Apple and Caterpillar files so those two do not regress. After this step, `get_filing_section` and `search_filings` work for every name in the pilot. The 10-Qs, and any earlier 10-K, wait for step 14.
+10. Text for the pilot 10-Ks. Done. The first pass kept only business, risk factors, and MD&A, and the rest of the primary document was dropped. That was reversed. Each of the 20 latest 10-Ks now has one file, `document.md`, the visible text of the primary document. Search chunks that file. `get_filing_section` cuts Item 1, Item 1A, or Item 7 out of it. The separate section files were removed. The parser still accepts an item heading written with a dash, and it still does not end a section on a cross-reference that continues on the next line. Apple `0000320193-26-000026` and Caterpillar `0000018230-26-000008` still match the two risk-factor sentences. JPMorgan's primary document does not contain the MD&A body. It says the discussion appears on pages 46–160, and that sentence is what the tool returns for MD&A. Exhibits are not downloaded. A 10-K that incorporates an exhibit by reference does not have that exhibit's text. No 10-Qs were downloaded. Earlier filings wait for step 14.
 
-11. Swap the word-overlap ranker inside `search_filings` for `BAAI/bge-small-en-v1.5`. The arguments stay the same. The CIK filter still runs first. Vectors are cached per CIK, the first time that company's text is searched, in a local table. A unit test still proves that a search for the first company returns nothing from the second, and it does that with vectors the test supplies, so pytest does not download the model. One check with the real model, run by hand and written down: the Apple China question still cites `0000320193-26-000026` and does not cite Caterpillar.
+11. Swap the word-overlap ranker inside `search_filings` for `BAAI/bge-small-en-v1.5`. Done. The arguments are unchanged. The CIK filter still runs first. Vectors are cached per CIK in `vectors.parquet` the first time that company is searched. The unit test supplies the vectors, and pytest does not download the model. The first hand check ranked only the three named sections. That cache was deleted when `document.md` was added, because those vectors did not cover the rest of the filing. The check was run again on the full Apple primary document, query `China`, `as_of` `2026-11-10`. The five hits are all accession `0000320193-26-000026`. Caterpillar `0000018230-26-000008` is not in the result. The top passage is the Item 8 line "China includes Hong Kong and Taiwan." The Greater China net-sales paragraph in MD&A is the second hit.
 
-12. Freeze the S&P 500 universe. Commit a dated CSV of ticker and company name, and name the source of that list in the file header. Fill each CIK from `company_tickers.json`. Reject a row whose SEC title is a different company, and fix it by hand before anything is downloaded. XOM is the known case: the universe row is Exxon Mobil Corp, CIK `0000034088`, ticker XOM. Add the oil, gold, and bond rows the master plan already calls for, tagged `no-filing`, so this agent ignores them. This step does not download filings. The test checks that every `10-K` row has a 10-digit CIK, that tickers are unique, and that the file has one snapshot date. After the freeze, hand-check one Exxon revenue line the same way as the pilot, and then assert the Exxon half of the query row from step 8.
+12. Freeze the S&P 500 universe. Done. The constituent file is `data/sp500.csv`. The source is the State Street SPDR S&P 500 ETF Trust (SPY) daily holdings workbook as of 11 Nov 2026, and the CIKs come from `company_tickers.json` as of 10 Nov 2026. The file has 503 tickers and 500 companies. GOOG and GOOGL, FOX and FOXA, and NWSA and NWS are the dual-class pairs. BRK.B and BF.B are stored as BRK-B and BF-B. Cash, a Hologic corporate-action placeholder, and the fund's own SPY row were dropped. SPY was already in `data/universe.parquet` as a fund. Every operating company is tagged `10-K`. None is a 20-F or a 40-F. HONA and VYLR are in the index and file 10-Qs, and neither has filed an annual report yet. Both registered on Form 10-12B. Oil, gold, and bonds were already in the universe as Universe A, tagged `fund`. This step did not add a second copy. The shared universe file's snapshot date is 2026-11-11. The price snapshot does not cover the new names. XOM in the ticker file is ExxonMobil Holdings Corp, CIK `0002115436`, which has no 10-K. The universe row is Exxon Mobil Corp, CIK `0000034088`. Its latest 10-K, accession `0000034088-26-000045`, filed 2026-02-18, reports total revenues and other income of 332,238 million for the year ended 2025-12-31. That is the `Revenues` fact, 332,238,000,000. The query row asserts that number. The oil half stays a price gap. Holdings filed a 10-Q on 2026-11-02 under CIK `0002115436`. That quarterly report is not in this snapshot.
 
-13. Bulk fact ingest for the frozen list. Download `companyfacts.zip` and `submissions.zip`, keep our CIKs, and keep the same filing rules: `10-K`, `10-K/A`, `10-Q`, `10-Q/A`, filing date on or after 1 Jan 2024, comparison columns included. The parser does not change. Re-run the 20 hand-checked lines after the load. A line that moves is a parser bug, not a new number. Record the extraction date in `manifest.json`. This write replaces `filings.parquet` and `facts.parquet`. It does not delete `sections/`.
+13. Bulk fact ingest for the frozen list. Download `companyfacts.zip` and `submissions.zip`, keep our CIKs, and keep the same filing rules: `10-K`, `10-K/A`, `10-Q`, `10-Q/A`, filing date on or after 1 Jan 2024, comparison columns included. The parser does not change. Re-run the 20 hand-checked lines and the Exxon revenue line after the load. A line that moves is a parser bug, not a new number. Record the extraction date in `manifest.json`. This write replaces `filings.parquet` and `facts.parquet`. It does not delete `sections/`. HONA and VYLR have no annual report yet, so their facts are 10-Qs only. The ExxonMobil Holdings 10-Q is the open item above.
 
-14. Full text, one company at a time. The first time a question needs a company's prose and the section file is missing, download that CIK's primary 10-K and 10-Q documents with a filing date on or after 1 Jan 2024, parse the sections, and embed that CIK. Also download, ahead of the demo, every name that appears in `tests/queries.yaml`. Skip exhibits. The 20-name sample stays in the repo. The rest of the section text and the vector cache are gitignored. We do not download all 500 companies in advance.
+14. Latest annual text for the frozen list. Done. Each of the 498 companies with a 10-K has `sections/{cik}/{accession}/document.md`, the visible text of that filing's primary document. The 20 pilot files were already on disk and were not downloaded again. HONA and VYLR have no annual report, so they have no file. No exhibits and no 10-Qs. The chunks cut from those files, about 180 words each, are `data/fundamentals/chunks.parquet`: 492,547 rows, with the citation fields and no vectors. Both the documents and the chunk table are committed, so a pull brings them. The question path still does not embed.
+
+15. A ten-company embedding file. Done. AAPL, MSFT, AMZN, GOOG, NVDA, JPM, WMT, JNJ, UNH, and KO are in `data/fundamentals/embeddings-sample.parquet`, 9,460 chunks, about 24 MB. `search_filings` reads that file. It embeds the query and does not embed the filing text. A company that is not in the file returns no passage. GOOGL shares Alphabet's CIK with GOOG, so a GOOGL search still finds those passages. Pytest supplies its own vectors and does not load the model. The hand check was query `China`, `as_of` `2026-11-10`. The five hits are all accession `0000320193-26-000026`. The top passage is the Item 8 line "China includes Hong Kong and Taiwan." The Greater China net-sales paragraph is second. Caterpillar returns no passage.
+
+16. Full-universe embeddings, as described under Retrieval. Add `chunk_id` to `chunks.parquet`, build float16 `vectors.parquet` offline, publish it to a Hugging Face dataset, add the fetch script, and switch `search_filings` to the load-once, filter-then-matrix-multiply path. This comes after the step 15 check. Step 15 is how we learn whether the agent behaves before that work starts.
 
 The coordinator, Quant, Macro, and the validator are not steps in this file. `handle` already returns the gaps those agents fill.
 
 ## Open items
 
-- Where the dated S&P 500 constituent list comes from. Step 12 needs a source named in the CSV header. It is not chosen yet.
 - Whether MinSung and Anish split "download and parse" from "tools and routing," or share both.
-- The oil, gold, and bond tickers that step 12 adds as `no-filing` rows. The master plan still has to name the instruments.
+- ExxonMobil Holdings Corp, CIK `0002115436`, filed a 10-Q on 2026-11-02. The frozen XOM row is the operating company, CIK `0000034088`, which holds the 10-K. Step 13 has to decide whether that quarterly report is in the snapshot.
+- The Hugging Face dataset name, and whether it is public. The vectors come from public EDGAR text, so public is allowed.

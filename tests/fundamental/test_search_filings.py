@@ -119,6 +119,41 @@ def test_vectors_for_one_company_are_written_once(tmp_path: Path):
     assert list(table.loc[table["cik"] == "0000000001", "source_stamp"]) == ["stamp-c"]
 
 
+def test_any_10k_section_name_or_number_filters_and_an_unknown_item_is_dropped(tmp_path: Path):
+    universe = tmp_path / "universe.parquet"
+    snapshot = tmp_path / "snapshot"
+    _universe(universe)
+    _section(
+        snapshot,
+        "0000000001",
+        "ONE",
+        "0000000001-25-000001",
+        "document",
+        "\n".join(
+            [
+                "Item 1A. Risk Factors",
+                "Tariffs on imports are a supply risk.",
+                "Item 3. Legal Proceedings",
+                "The company is a defendant in a supply contract case.",
+            ]
+        ),
+    )
+
+    def run(item):
+        return search_filings(
+            "ONE", "supply", item=item, as_of="2026-11-10", snapshot=snapshot, universe=universe
+        )
+
+    for item in ("legal_proceedings", "Legal Proceedings", "Item 3", "3"):
+        legal = run(item)
+        assert list(legal["item"]) == ["legal_proceedings"], item
+        assert "note" not in legal.attrs
+    unknown = run("Consolidated Statements of Operations")
+    assert set(unknown["item"]) == {"legal_proceedings", "risk_factors"}
+    assert "every section was searched" in unknown.attrs["note"]
+    assert "legal_proceedings" in unknown.attrs["note"]
+
+
 def test_search_chunks_the_whole_document(tmp_path: Path):
     universe = tmp_path / "universe.parquet"
     snapshot = tmp_path / "snapshot"

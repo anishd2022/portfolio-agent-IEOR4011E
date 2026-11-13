@@ -46,7 +46,10 @@ def handle(
         if trace.name == "report_gap":
             gaps.append(Gap(trace.value["kind"], trace.value["name"]))
         elif trace.name in {"get_filing_section", "search_filings"}:
-            passages.extend(_passages(trace.value))
+            value = trace.value
+            if isinstance(value, dict) and "passages" in value:
+                value = value["passages"]
+            passages.extend(_passages(value))
         else:
             rows.extend(_rows(trace.name, trace.value))
     text = outcome.text
@@ -86,12 +89,13 @@ def _tools(allowed, as_of, snapshot, universe) -> list[Tool]:
             refused = _refused(name, allowed)
             if refused:
                 raise ValueError(refused)
-        hits = _records(
-            search_filings(names, query, item=item, period=period, as_of=as_of, snapshot=snapshot, universe=universe)
-        )
+        frame = search_filings(names, query, item=item, period=period, as_of=as_of, snapshot=snapshot, universe=universe)
+        hits = _records(frame)
         for hit in hits:
             hit["found"] = True
-        return hits
+        note = frame.attrs.get("note")
+        # The note goes back to the model only. handle() unwraps it below.
+        return {"note": note, "passages": hits} if note else hits
 
     def filings(ticker: str):
         refused = _refused(ticker, allowed)

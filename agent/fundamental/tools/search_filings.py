@@ -61,6 +61,11 @@ _ANNUAL_ITEMS = {
     "15": "exhibits",
     "16": "form_summary",
 }
+# Every section name the chunks carry. An item may also be given by number
+# ("1A", "Item 7") or with spaces ("risk factors").
+ITEM_NAMES = tuple(dict.fromkeys(_ANNUAL_ITEMS.values()))
+_ITEMS.update({name: name for name in ITEM_NAMES})
+_ITEMS.update({number.lower(): name for number, name in _ANNUAL_ITEMS.items()})
 _COLUMNS = (
     "ticker",
     "cik",
@@ -99,10 +104,22 @@ def search_filings(
     *,
     embed=None,
 ) -> pd.DataFrame:
+    """An item that is not a known section is dropped, and every section is
+    searched. frame.attrs["note"] then says so and lists the valid items."""
+    item_name = _item(item) if item else None
+    frame = _search(tickers, query, item_name, period, as_of, snapshot, universe, limit, embed)
+    if item and item_name is None:
+        frame.attrs["note"] = (
+            f"item {item!r} is not a section name, so every section was searched. "
+            f"Valid items: {', '.join(ITEM_NAMES)}."
+        )
+    return frame
+
+
+def _search(tickers, query, item_name, period, as_of, snapshot, universe, limit, embed) -> pd.DataFrame:
     names = (tickers,) if isinstance(tickers, str) else tuple(tickers)
     if not names:
         return _empty()
-    item_name = _item(item) if item else None
     as_of_text = _as_of(as_of)
     directory = snapshot_dir() if snapshot is None else Path(snapshot)
     universe_frame = load_universe(universe)
@@ -415,11 +432,13 @@ def _cosine(left, right) -> float:
     return float(np.dot(one, other) / denom)
 
 
-def _item(item: str) -> str:
-    name = _ITEMS.get(item.strip().lower())
-    if name is None:
-        raise ValueError(f"unknown item: {item}")
-    return name
+def _item(item: str) -> str | None:
+    key = item.strip().lower()
+    key = re.sub(r"^item\s+", "", key).rstrip(".")
+    for candidate in (key, re.sub(r"[\s\-]+", "_", key)):
+        if candidate in _ITEMS:
+            return _ITEMS[candidate]
+    return None
 
 
 def _empty() -> pd.DataFrame:

@@ -189,6 +189,19 @@ def test_handle_does_not_take_a_price():
         handle(request, price=100)  # type: ignore[call-arg]
 
 
+def test_an_unknown_item_searches_every_section_and_tells_only_the_model():
+    model = _script(
+        ("search_filings", {"tickers": "AAPL", "query": "China", "item": "Consolidated Statements of Operations"}),
+        text="Apple discusses China.",
+    )
+    result = handle(Request("What does Apple's 10-K say about China?", ("AAPL",), AS_OF), model=model)
+    assert result.passages
+    assert all("note" not in passage for passage in result.passages)
+    assert "Valid items" not in result.text
+    tool_replies = [m["content"] for m in model.seen[-1] if m.get("role") == "tool"]
+    assert any("Valid items" in reply for reply in tool_replies)
+
+
 def test_the_loop_stops_after_eight_tool_calls():
     turns = [ModelTurn(tool_calls=(ToolCall("get_financials", _line("AAPL", "revenue")),)) for _ in range(9)]
     turns.append(ModelTurn(text="done"))

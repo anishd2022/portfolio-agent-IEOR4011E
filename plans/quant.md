@@ -19,7 +19,7 @@ It does not read a 10-K, call FRED, or call another agent. A missing filing figu
 
 ## Universe A
 
-46 instruments across equities, sectors, rates and credit, commodities, FX, and crypto. They are listed in `agent/quant/instruments.py` and written into `data/universe.parquet` next to Fundamental's filers (`python -m agent.quant.instruments`). 30 are tagged `core`; build and test on those first.
+44 instruments across equities, sectors, rates and credit, commodities, and FX. No crypto. They are listed in `agent/quant/instruments.py` and written into `data/universe.parquet` next to Fundamental's filers (`python -m agent.quant.instruments`). 29 are tagged `core`; build and test on those first.
 
 | Sleeve | Instruments |
 |---|---|
@@ -28,11 +28,9 @@ It does not read a 10-K, call FRED, or call another agent. A missing filing figu
 | Rates and credit | BIL, SHY, IEF, TLT, TIP, AGG, LQD, HYG, EMB |
 | Commodities | DBC, USO, BNO, UNG, GLD, SLV, PPLT, CPER, DBB, DBA, CORN, WEAT, SOYB |
 | FX | UUP, FXE, FXY, FXA |
-| Crypto | BTC-USD, ETH-USD |
-
 They are ETFs, not futures. Yahoo's futures tickers splice the front-month contract with no roll adjustment. From 2010 to 2026, CL=F and USO daily returns differ by more than 3% on 50 days, and CL=F closed at -37.63 on 20 April 2020. That breaks any return-based risk number. Bloomberg's generic futures roll on different rules, so Bloomberg history extended with Yahoo would also jump at the join. ETF returns splice cleanly and are what an investor can hold, roll costs included. Each instrument also records its Bloomberg ETF ticker and the nearest generic future, for checks. Confirm those on the terminal.
 
-The youngest histories are ETH-USD (Nov 2017), BTC-USD (Sep 2014), and CPER (Nov 2011). Any multi-asset number uses only the days every named instrument traded, so a window that names ETH starts in Nov 2017 at the earliest.
+The youngest history in Universe A is CPER (Nov 2011). Any multi-asset number uses only the days every named instrument traded.
 
 The 21 Fundamental equities are priced too, so Quant can answer "Apple's Sharpe".
 
@@ -55,7 +53,7 @@ Every Quant number follows these. The independent verifier assumes them.
 - Adjusted closes, simple daily returns.
 - Nothing after `as_of` is read. `as_of` defaults to the last date in the snapshot.
 - A window is calendar time back from the end date: 1m, 3m, 6m, ytd, 1y, 3y, 5y, 10y, max. Explicit start and end dates also work.
-- Annualisation uses 252 periods, or 365 for crypto on its own calendar.
+- Annualisation uses 252 periods.
 - Sharpe uses a risk-free rate the caller supplies, 0 by default, stated on the row.
 - VaR and CVaR are positive loss fractions. Historical VaR at an h-day horizon uses overlapping h-day compounded returns. Monte Carlo draws 10,000 multivariate-normal paths from the sample mean and covariance with seed 7, so the number is reproducible. Normal draws understate fat tails; the answer says so when the two methods differ.
 - Portfolios are rebalanced daily to the stated weights. Historical replays are buy-and-hold over the scenario window.
@@ -85,7 +83,7 @@ A rate shock in basis points needs the 10-year series, which is Macro's. Until M
 
 - A seeded synthetic snapshot (`tests/quant/conftest.py`). Every tool number is recomputed with plain NumPy/pandas in the test file, which does not import the tool helpers.
 - The splice: a level mismatch between sources leaves no jump, and disagreeing sources are flagged.
-- Mixed calendars keep Monday returns. The first prototype lost every Monday when crypto's weekend rows were in the panel.
+- Mixed calendars keep Monday returns. The first prototype lost every Monday when a 7-day series sat in the panel.
 - `handle` with a scripted model: tool numbers survive, invented numbers are removed, missing weights become a `user_input` gap, a position not on the request is refused.
 - `tests/quant/test_quant_queries.py` runs the `quant_run` rows of `tests/queries.yaml` on the real snapshot and recomputes each expected number from the raw parquet file. A price refresh does not break them.
 

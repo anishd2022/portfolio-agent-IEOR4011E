@@ -1,7 +1,7 @@
 """A small synthetic price snapshot. Seeded, so every number is reproducible.
 
-AAA, BBB, SPY trade on weekdays. BTC-USD trades every day, which is what broke
-Monday returns in the first prototype.
+AAA, BBB, SPY trade on weekdays. ALLDAY trades every calendar day, which is what
+broke Monday returns in the first prototype when a 7-day series sat in the panel.
 """
 
 import numpy as np
@@ -28,8 +28,8 @@ def build_prices() -> pd.DataFrame:
     for ticker, rets in series.items():
         close = 100 * np.cumprod(1 + rets)
         frames.append(pd.DataFrame({"ticker": ticker, "date": weekdays, "close": close, "source": "fixture"}))
-    btc = 20000 * np.cumprod(1 + rng.normal(0.001, 0.03, len(alldays)))
-    frames.append(pd.DataFrame({"ticker": "BTC-USD", "date": alldays, "close": btc, "source": "fixture"}))
+    allday = 100 * np.cumprod(1 + rng.normal(0.001, 0.03, len(alldays)))
+    frames.append(pd.DataFrame({"ticker": "ALLDAY", "date": alldays, "close": allday, "source": "fixture"}))
     return with_returns(pd.concat(frames, ignore_index=True))
 
 

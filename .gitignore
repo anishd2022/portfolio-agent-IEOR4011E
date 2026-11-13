@@ -4,5 +4,6 @@
 __pycache__/
 # Bloomberg Terminal exports: the licence bars redistribution
 data/quant/bloomberg/
+Team 3 Portfolio Agent Tracker.xlsx
 # Local embedding cache. The question path reads embeddings-sample.parquet instead.
 data/fundamentals/vectors.parquet

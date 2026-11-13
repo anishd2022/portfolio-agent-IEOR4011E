@@ -258,15 +258,15 @@
     expect: {metric: total_return, ticker: USO}
 
 - id: cross-asset-correlation
-  question: How correlated are stocks, Treasuries, gold, oil, and bitcoin over the last 3 years?
-  tickers: [SPY, TLT, GLD, USO, BTC-USD]
+  question: How correlated are stocks, Treasuries, gold, oil, and the dollar over the last 3 years?
+  tickers: [SPY, TLT, GLD, USO, UUP]
   as_of: "2026-11-10"
   subagents: [quant]
   run: false
   quant_run: true
   quant:
     tool: correlation
-    args: {tickers: [SPY, TLT, GLD, USO, BTC-USD], window: 3y}
+    args: {tickers: [SPY, TLT, GLD, USO, UUP], window: 3y}
     expect: {metric: correlation, pairs: 10}
 
 - id: apple-pe-price

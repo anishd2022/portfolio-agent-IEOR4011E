@@ -5,7 +5,7 @@ Conventions (agreed for every Quant number):
 - Nothing after as_of is read. as_of defaults to the last date in the snapshot.
 - A window is calendar time back from the end date: 1m, 3m, 6m, ytd, 1y, 3y, 5y, 10y, max.
 - Multi-asset math uses the days on which every named instrument traded.
-- Annualisation uses 252 periods a year, or 365 for crypto on its own calendar.
+- Annualisation uses 252 periods a year.
 - VaR and CVaR are positive loss fractions of portfolio value.
 - Portfolios are rebalanced to the stated weights every day.
 
@@ -24,7 +24,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from agent.quant.instruments import BY_TICKER
 from agent.quant.store.snapshot import read_manifest, read_prices, snapshot_dir
 
 WINDOWS = {
@@ -37,7 +36,6 @@ WINDOWS = {
     "10y": pd.DateOffset(years=10),
 }
 TRADING_DAYS = 252
-CRYPTO_DAYS = 365
 
 
 def prices(snapshot: Path | str | None = None) -> pd.DataFrame:
@@ -110,9 +108,6 @@ def returns(tickers, begin, stop, snapshot=None) -> pd.DataFrame:
 
 
 def periods_per_year(tickers) -> int:
-    names = list(tickers)
-    if names and all(BY_TICKER.get(name) is not None and BY_TICKER[name].asset_class == "crypto" for name in names):
-        return CRYPTO_DAYS
     return TRADING_DAYS
 
 

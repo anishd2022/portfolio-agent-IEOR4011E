@@ -51,8 +51,45 @@ def test_seam_check_flags_sources_that_disagree():
 def test_bloomberg_csv_headers_map_to_our_tickers(tmp_path):
     path = tmp_path / "bbg.csv"
     pd.DataFrame(
-        {"Dates": ["2024-01-02", "2024-01-03"], "SPY US Equity": [470.0, 468.0], "XBTUSD Curncy": [45000, 44000]}
+        {"Dates": ["2024-01-02", "2024-01-03"], "SPY US Equity": [470.0, 468.0], "CL1 Comdty": [70.0, 71.0]}
     ).to_csv(path, index=False)
     frame = read_bloomberg_csv(path)
-    assert set(frame["ticker"]) == {"SPY", "BTC-USD"}
+    assert set(frame["ticker"]) == {"SPY", "WTI"}
     assert set(frame["source"]) == {"bloomberg"}
+
+
+def test_bloomberg_xlsx_all_assets_blocks_map_to_our_tickers(tmp_path):
+    from openpyxl import Workbook
+
+    from agent.quant.ingest.sources import read_bloomberg_xlsx
+
+    path = tmp_path / "tracker.xlsx"
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "All Assets"
+    # Rows 1-4 are titles; row 5 (1-based) is the ticker labels used by the reader.
+    ws["A5"] = "Ticker"
+    ws["B5"] = "SPY US Equity"
+    ws["D5"] = "Ticker"
+    ws["E5"] = "CL1 Comdty"
+    ws["A10"] = "Date"
+    ws["B10"] = "PX_LAST"
+    ws["D10"] = "Date"
+    ws["E10"] = "PX_LAST"
+    ws["A11"] = "#NAME?"
+    ws["B11"] = 1.0
+    ws["A12"] = pd.Timestamp("2024-01-02").to_pydatetime()
+    ws["B12"] = 470.0
+    ws["A13"] = pd.Timestamp("2024-01-03").to_pydatetime()
+    ws["B13"] = 468.0
+    ws["D12"] = pd.Timestamp("2024-01-02").to_pydatetime()
+    ws["E12"] = 70.0
+    ws["D13"] = pd.Timestamp("2024-01-03").to_pydatetime()
+    ws["E13"] = 71.0
+    wb.save(path)
+
+    frame = read_bloomberg_xlsx(path)
+    assert set(frame["ticker"]) == {"SPY", "WTI"}
+    assert set(frame["source"]) == {"bloomberg"}
+    assert len(frame) == 4
+    assert float(frame.loc[frame["ticker"] == "WTI", "close"].iloc[-1]) == 71.0

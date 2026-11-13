@@ -77,20 +77,14 @@ def test_sharpe_uses_the_supplied_risk_free_rate(snapshot):
     assert four["risk_free_display"] == "4.00%"
 
 
-def test_crypto_on_its_own_calendar_uses_365_days(snapshot, wide):
-    vol = _one(return_stats(["BTC-USD"], "1y", benchmark="", as_of=AS_OF, snapshot=snapshot), "annualized_volatility")
-    ret = _window(wide, ["BTC-USD"])["BTC-USD"].pct_change().dropna()
-    assert vol["value"] == pytest.approx(ret.std(ddof=1) * np.sqrt(365))
-
-
 def test_mixed_calendars_keep_monday_returns(snapshot, wide):
-    # Weekend BTC rows must not turn every SPY Monday return into a gap.
-    rows = correlation(["SPY", "BTC-USD"], "1y", as_of=AS_OF, snapshot=snapshot)
-    common = _window(wide, ["SPY", "BTC-USD"])
+    # Weekend ALLDAY rows must not turn every SPY Monday return into a gap.
+    rows = correlation(["SPY", "ALLDAY"], "1y", as_of=AS_OF, snapshot=snapshot)
+    common = _window(wide, ["SPY", "ALLDAY"])
     ret = common.pct_change().dropna()
     assert rows[0]["n_obs"] == len(ret)
     assert (ret.index.day_of_week == 0).sum() > 45
-    assert rows[0]["value"] == pytest.approx(np.corrcoef(ret["SPY"], ret["BTC-USD"])[0, 1])
+    assert rows[0]["value"] == pytest.approx(np.corrcoef(ret["SPY"], ret["ALLDAY"])[0, 1])
 
 
 # ---------- portfolio risk

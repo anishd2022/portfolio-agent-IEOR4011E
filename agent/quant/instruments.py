@@ -1,16 +1,16 @@
 """Universe A: the cross-asset instruments Quant prices.
 
-These are ETFs (plus two crypto spot pairs), not futures. Yahoo's futures tickers are
-unadjusted front-month splices: roll jumps and the April 2020 negative oil print break
+These are ETFs, not futures and not crypto. Yahoo's futures tickers are unadjusted
+front-month splices: roll jumps and the April 2020 negative oil print break
 return-based risk math, and Bloomberg's generic series roll on different rules, so a
 Bloomberg history extended with Yahoo would have a seam. ETF returns are what an
-investor can hold, and they splice cleanly.
+investor can hold, and they splice cleanly. Universe v2 also drops crypto.
 
 bbg is the Bloomberg ticker used to check the Yahoo series. future is the nearest
 Bloomberg generic future, kept for reference and for a futures cross-check later.
 Both are to be confirmed on the terminal. "-" means there is no close futures match.
 
-tier "core" is the 30-name set to build and test first. "extended" adds depth.
+tier "core" is the set to build and test first. "extended" adds depth.
 
 Run `python -m agent.quant.instruments` to write these rows into data/universe.parquet
 next to Fundamental's filer rows.
@@ -27,7 +27,7 @@ import pandas as pd
 class Instrument:
     ticker: str
     name: str
-    asset_class: str  # equity, bond, commodity, fx, crypto (agent/universe.py)
+    asset_class: str  # equity, bond, commodity, fx (agent/universe.py)
     sleeve: str
     tier: str
     bbg: str
@@ -88,9 +88,6 @@ UNIVERSE_A: tuple[Instrument, ...] = (
     _etf("FXE", "Invesco CurrencyShares Euro", "fx", "EUR", "core", "EC1 Curncy"),
     _etf("FXY", "Invesco CurrencyShares Yen", "fx", "JPY", "core", "JY1 Curncy"),
     _etf("FXA", "Invesco CurrencyShares Australian Dollar", "fx", "AUD (commodity FX)", "extended", "AD1 Curncy"),
-    # Crypto (spot pairs, trade 7 days a week)
-    Instrument("BTC-USD", "Bitcoin / US dollar", "crypto", "Bitcoin", "core", "XBTUSD Curncy", "BTC1 Curncy"),
-    Instrument("ETH-USD", "Ether / US dollar", "crypto", "Ether", "extended", "XETUSD Curncy", "-"),
 )
 
 BY_TICKER = {instrument.ticker: instrument for instrument in UNIVERSE_A}
@@ -101,14 +98,14 @@ def instruments_frame() -> pd.DataFrame:
 
 
 def universe_rows(snapshot_date: str) -> pd.DataFrame:
-    """Rows in the shared universe schema. ETFs are tagged fund, crypto no-filing."""
+    """Rows in the shared universe schema. ETFs are tagged fund."""
     rows = [
         {
             "ticker": instrument.ticker,
             "name": instrument.name,
             "asset_class": instrument.asset_class,
             "cik": pd.NA,
-            "filing_tag": "no-filing" if instrument.asset_class == "crypto" else "fund",
+            "filing_tag": "fund",
             "snapshot_date": snapshot_date,
         }
         for instrument in UNIVERSE_A

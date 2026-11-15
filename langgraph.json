@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "fundamental": "./agent/graph/fundamental_graph.py:fundamental_graph"
+  },
+  "env": ".env"
+}

@@ -7,3 +7,4 @@ pyarrow==26.0.1
 pytest==9.2.0
 pyyaml==6.0.3
 yfinance==1.8.0
+langgraph==1.2.22

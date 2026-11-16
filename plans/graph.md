@@ -100,11 +100,13 @@ the first diagram. Replacing the placeholder validator should keep `validate`'s 
 ```bash
 python -m pytest tests/graph tests/test_ask_financial_agent.py -q
 python ask_financial_agent.py
+python ask_quant.py "What is KO's year-to-date return?"
 python -m agent.graph.graph "What was Coca-Cola's revenue last year?"
 ```
 
 The live commands need `OPENAI_API_KEY` in `.env`. The pytest commands do not. Studio is
-`langgraph dev`, then the `pipeline` graph. Details are in [langgraph-studio.md](langgraph-studio.md).
+`langgraph dev`, then pick `pipeline`, `fundamental`, or `quant`. Details are in
+[langgraph-studio.md](langgraph-studio.md).
 
 ## Open items
 

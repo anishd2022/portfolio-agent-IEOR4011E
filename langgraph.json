@@ -2,6 +2,7 @@
   "dependencies": ["."],
   "graphs": {
     "fundamental": "./agent/graph/fundamental_graph.py:fundamental_graph",
+    "macro": "./agent/graph/macro_graph.py:macro_graph",
     "quant": "./agent/graph/quant_graph.py:quant_graph",
     "pipeline": "./agent/graph/graph.py:graph"
   },

@@ -1,42 +1,67 @@
 {
-  "extraction_date": "2026-11-12",
+  "schema_version": 2,
+  "extraction_date": "2026-11-13",
+  "retrieved_at": "2026-11-13T19:04:31.513583+00:00",
   "requested_start": "2006-01-01",
-  "requested_end": "2026-11-12",
+  "requested_end": "2026-11-13",
   "source": [
     "FRED API"
   ],
   "transport": "api",
+  "point_in_time": {
+    "enabled": true,
+    "release_date_precision": "date",
+    "availability_basis": "FRED/ALFRED realtime vintage intervals"
+  },
   "series": {
     "CPIAUCSL": {
       "first": "2006-01-01",
       "last": "2026-10-01",
-      "observations": 249
+      "observations": 249,
+      "vintages": 1313,
+      "first_release": "2006-02-22",
+      "last_release": "2026-11-10"
     },
     "DFF": {
       "first": "2006-01-01",
       "last": "2026-11-11",
-      "observations": 7620
+      "observations": 7620,
+      "vintages": 7645,
+      "first_release": "2006-01-04",
+      "last_release": "2026-11-12"
     },
     "DGS10": {
       "first": "2006-01-03",
       "last": "2026-11-10",
-      "observations": 5219
+      "observations": 5219,
+      "vintages": 5222,
+      "first_release": "2006-01-11",
+      "last_release": "2026-11-12"
     },
     "DGS2": {
       "first": "2006-01-03",
       "last": "2026-11-10",
-      "observations": 5219
+      "observations": 5219,
+      "vintages": 5220,
+      "first_release": "2006-01-11",
+      "last_release": "2026-11-12"
     },
     "GDPC1": {
       "first": "2006-01-01",
       "last": "2026-07-01",
-      "observations": 83
+      "observations": 83,
+      "vintages": 771,
+      "first_release": "2006-04-28",
+      "last_release": "2026-10-29"
     },
     "UNRATE": {
       "first": "2006-01-01",
       "last": "2026-10-01",
-      "observations": 249
+      "observations": 249,
+      "vintages": 465,
+      "first_release": "2006-02-03",
+      "last_release": "2026-11-06"
     }
   },
-  "pandas_version": "2.3.2"
+  "pandas_version": "3.0.3"
 }

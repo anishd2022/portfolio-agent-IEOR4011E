@@ -3,7 +3,8 @@
 import pandas as pd
 import pytest
 
-from agent.macro.store.snapshot import read_observations
+from agent.macro.catalog import SERIES
+from agent.macro.store.snapshot import read_observations, write_snapshot
 from agent.macro.tools.series import get_macro_observation, macro_change, treasury_curve
 
 
@@ -21,6 +22,42 @@ def test_observation_uses_the_last_release_not_after_as_of(macro_snapshot):
     assert row["end"] == str(series.index[-1].date())
     assert pd.Timestamp(row["end"]) <= pd.Timestamp("2024-06-15")
     assert row["display"].endswith("%")
+
+
+def test_observation_uses_only_the_vintage_available_as_of(tmp_path):
+    meta = SERIES["DGS10"]
+    frame = pd.DataFrame(
+        {
+            "series": ["DGS10", "DGS10", "DGS10"],
+            "date": ["2024-01-01", "2024-01-01", "2024-02-01"],
+            "observation_date": ["2024-01-01", "2024-01-01", "2024-02-01"],
+            "release_date": ["2024-01-02", "2024-02-15", "2024-03-01"],
+            "retrieved_at": ["2024-04-01T12:00:00Z"] * 3,
+            "realtime_start": ["2024-01-02", "2024-02-15", "2024-03-01"],
+            "realtime_end": ["2024-02-14", "2024-04-01", "2024-04-01"],
+            "availability_source": ["FRED/ALFRED vintage interval"] * 3,
+            "value": [4.0, 4.2, 4.5],
+            "source": ["FRED API"] * 3,
+            "name": [meta["name"]] * 3,
+            "frequency": [meta["frequency"]] * 3,
+            "units": [meta["units"]] * 3,
+        }
+    )
+    write_snapshot(
+        tmp_path, frame,
+        {"extraction_date": "2024-04-01", "retrieved_at": "2024-04-01T12:00:00Z"},
+    )
+
+    initial = get_macro_observation("DGS10", as_of="2024-02-10", snapshot=tmp_path)[0]
+    revised = get_macro_observation("DGS10", as_of="2024-02-20", snapshot=tmp_path)[0]
+    next_release = get_macro_observation("DGS10", as_of="2024-03-02", snapshot=tmp_path)[0]
+
+    assert initial["value"] == pytest.approx(4.0)
+    assert initial["release_date"] == "2024-01-02"
+    assert revised["value"] == pytest.approx(4.2)
+    assert revised["release_date"] == "2024-02-15"
+    assert next_release["value"] == pytest.approx(4.5)
+    assert next_release["observation_date"] == "2024-02-01"
 
 
 def test_cpi_yoy_is_recomputed_independently(macro_snapshot):

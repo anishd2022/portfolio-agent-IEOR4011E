@@ -1,6 +1,6 @@
 # LangGraph Studio and the coordinator
 
-Last updated 15 Nov 2026. Studio is running the Fundamental-only graph and the pipeline graph. The pipeline is the coordinator, then whichever of Fundamental, Macro, and Quant the coordinator planned. It stops there. Each agent's own result stays on that agent's node.
+Last updated 16 Nov 2026. Studio exposes Fundamental-only, Macro-only, Quant-only, and pipeline graphs. The pipeline is the coordinator, then whichever of Fundamental, Macro, and Quant the coordinator planned. It stops there. Each agent's own result stays on that agent's node.
 
 The validator is not on this graph. `agent/graph/validator.py` is untouched and stays Sanskriti's file. This slice is for seeing the route and reading each agent's response. Wiring the validator back, and the revision loop that goes with it, is a later change to `agent/graph/graph.py` only.
 
@@ -10,13 +10,14 @@ The three `handle()` functions stay as they are. The coordinator does not pick t
 
 Studio is already up on this machine. `langgraph dev` serves `http://127.0.0.1:2024`. Chrome opens `https://smith.langchain.com/studio/?baseUrl=http://127.0.0.1:2024`. `.env` holds `OPENAI_API_KEY` and `LANGSMITH_API_KEY` and stays gitignored. `.env.example` has an empty `LANGSMITH_API_KEY` line. `.langgraph_api/` is gitignored local server state.
 
-`langgraph.json` exposes three graphs:
+`langgraph.json` exposes four graphs:
 
 ```json
 {
   "dependencies": ["."],
   "graphs": {
     "fundamental": "./agent/graph/fundamental_graph.py:fundamental_graph",
+    "macro": "./agent/graph/macro_graph.py:macro_graph",
     "quant": "./agent/graph/quant_graph.py:quant_graph",
     "pipeline": "./agent/graph/graph.py:graph"
   },
@@ -27,6 +28,8 @@ Studio is already up on this machine. `langgraph dev` serves `http://127.0.0.1:2
 The Fundamental graph is `__start__` → `fundamental` → `__end__`. The node calls `tickers_for()` from `ask_fundamental.py`, then `handle()` with today's date. A question alone is enough. "Coca-Cola", "JP Morgan", "JPMorgan", and "JPM" resolve. "J.P. Morgan" and a lowercase "jp morgan" do not. A ticker left over from the previous thread is ignored.
 
 The Quant graph is `__start__` → `quant` → `__end__`. Use it to optimize and validate Quant alone. The node calls `tickers_for()` from `ask_quant.py` (same resolver as the coordinator: S&P names, Universe A ETFs, and exact-case Universe v2 symbols such as `Gold` and `WTI`), then `quant.handle()` with today's date. It returns `text`, `rows`, `citations`, and `gaps`. From the CLI: `python ask_quant.py "What is KO's year-to-date return?"`. In Studio, pick **`quant`**, new thread, submit `{"question": "What is the volatility of a 60/40 SPY/TLT portfolio?"}`. Check three things on every run: resolved `tickers`, which tools show up in the answer/`rows`, and that invented numbers are absent.
+
+The Macro graph is `__start__` → `macro` → `__end__`. It passes the question and today's `as_of` date to `macro.handle()` and returns `text`, `rows`, `citations`, and `gaps`. In Studio, pick **`macro`** and submit `{"question": "What was the 10-year Treasury yield on 2025-01-15?"}`. The tools read `data/macro/observations.parquet`; they do not ingest or contact FRED during the run. For each observation they select the vintage available on the requested cut-off and expose its release date in the row and citation evidence.
 
 That node returns `text`, `rows`, and `gaps`. It drops `passages` and `citations`. Retrieval still runs inside `handle()` when the model calls `search_filings`. The hits are in the answer text. They are not a separate Studio field.
 

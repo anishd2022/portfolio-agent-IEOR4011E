@@ -55,22 +55,36 @@ def main(argv: list[str] | None = None) -> None:
         series: {
             "first": str(group["date"].min().date()),
             "last": str(group["date"].max().date()),
-            "observations": int(len(group)),
+            "observations": int(group["date"].nunique()),
+            "vintages": int(len(group)),
+            "first_release": str(group["release_date"].min().date()),
+            "last_release": str(group["release_date"].max().date()),
         }
         for series, group in frame.groupby("series")
     }
     manifest = {
+        "schema_version": 2,
         "extraction_date": date.today().isoformat(),
+        "retrieved_at": frame["retrieved_at"].max().isoformat(),
         "requested_start": args.start,
         "requested_end": end,
         "source": sorted(str(value) for value in frame["source"].unique()),
         "transport": selected_transport,
+        "point_in_time": {
+            "enabled": selected_transport == "api",
+            "release_date_precision": "date",
+            "availability_basis": (
+                "FRED/ALFRED realtime vintage intervals"
+                if selected_transport == "api"
+                else "snapshot retrieval fallback; historical publication dates unavailable"
+            ),
+        },
         "series": coverage,
         "pandas_version": _version("pandas"),
     }
     write_snapshot(args.snapshot or snapshot_dir(), frame, manifest)
     print(
-        f"wrote {len(frame):,} rows for {frame['series'].nunique()} FRED series "
+        f"wrote {len(frame):,} vintage rows for {frame['series'].nunique()} FRED series "
         f"through {max(value['last'] for value in coverage.values())}",
         flush=True,
     )

@@ -54,7 +54,8 @@ def build_demo_snapshot(path: Path) -> None:
         path,
         pd.concat(frames, ignore_index=True),
         {
-            "extraction_date": "demo-fixture",
+            "extraction_date": AS_OF,
+            "snapshot_kind": "demo-fixture",
             "source": "synthetic demo fixture; not FRED observations",
             "warning": "Do not use these values as financial evidence.",
         },
@@ -75,7 +76,10 @@ def run_demo(snapshot: Path) -> list[dict]:
             Request("What is the 10-year Treasury yield?", (), AS_OF),
             _script(
                 ("get_macro_observation", {"series": "DGS10"}),
-                text=f"DGS10 was {ten_year['display']} on {ten_year['end']}. 99.99",
+                text=(
+                    f"DGS10 was {ten_year['display']} for {ten_year['end']}, "
+                    f"released {ten_year['release_date']}. 99.99"
+                ),
             ),
         ),
         (

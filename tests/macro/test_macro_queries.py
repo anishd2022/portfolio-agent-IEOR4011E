@@ -7,6 +7,7 @@ import pytest
 import yaml
 
 from agent.macro.handle import tools
+from agent.macro.store.snapshot import read_observations
 
 ROOT = Path(__file__).resolve().parents[2]
 QUERIES = ROOT / "tests" / "queries.yaml"
@@ -24,7 +25,7 @@ def _rows():
 
 @pytest.fixture(scope="module")
 def frame():
-    return pd.read_parquet(OBSERVATIONS)
+    return read_observations(OBSERVATIONS.parent)
 
 
 def _call(row):
@@ -42,6 +43,16 @@ def _pick(rows, expect):
     return hits[0]
 
 
+def _point_in_time(frame, series, as_of):
+    picked = frame.loc[
+        (frame["series"] == series)
+        & (frame["date"] <= as_of)
+        & (frame["realtime_start"] <= as_of)
+        & (frame["realtime_end"] >= as_of)
+    ]
+    return picked.sort_values(["date", "realtime_start"]).drop_duplicates("date", keep="last")
+
+
 @pytest.mark.parametrize("row", _rows(), ids=lambda row: row["id"])
 def test_macro_row(row, frame):
     got = _pick(_call(row), row["macro"]["expect"])
@@ -50,15 +61,11 @@ def test_macro_row(row, frame):
     tool = row["macro"]["tool"]
 
     if tool == "get_macro_observation":
-        series = frame.loc[
-            (frame["series"] == args["series"]) & (frame["date"] <= as_of)
-        ].sort_values("date")
+        series = _point_in_time(frame, args["series"], as_of)
         assert got["value"] == pytest.approx(float(series.iloc[-1]["value"]))
 
     elif tool == "macro_change":
-        series = frame.loc[
-            (frame["series"] == args["series"]) & (frame["date"] <= as_of)
-        ].sort_values("date")
+        series = _point_in_time(frame, args["series"], as_of)
         comparison = args["comparison"]
         if comparison == "yoy":
             last = series.iloc[-1]
@@ -73,9 +80,10 @@ def test_macro_row(row, frame):
         assert got["value"] == pytest.approx(want)
 
     elif tool == "treasury_curve":
-        picked = frame.loc[
-            frame["series"].isin(["DGS10", "DGS2"]) & (frame["date"] <= as_of)
-        ]
+        picked = pd.concat(
+            [_point_in_time(frame, name, as_of) for name in ("DGS10", "DGS2")],
+            ignore_index=True,
+        )
         wide = picked.pivot(index="date", columns="series", values="value").dropna()
         wide = wide.loc[wide.index >= as_of - pd.DateOffset(years=1)]
         assert got["value"] == pytest.approx(float((wide["DGS10"] - wide["DGS2"]).iloc[-1]))

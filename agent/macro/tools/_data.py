@@ -43,17 +43,47 @@ def snapshot_id(snapshot: Path | str | None = None) -> str:
 
 
 def cutoff(as_of: date | str | None, snapshot=None) -> pd.Timestamp:
-    last = observations(snapshot)["date"].max()
-    return last if as_of is None else min(pd.Timestamp(str(as_of)), last)
+    frame = observations(snapshot)
+    retrieved = frame["retrieved_at"].max()
+    last_known = pd.Timestamp(retrieved).tz_localize(None).normalize()
+    return last_known if as_of is None else min(pd.Timestamp(str(as_of)), last_known)
 
 
 def series_frame(series: str, as_of=None, snapshot=None) -> pd.DataFrame:
     name = normalize_series(series)
     frame = observations(snapshot)
-    picked = frame.loc[(frame["series"] == name) & (frame["date"] <= cutoff(as_of, snapshot))]
+    known = cutoff(as_of, snapshot)
+    picked = frame.loc[
+        (frame["series"] == name)
+        & (frame["date"] <= known)
+        & (frame["realtime_start"] <= known)
+        & (frame["realtime_end"] >= known)
+    ]
     if picked.empty:
-        raise ValueError(f"no observations in the Macro snapshot for {name} on or before {as_of}")
-    return picked.sort_values("date").reset_index(drop=True)
+        raise ValueError(
+            f"no point-in-time observations in the Macro snapshot for {name} "
+            f"available on or before {known.date()}"
+        )
+    return (
+        picked.sort_values(["date", "realtime_start"])
+        .drop_duplicates("date", keep="last")
+        .reset_index(drop=True)
+    )
+
+
+def citation_point(row: pd.Series, series: str | None = None) -> dict:
+    """Availability-aware evidence pointer for one selected vintage."""
+
+    return {
+        "series": series or str(row["series"]),
+        "date": str(pd.Timestamp(row["date"]).date()),
+        "observation_date": str(pd.Timestamp(row["observation_date"]).date()),
+        "release_date": str(pd.Timestamp(row["release_date"]).date()),
+        "realtime_start": str(pd.Timestamp(row["realtime_start"]).date()),
+        "realtime_end": str(pd.Timestamp(row["realtime_end"]).date()),
+        "retrieved_at": pd.Timestamp(row["retrieved_at"]).isoformat(),
+        "availability_source": str(row["availability_source"]),
+    }
 
 
 def bounds(window: str | None, start: str | None, end: str | None, as_of, snapshot=None):

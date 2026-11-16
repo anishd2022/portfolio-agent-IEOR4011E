@@ -7,6 +7,7 @@ public graph CSV endpoint. The answering agent imports none of this module.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from io import StringIO
 import json
 import os
@@ -23,8 +24,10 @@ import pandas as pd
 from agent.macro.catalog import SERIES, normalize_series
 
 FRED_API_URL = "https://api.stlouisfed.org/fred/series/observations"
+FRED_VINTAGE_URL = "https://api.stlouisfed.org/fred/series/vintagedates"
 FRED_GRAPH_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 TRANSPORTS = ("auto", "api", "csv")
+VINTAGE_BATCH_SIZE = 250
 
 
 def fetch_fred(
@@ -53,16 +56,26 @@ def fetch_fred(
         )
     selected = "api" if mode == "api" or (mode == "auto" and key) else "csv"
 
+    retrieved_at = datetime.now(timezone.utc)
+    availability_cutoff = end or retrieved_at.date().isoformat()
     frames = []
     for requested in series_ids:
         series = normalize_series(requested)
         if selected == "api":
-            frame = _fetch_api(series, start, end, key, timeout)
+            frame = _fetch_api(series, start, availability_cutoff, key, timeout)
             source = "FRED API"
+            availability_source = "FRED/ALFRED vintage interval"
         else:
             frame = _fetch_csv(series, start, end, timeout)
             source = "FRED graph CSV"
+            frame["realtime_start"] = availability_cutoff
+            frame["realtime_end"] = availability_cutoff
+            availability_source = "snapshot retrieval fallback"
         meta = SERIES[series]
+        frame["observation_date"] = frame["date"]
+        frame["release_date"] = frame["realtime_start"]
+        frame["retrieved_at"] = retrieved_at
+        frame["availability_source"] = availability_source
         frame["series"] = series
         frame["source"] = source
         frame["name"] = meta["name"]
@@ -70,7 +83,13 @@ def fetch_fred(
         frame["units"] = meta["units"]
         frames.append(
             frame.loc[
-                :, ["series", "date", "value", "source", "name", "frequency", "units"]
+                :,
+                [
+                    "series", "date", "observation_date", "release_date",
+                    "retrieved_at", "realtime_start", "realtime_end",
+                    "availability_source", "value", "source", "name",
+                    "frequency", "units",
+                ],
             ]
         )
     if not frames:
@@ -98,33 +117,78 @@ def load_fred_api_key(env_file: Path | str | None = None) -> str:
 
 
 def _fetch_api(series: str, start: str, end: str | None, key: str, timeout: int) -> pd.DataFrame:
+    vintages = _fetch_vintage_dates(series, start, end, key, timeout)
+    records = []
+    for offset in range(0, len(vintages), VINTAGE_BATCH_SIZE):
+        batch = vintages[offset : offset + VINTAGE_BATCH_SIZE]
+        records.extend(_fetch_vintage_batch(series, start, end, batch, key, timeout))
+    if not records:
+        raise RuntimeError(f"FRED API series {series} returned no vintage observations")
+    frame = _clean(pd.DataFrame(records)).drop_duplicates(["date", "realtime_start"], keep="last")
+    frame["realtime_start"] = pd.to_datetime(frame["realtime_start"], errors="coerce")
+    frame = frame.dropna(subset=["realtime_start"])
+    frame = frame.sort_values(["date", "realtime_start"]).reset_index(drop=True)
+    next_start = frame.groupby("date")["realtime_start"].shift(-1)
+    frame["realtime_end"] = next_start - pd.Timedelta(days=1)
+    frame["realtime_end"] = frame["realtime_end"].fillna(pd.Timestamp(end))
+    return frame
+
+
+def _fetch_vintage_dates(
+    series: str, start: str, end: str | None, key: str, timeout: int
+) -> list[str]:
     params = {
         "series_id": series,
         "api_key": key,
         "file_type": "json",
-        "observation_start": start,
+        "realtime_start": start,
+        "realtime_end": end,
         "sort_order": "asc",
-        "limit": 100000,
+        "limit": 10000,
     }
-    if end:
-        params["observation_end"] = end
-    request = _request(FRED_API_URL, params)
-    raw = _read(request, timeout, f"FRED API series {series}")
+    raw = _read(_request(FRED_VINTAGE_URL, params), timeout, f"FRED vintage dates {series}")
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise RuntimeError(f"FRED API series {series} returned invalid JSON") from exc
+        raise RuntimeError(f"FRED vintage dates {series} returned invalid JSON") from exc
     if payload.get("error_code"):
         raise RuntimeError(
-            f"FRED API series {series} failed: {payload.get('error_message', 'unknown API error')}"
+            f"FRED vintage dates {series} failed: {payload.get('error_message', 'unknown API error')}"
         )
+    dates = payload.get("vintage_dates")
+    if not isinstance(dates, list) or not dates:
+        raise RuntimeError(f"FRED vintage dates {series} returned no dates")
+    return [str(value) for value in dates]
+
+
+def _fetch_vintage_batch(
+    series: str, start: str, end: str | None, vintages: list[str], key: str, timeout: int
+) -> list[dict]:
+    params = {
+        "series_id": series, "api_key": key, "file_type": "json",
+        "observation_start": start, "observation_end": end,
+        "vintage_dates": ",".join(vintages), "output_type": 3,
+        "sort_order": "asc", "limit": 100000,
+    }
+    label = f"FRED vintage observations {series}"
+    raw = _read(_request(FRED_API_URL, params), timeout, label)
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"{label} returned invalid JSON") from exc
+    if payload.get("error_code"):
+        raise RuntimeError(f"{label} failed: {payload.get('error_message', 'unknown API error')}")
     observations = payload.get("observations")
     if not isinstance(observations, list):
-        raise RuntimeError(f"FRED API series {series} returned no observations list")
-    frame = pd.DataFrame(observations)
-    if frame.empty or "date" not in frame or "value" not in frame:
-        raise RuntimeError(f"FRED API series {series} returned no observations")
-    return _clean(frame.loc[:, ["date", "value"]])
+        raise RuntimeError(f"{label} returned no observations list")
+    records = []
+    for observation in observations:
+        observed = observation.get("date")
+        for vintage in vintages:
+            value = observation.get(f"{series}_{vintage.replace('-', '')}")
+            if value not in (None, "", "."):
+                records.append({"date": observed, "value": value, "realtime_start": vintage})
+    return records
 
 
 def _fetch_csv(series: str, start: str, end: str | None, timeout: int) -> pd.DataFrame:

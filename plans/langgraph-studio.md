@@ -148,7 +148,7 @@ The graph runs every task in the plan at the same time, then stops. A second age
 | "What is the 10-year Treasury yield?" | Macro only. "Latest 10-year Treasury yield, as a level." Tickers `[]`. | One series. |
 | "How much did CPI rise over the last year?" | Macro only. "Year-over-year percent change in CPI." Tickers `[]`. | Forces `yoy`, not the `absolute` default. |
 | "Is the Treasury curve inverted?" | Macro only. "Latest 10-year minus 2-year Treasury spread, and say whether it is negative." Tickers `[]`. | The tool returns the spread. |
-| "What are Apple's risk factors?" | Fundamental only. "Apple 10-K risk factors, the named section." Tickers `["AAPL"]`. | A section, not a search. Works for all 21 filers. |
+| "What are Apple's risk factors?" | Fundamental only. Keep the user's words. Tickers `["AAPL"]`. | The user named the section, so Fundamental's own prompt pulls that section. |
 | "What does Apple's 10-K say about China?" | Fundamental only. "Search Apple's filing for China." Tickers `["AAPL"]`. | Search coverage includes AAPL. |
 | "What was Caterpillar's revenue, and what does the 10-K say about China?" | Fundamental only, one question that asks for both the revenue line and a China search. Tickers `["CAT"]`. | Facts exist. The search will come back empty. Do not also call Quant for "China". |
 | "What was KO's revenue, and what is the 10-year yield?" | Fundamental and Macro, two different questions, in one plan. | Neither needs the other's number. |
@@ -238,7 +238,7 @@ A question that is not about markets, companies, filings, instruments, portfolio
 
 Fundamental reads company filings. Give it only filing work, and only symbols from Resolved. When Resolved is none, use Earlier.
 
-It can return a statement line (revenue, net income, diluted EPS, interest expense, debt, cash, operating cash flow), an accounting ratio (margins, revenue growth, current ratio, debt to equity, interest coverage, ROE, ROA), the business, risk factors, or MD&A of a 10-K, or a quoted passage from a 10-K search. Write the period as "latest annual period" or "latest quarter". Do not write "last year" as the instruction. One company, or two, per question. Put those tickers on the task.
+It can return a statement line (revenue, net income, diluted EPS, interest expense, debt, cash, operating cash flow), an accounting ratio (margins, revenue growth, current ratio, debt to equity, interest coverage, ROE, ROA), a 10-K section, or a quoted passage. You do not choose which. Do not name a tool. Do not add "risk factors", "MD&A", or "business section" unless the user said those words. "What are the biggest risks" stays a question about the biggest risks. The fundamental agent decides whether that is a section or a search. Write a statement period as "latest annual period" or "latest quarter". Do not write "last year" as the instruction. One company, or two, per question. Put those tickers on the task.
 
 It cannot return a price, a return, a Sharpe ratio, a P/E, a P/B, a market cap, a weight, a VaR, a yield, CPI, GDP, unemployment, or a forecast. For a P/E question, ask only for diluted EPS. Do not also call Quant on that round.
 

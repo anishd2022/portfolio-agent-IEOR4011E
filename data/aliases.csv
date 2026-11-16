@@ -1,0 +1,152 @@
+# Plain-language asset names -> the ticker the coordinator sends to Quant.
+# Matched in any case, whole words, longest phrase first ("brent crude" before "crude").
+# Default is the ETF: investable, dividend-adjusted, no roll jumps. "futures" in the phrase,
+# or the typed Universe v2 symbol itself (Gold, WTI, Brent), means the front-month future.
+# An empty symbol means not covered: the coordinator says so instead of guessing.
+# Company names and nicknames stay in ask_fundamental.py. Macro series need no row.
+# Plain words that also appear in filing questions are avoided: "financials", "tips",
+# "real estate", "utilities" and "s&p" alone (S&P Global is a company) need a second word.
+phrase,symbol,note
+# Equity indices and regions
+s&p 500,SPY,
+s&p500,SPY,
+the s&p,SPY,
+nasdaq 100,QQQ,
+nasdaq,QQQ,
+russell 2000,IWM,
+small caps,IWM,
+us stocks,SPY,
+the stock market,SPY,
+stock market,SPY,
+stocks,SPY,broad US equity; a longer phrase (tech stocks) wins
+small-cap stocks,IWM,
+developed markets,EFA,
+international stocks,EFA,
+emerging markets,EEM,
+emerging market stocks,EEM,
+japanese stocks,EWJ,
+japan stocks,EWJ,
+euro stoxx 50,FEZ,ETF; SX5E is the index
+euro stoxx,FEZ,ETF; SX5E is the index
+european stocks,FEZ,
+chinese stocks,FXI,
+china large caps,FXI,
+hang seng,HSI,index; no ETF in Universe A
+reits,VNQ,
+real estate stocks,VNQ,
+real estate sector,VNQ,
+volatility index,VIX,not investable: a factor
+# Sectors
+tech stocks,XLK,
+technology sector,XLK,
+tech sector,XLK,
+financial stocks,XLF,
+financials sector,XLF,
+financial sector,XLF,
+energy stocks,XLE,
+energy sector,XLE,
+health care stocks,XLV,
+healthcare stocks,XLV,
+health care sector,XLV,
+healthcare sector,XLV,
+industrials sector,XLI,
+industrial stocks,XLI,
+utilities sector,XLU,
+utility stocks,XLU,
+consumer staples,XLP,
+consumer discretionary,XLY,
+materials sector,XLB,
+# Rates and credit
+treasury bills,BIL,
+t-bills,BIL,
+t bills,BIL,
+short-term treasuries,SHY,
+short term treasuries,SHY,
+treasuries,TLT,long (20y+) as in the evaluation rows; say intermediate or short for IEF or SHY
+treasury bonds,TLT,
+intermediate treasuries,IEF,
+intermediate-term treasuries,IEF,
+long-term treasuries,TLT,
+long term treasuries,TLT,
+long treasuries,TLT,
+long bonds,TLT,
+tips bonds,TIP,
+inflation protected bonds,TIP,
+inflation-protected bonds,TIP,
+aggregate bonds,AGG,
+bond market,AGG,
+us bonds,AGG,
+investment grade bonds,LQD,
+investment-grade bonds,LQD,
+corporate bonds,LQD,
+high yield bonds,HYG,
+high-yield bonds,HYG,
+junk bonds,HYG,
+emerging market bonds,EMB,
+# Commodities: ETF by default, future when the phrase says futures
+commodities,DBC,
+commodity index,DBC,
+crude oil futures,WTI,front-month future
+wti futures,WTI,front-month future
+oil futures,WTI,front-month future
+wti crude,WTI,typed WTI: the front-month future
+crude oil,USO,
+crude,USO,
+oil,USO,
+brent crude futures,Brent,front-month future
+brent futures,Brent,front-month future
+brent crude,BNO,
+brent oil,BNO,
+natural gas futures,NatGas,front-month future
+nat gas futures,NatGas,front-month future
+natural gas,UNG,
+nat gas,UNG,
+heating oil,HeatOil,front-month future; no ETF in Universe A
+gold futures,Gold,front-month future
+gold,GLD,
+silver futures,Silver,front-month future
+silver,SLV,
+platinum futures,Platinum,front-month future
+platinum,PPLT,
+palladium,Palladium,front-month future; no ETF in Universe A
+copper futures,,not in Universe v2; copper is the CPER ETF
+copper,CPER,
+base metals,DBB,
+industrial metals,DBB,
+aluminium,DBB,base-metals basket: Al Zn Cu
+aluminum,DBB,base-metals basket: Al Zn Cu
+zinc,DBB,base-metals basket: Al Zn Cu
+agriculture,DBA,
+agricultural commodities,DBA,
+corn futures,Corn,front-month future
+corn,CORN,
+wheat futures,Wheat,front-month future
+wheat,WEAT,
+soybean futures,Soybeans,front-month future
+soybeans futures,Soybeans,front-month future
+soybeans,SOYB,
+soybean,SOYB,
+coffee,Coffee,front-month future; no ETF in Universe A
+sugar,Sugar,front-month future; no ETF in Universe A
+cocoa,Cocoa,front-month future; no ETF in Universe A
+cotton,Cotton,front-month future; no ETF in Universe A
+# FX: ETF where Universe A has one, else the spot pair
+dollar index,DXY,
+us dollar,UUP,
+u.s. dollar,UUP,
+the dollar,UUP,
+euro,FXE,ETF; EURUSD is the spot rate
+japanese yen,FXY,ETF; USDJPY is the spot rate
+yen,FXY,ETF; USDJPY is the spot rate
+australian dollar,FXA,ETF; AUDUSD is the spot rate
+british pound,GBPUSD,spot rate; no ETF in Universe A
+sterling,GBPUSD,spot rate; no ETF in Universe A
+swiss franc,USDCHF,spot rate; no ETF in Universe A
+canadian dollar,USDCAD,spot rate; no ETF in Universe A
+# Not covered (crypto removed 13 Nov)
+bitcoin,,not covered: crypto was removed from Quant on 13 Nov
+ethereum,,not covered: crypto was removed from Quant on 13 Nov
+ether,,not covered: crypto was removed from Quant on 13 Nov
+crypto,,not covered: crypto was removed from Quant on 13 Nov
+cryptocurrency,,not covered: crypto was removed from Quant on 13 Nov
+cryptocurrencies,,not covered: crypto was removed from Quant on 13 Nov

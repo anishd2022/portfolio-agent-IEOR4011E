@@ -61,41 +61,58 @@ def overlay_key(snapshot: Path | str) -> tuple:
     return tuple(sorted((p.name, p.stat().st_mtime) for p in folder.glob("*.parquet")))
 
 
-def read_live(snapshot: Path | str) -> pd.DataFrame:
-    files = sorted(live_dir(snapshot).glob("*.parquet")) if live_dir(snapshot).is_dir() else []
-    if not files:
-        return pd.DataFrame(columns=["ticker", "date", "close", "source"])
-    frame = pd.concat([pd.read_parquet(file) for file in files], ignore_index=True)
+def _files(snapshot: Path | str) -> list[Path]:
+    folder = live_dir(snapshot)
+    if not folder.is_dir():
+        return []
+    return sorted(folder.glob("*.parquet"), key=lambda file: file.stat().st_mtime)
+
+
+def _read(file: Path) -> pd.DataFrame:
+    frame = pd.read_parquet(file)
     frame["date"] = pd.to_datetime(frame["date"])
     frame["source"] = LIVE_SOURCE
     return frame.drop_duplicates(["ticker", "date"], keep="last")
 
 
-def combine(base: pd.DataFrame, snapshot: Path | str) -> pd.DataFrame:
-    """The committed rows plus the live files, joined on returns. Committed rows win on a shared day."""
+def read_live(snapshot: Path | str) -> pd.DataFrame:
+    files = _files(snapshot)
+    if not files:
+        return pd.DataFrame(columns=["ticker", "date", "close", "source"])
+    return pd.concat([_read(file) for file in files], ignore_index=True).drop_duplicates(["ticker", "date"], keep="last")
+
+
+def _join_files(base: pd.DataFrame, files: list[Path], source: str | None = None) -> pd.DataFrame:
+    """Join live files one at a time, oldest first. Each file is one download, so its days
+    are contiguous; two files for one ticker can be years apart (a backfill and a recent
+    fill), and joining them before computing returns would invent a return across the gap."""
     from agent.quant.ingest.splice import extend
 
-    overlay = read_live(snapshot)
-    if overlay.empty:
-        return base
-    touched = set(overlay["ticker"])
-    keep = base.loc[~base["ticker"].isin(touched)]
-    joined, _ = extend(base.loc[base["ticker"].isin(touched)], overlay, fresh_wins=False)
-    out = pd.concat([keep, joined], ignore_index=True)
-    out["ticker"] = out["ticker"].astype("string")
-    out["source"] = out["source"].astype("string")
-    return out
+    for file in files:
+        frame = _read(file)
+        if source:
+            frame = frame.assign(source=source)
+        touched = set(frame["ticker"])
+        keep = base.loc[~base["ticker"].isin(touched)]
+        joined, _ = extend(base.loc[base["ticker"].isin(touched)], frame, fresh_wins=False)
+        base = pd.concat([keep, joined], ignore_index=True)
+    base["ticker"] = base["ticker"].astype("string")
+    base["source"] = base["source"].astype("string")
+    return base
+
+
+def combine(base: pd.DataFrame, snapshot: Path | str) -> pd.DataFrame:
+    """The committed rows plus the live files, joined on returns. Committed rows win on a shared day."""
+    files = _files(snapshot)
+    return _join_files(base, files) if files else base
 
 
 def absorb_live(stored: pd.DataFrame, snapshot: Path | str) -> tuple[pd.DataFrame, int]:
     """For the update job: fold the live files into the stored rows and delete the files."""
-    from agent.quant.ingest.splice import extend
-
-    files = sorted(live_dir(snapshot).glob("*.parquet")) if live_dir(snapshot).is_dir() else []
-    overlay = read_live(snapshot)
-    if overlay.empty:
+    files = _files(snapshot)
+    if not files:
         return stored, 0
-    joined, _ = extend(stored, overlay.assign(source="yahoo"), fresh_wins=False)
+    joined = _join_files(stored, files, source="yahoo")
     for file in files:
         file.unlink()
     return joined, len(files)

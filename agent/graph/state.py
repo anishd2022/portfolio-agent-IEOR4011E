@@ -7,9 +7,9 @@ agrees. Who writes and who reads each field is listed beside it.
 
 from __future__ import annotations
 
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Literal
 
-from agent.contract import Citation, Result
+from typing_extensions import TypedDict
 
 AgentName = Literal["fundamental", "macro", "quant"]
 AGENTS: tuple[str, ...] = ("fundamental", "macro", "quant")
@@ -39,12 +39,17 @@ class Task(TypedDict):
     tickers: list[str]
 
 
-def merge_results(old: dict[str, Result] | None, new: dict[str, Result] | None) -> dict[str, Result]:
+def merge_results(old: dict[str, dict] | None, new: dict[str, dict] | None) -> dict[str, dict]:
     """Agents run in parallel and each adds its own Result.
 
     On a revision round, a re-run agent replaces its earlier Result; the others are kept.
+    A new question sends {"__reset__": True} first, which drops the previous question's results.
     """
-    return {**(old or {}), **(new or {})}
+    if not new:
+        return old or {}
+    if new.get("__reset__"):
+        return {key: value for key, value in new.items() if key != "__reset__"}
+    return {**(old or {}), **new}
 
 
 class PipelineState(TypedDict, total=False):
@@ -57,12 +62,16 @@ class PipelineState(TypedDict, total=False):
     plan: list[Task]              # read by the agent nodes
     reply: str | None             # a refusal or clarifying question; ends the run
 
+    # Written at the end of each run. The next question in this thread can read it.
+    # A new question still clears results, so an old answer is not joined into the new one.
+    history: list[dict]
+
     # Written by the agent nodes.
-    results: Annotated[dict[str, Result], merge_results]  # read by the validator
+    results: Annotated[dict[str, dict], merge_results]  # read by the validator
 
     # Written by the validator.
     feedback: list[str]           # gaps to fill on the next round; read by the coordinator
     revisions: int                # rounds so far; read by the validator and the router
     answer: str | None            # the text the user reads
     answer_rows: list[dict]       # the data behind the answer, for the dashboard later
-    citations: list[Citation]     # sources for every number in the answer
+    citations: list[dict]         # sources for every number in the answer

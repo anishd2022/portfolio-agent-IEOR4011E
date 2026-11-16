@@ -160,7 +160,7 @@ RAG is for the narrative, and only after the company is already known. A single 
 
 The label that matters is the CIK, with the ticker and the company name stored next to it. The path `sections/{cik}/{accession}/document.md` is already that label. Every chunk keeps the same fields in its metadata: CIK, ticker, name, form, filing date, period end, accession number, item. The search tool takes a hard filter on CIK before it looks at similarity. Putting the company name inside the chunk text is a useful extra. It is not the filter. "Apple" shows up in other companies' filings as a customer and a supplier.
 
-Name resolution happens before retrieval. The question "should I buy Apple" becomes ticker AAPL, then CIK 0000320193, and only then a search. The coordinator does that resolution against `data/universe.parquet` and passes the tickers on the request. This agent does not guess the universe from a phrase like "the big tech names."
+Name resolution happens before retrieval. The question "should I buy Apple" becomes ticker AAPL, then CIK 0000320193, and only then a search. That resolution is the coordinator's job, in `agent/coordinator/resolve.py`, and it is not finished. What it still misses, including a name the user did not spell as a ticker, is in [coordinator.md](coordinator.md). This agent does not guess the universe from a phrase like "the big tech names." It uses the tickers on the request.
 
 Inside one company the search can shrink again. If the question is about risks, the filter is that CIK and Item 1A. If it names a year, the filter is that CIK and that period. RAG runs on whatever is left. A question that already names the section skips similarity search. `get_filing_section` cuts that item out of `document.md`.
 

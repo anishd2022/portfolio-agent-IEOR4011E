@@ -15,17 +15,24 @@ subagent's text, collects their rows and citations, and lists the gaps.
 
 from __future__ import annotations
 
+from agent.contract import Result
+from agent.graph.nodes import result_dict
 from agent.graph.state import PipelineState
+
+
+def _as_dict(result: Result | dict) -> dict:
+    return result_dict(result) if isinstance(result, Result) else result
 
 
 def validate(state: PipelineState) -> dict:
     results = state.get("results") or {}
     parts, rows, citations, gaps = [], [], [], []
     for name, result in results.items():
-        parts.append(f"[{name}] {result.text}".strip())
-        rows.extend(dict(row, agent=name) for row in result.rows)
-        citations.extend(result.citations)
-        gaps.extend(f"{name}: {gap.kind} ({gap.name})" for gap in result.gaps)
+        view = _as_dict(result)
+        parts.append(f"[{name}] {view['text']}".strip())
+        rows.extend(dict(row, agent=name) for row in view["rows"])
+        citations.extend(view["citations"])
+        gaps.extend(f"{name}: {gap['kind']} ({gap['name']})" for gap in view["gaps"])
     if gaps:
         parts.append("Still missing: " + "; ".join(gaps))
     answer = "\n\n".join(parts) if parts else "No subagent returned a result."

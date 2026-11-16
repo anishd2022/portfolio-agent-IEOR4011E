@@ -1,8 +1,11 @@
-from langgraph.graph import END, START, StateGraph
-from typing import TypedDict
+from datetime import date
 
-from agent.fundamental.handle import handle
+from langgraph.graph import END, START, StateGraph
+from typing_extensions import TypedDict
+
 from agent.contract import Request
+from agent.fundamental.handle import handle
+from ask_fundamental import tickers_for
 
 
 class FundamentalState(TypedDict, total=False):
@@ -15,8 +18,16 @@ class FundamentalState(TypedDict, total=False):
 
 
 def run_fundamental(state: FundamentalState) -> dict:
-    result = handle(Request(state["question"], tuple(state.get("tickers") or ()), state.get("as_of")))
+    # Same inputs as ask_fundamental.py: read the question only. Tickers and the
+    # cut-off already in state are from the previous run, so a new question must
+    # not keep them.
+    question = state["question"]
+    tickers = list(tickers_for(question))
+    as_of = date.today().isoformat()
+    result = handle(Request(question, tuple(tickers), as_of))
     return {
+        "tickers": tickers,
+        "as_of": as_of,
         "text": result.text,
         "rows": [dict(row) for row in result.rows],
         "gaps": [{"kind": gap.kind, "name": gap.name} for gap in result.gaps],

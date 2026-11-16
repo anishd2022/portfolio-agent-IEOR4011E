@@ -1,14 +1,14 @@
 # Master plan
 
-Living plan for the IEOR 4011 financial agent. Last updated 12 Nov 2026.
+Living plan for the IEOR 4011 financial agent. Last updated 15 Nov 2026.
 
 The other plans in this folder:
 
 - [Fundamental](fundamental.md). Anish and MinSung. Filled in.
-- [Coordinator](coordinator.md). Stub.
+- [Coordinator](coordinator.md). Routing runs. Tickers and session context are still open. Studio notes are in [langgraph-studio.md](langgraph-studio.md).
 - [Quant](quant.md). Mo. Filled in; v1 built.
-- [Macro](macro.md). Stub.
-- [Validator](validator.md). Stub.
+- [Macro](macro.md). Built. Six FRED series, local snapshot.
+- [Validator](validator.md). Stub. Not wired into the graph.
 
 This file is the architecture. Agent-specific build notes live in that agent's file. If the two disagree, this file wins on how the pieces connect, and the agent file wins on how that agent works inside its own boundary.
 
@@ -142,7 +142,7 @@ Final_Project/
 
 `data/` is gitignored except a small public sample a grader can run. EDGAR text is public, so a Fundamental sample can be committed. Raw WRDS extracts cannot. The licence forbids redistributing them and forbids putting them in a public repo.
 
-Empty `quant/` and `macro/` packages can exist so the paths are real. They do not get fake tools. A package appears when someone is ready to fill `handle.py`.
+`agent/quant/`, `agent/macro/`, and `agent/coordinator/` are real packages. There is no `agent/validator/` package yet. The placeholder validator is `agent/graph/validator.py`, and the graph does not call it.
 
 ## Build order
 
@@ -153,10 +153,10 @@ Each step is runnable on its own.
 3. `fundamental/handle.py`, which calls those tools and fills citations and gaps. The phrase matcher has been replaced by the tool-calling loop in [fundamental.md](fundamental.md).
 4. The shared query list in `tests/queries.yaml`. The file is written. Fundamental's rows are asserted through the tools. The Quant, Macro, duration, and refusal rows are named and not executed yet.
 5. Quant, then Macro, each with its own `data/` folder, system prompt, and `handle.py`, using the same result type and the same tool-calling loop.
-6. The coordinator, which calls the three `handle()` functions and does not write the user-facing answer.
-7. The validator. The agent revision loop and the human feedback loop are built here.
+6. The coordinator, which calls the three `handle()` functions and does not write the user-facing answer. In progress. `route()` picks a subset of the three agents and rewrites each question. `ask_financial_agent.py` and the LangGraph `pipeline` graph both call it. Each agent's text is printed on its own. Ticker resolution and session context are the open work, in [coordinator.md](coordinator.md).
+7. The validator. Not started. The agent revision loop and the human feedback loop are built here. `agent/graph/validator.py` is still the placeholder, and the graph does not call it.
 
-The coordinator's framework (LangGraph, LangChain, CrewAI, or Agentics) is chosen when the coordinator is built. The course allows those. That choice wraps the three `handle()` calls. It does not replace the tools, and the subagents do not wait on it. Each subagent's loop is the short Python loop in `agent/loop.py`. The tools stay plain Python, and their tests stay free of the chat model.
+The coordinator's framework is LangGraph, chosen 13 Nov. It wraps the three `handle()` calls. It does not replace the tools. Each subagent's loop is the short Python loop in `agent/loop.py`. The tools stay plain Python, and their tests stay free of the chat model.
 
 ## Evaluation
 
@@ -177,13 +177,13 @@ Rows that cross agents, so the split stays honest:
 - "What is duration?" In scope. An explanation is allowed. A worked number still has to come from a tool.
 - "Write a recipe for pasta." Not finance. The coordinator refuses it. No subagent is called.
 
-Fundamental's own unit tests, which never call the chat provider, are listed in [fundamental.md](fundamental.md). The tool-calling loop is tested with a fake model. Quant and Macro will add the same kind of fixture tests when those agents are built.
+Fundamental's own unit tests, which never call the chat provider, are listed in [fundamental.md](fundamental.md). The tool-calling loop is tested with a fake model. Quant and Macro have the same kind of fixture tests. The coordinator's routing tests are in `tests/graph/` and `tests/test_ask_financial_agent.py`, also with a fake model.
 
 ## Open items
 
-- Who owns the coordinator and Macro. Mo owns Quant. Anish and MinSung own Fundamental. Whether they split "download and parse" from "tools and routing" is still open.
-- The demo cap on the human feedback loop. The agent revision cap is two. The subagent tool loop is capped at eight calls.
-- The coordinator's agent framework, chosen when the coordinator is built.
+- Who owns Macro. Mo owns Quant. Anish and MinSung own Fundamental. Anish owns the coordinator. Whether Fundamental splits "download and parse" from "tools" is still open.
+- The demo cap on the human feedback loop. The agent revision cap is two. The subagent tool loop is capped at eight calls. The human loop is not built.
+- Ticker resolution, including a name the user did not spell as a ticker, and a better session history. Both are in [coordinator.md](coordinator.md).
 
 ## Log
 
@@ -200,3 +200,4 @@ Fundamental's own unit tests, which never call the chat provider, are listed in 
 - 13 Nov 2026. Universe v2 is kept to instruments with a live Yahoo feed: MXEF and the five Bloomberg bond total-return indices are dropped. The other 25 (indices, FX spot, front-month futures) are in `data/universe.parquet`, tagged `no-filing`, and priced from Yahoo. Stocks and ETFs never take Bloomberg PX_LAST history, which leaves out dividends. Quant's tools refuse a window with a non-positive close, a stale series, or a hole of more than 10 days, and label futures rows. The committed price snapshot is Yahoo only.
 - 12 Nov 2026. The S&P 500 list is frozen from the SPY holdings of 11 Nov 2026 into `data/sp500.csv` and `data/universe.parquet`. 503 tickers, 500 companies, one snapshot date. XOM is Exxon Mobil Corp, CIK `0000034088`. Oil, gold, and bonds stay the Universe A funds. The new operating companies are not in the price snapshot.
 - 12 Nov 2026. The latest 10-K for each frozen company that has filed one is `document.md` in the repo, 498 filings. The chunks cut from those files are `data/fundamentals/chunks.parquet`. A pull brings the text and the chunks. Vectors for ten companies are in `data/fundamentals/embeddings-sample.parquet`. A question reads that file. HONA and VYLR have no annual report.
+- 15 Nov 2026. The coordinator routes. LangGraph's `pipeline` graph and `ask_financial_agent.py` call the same `route()`. The graph stops after the planned agents and keeps a short thread history. It does not call the validator. A new question does not reprint the previous agent's answer. Resolving tickers the user left implicit, and a better session history, are still open.

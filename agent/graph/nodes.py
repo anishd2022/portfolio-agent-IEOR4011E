@@ -1,17 +1,29 @@
 """One graph node per subagent. Each node only calls that agent's existing handle().
 
 A node receives one Task from the coordinator (through LangGraph's Send) and returns
-{"results": {agent_name: Result}}. If an agent fails, the node returns a Result that
+{"results": {agent_name: dict}}. If an agent fails, the node returns a dict that
 says so, with an "agent_error" gap, so one failed agent does not stop the others.
 """
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Callable
 
 from agent.contract import Gap, Request, Result
 
 Handler = Callable[[Request], Result]
+
+
+def result_dict(result: Result) -> dict:
+    """Plain data the local server can save. handle() still returns a Result."""
+    return {
+        "text": result.text,
+        "rows": [dict(row) for row in result.rows],
+        "passages": [dict(row) for row in result.passages],
+        "citations": [asdict(citation) for citation in result.citations],
+        "gaps": [{"kind": gap.kind, "name": gap.name} for gap in result.gaps],
+    }
 
 
 def default_handlers() -> dict[str, Handler]:
@@ -39,7 +51,7 @@ def make_agent_node(name: str, handler: Handler):
                 citations=(),
                 gaps=(Gap("agent_error", name),),
             )
-        return {"results": {name: result}}
+        return {"results": {name: result_dict(result)}}
 
     node.__name__ = f"run_{name}"
     return node

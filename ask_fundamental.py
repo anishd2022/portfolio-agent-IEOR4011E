@@ -26,8 +26,6 @@ def _recording_loop(*args, **kwargs):
     return outcome
 
 
-fundamental.run_tool_loop = _recording_loop
-
 _SP500 = Path(__file__).resolve().parent / "data" / "sp500.csv"
 _SUFFIX = {"inc", "corp", "corporation", "co", "company", "the", "class", "cl", "a", "b", "c",
            "group", "plc", "ltd", "holdings", "holding", "com", "incorporated", "and"}
@@ -69,7 +67,14 @@ def find_tickers(question: str, tickers: set[str], names: dict[str, str]) -> tup
     return tuple(dict.fromkeys(found))
 
 
+def tickers_for(question: str) -> tuple[str, ...]:
+    """Tickers named in the question, by symbol or by company name in data/sp500.csv."""
+    symbols, names = _load_names()
+    return find_tickers(question, symbols, names)
+
+
 def main(model=None):
+    fundamental.run_tool_loop = _recording_loop
     tickers, names = _load_names()
     while True:
         q = input("\nQuestion (blank to quit): ").strip()

@@ -126,5 +126,5 @@ A rate shock in basis points needs the 10-year series, which is Macro's. Macro's
 
 - How a yield shock reaches Quant. Option A: Macro returns daily yield changes and the coordinator passes them in. Option B: Quant reads Macro's snapshot file read-only. A breaks no boundary but sends a long series through the request. Decide with Macro.
 - Commodity exposure is now in two forms: ETFs (USO, GLD) and futures (WTI, Gold). Decide which one the agent uses by default for "oil" or "gold". The ETFs are investable and roll-adjusted; the futures are what the tracker shows.
-- `run` in `tests/queries.yaml` means Fundamental's runner. Quant rows use `quant_run`. One runner keyed on `subagents` would be cleaner once the coordinator exists.
+- `run` in `tests/queries.yaml` means Fundamental's runner. Quant rows use `quant_run`. The coordinator now routes, and `ask_financial_agent.py` calls whichever `handle()` the plan names. One runner keyed on `subagents` for `tests/queries.yaml` is still a later cleanup.
 - Whether to commit `data/quant/prices.parquet` (about 5.5 MB) or a smaller public sample.

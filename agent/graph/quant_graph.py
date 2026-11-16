@@ -7,12 +7,11 @@ to optimize the Quant prompt and tools without the coordinator or the other agen
 
 from __future__ import annotations
 
-from datetime import date
-
 from langgraph.graph import END, START, StateGraph
 from typing_extensions import TypedDict
 
 from agent.contract import Request
+from agent.graph.studio import studio_as_of, studio_output
 from agent.quant.handle import handle
 from ask_quant import tickers_for
 
@@ -20,36 +19,23 @@ from ask_quant import tickers_for
 class QuantState(TypedDict, total=False):
     question: str
     tickers: list[str]
-    as_of: str | None
+    as_of: str | None      # input: YYYY-MM-DD to replay a date; empty means today
+    as_of_used: str        # output: the cut-off this run used
     text: str
     rows: list[dict]
     citations: list[dict]
+    passages: list[dict]
     gaps: list[dict]
 
 
 def run_quant(state: QuantState) -> dict:
-    # Read the question only. Tickers and as_of already in state are from the
-    # previous Studio turn, so a new question must not keep them.
+    # Tickers come from the question only, never from the previous Studio turn.
+    # as_of is this run's input (empty: today); the output clears it (agent/graph/studio.py).
     question = state["question"]
     tickers = list(tickers_for(question))
-    as_of = date.today().isoformat()
+    as_of = studio_as_of(state)
     result = handle(Request(question, tuple(tickers), as_of))
-    return {
-        "tickers": tickers,
-        "as_of": as_of,
-        "text": result.text,
-        "rows": [dict(row) for row in result.rows],
-        "citations": [
-            {
-                "source": citation.source,
-                "ticker": citation.ticker,
-                "date": citation.date,
-                "id": citation.id,
-            }
-            for citation in result.citations
-        ],
-        "gaps": [{"kind": gap.kind, "name": gap.name} for gap in result.gaps],
-    }
+    return {"tickers": tickers, **studio_output(result, as_of)}
 
 
 quant_graph = StateGraph(QuantState)

@@ -15,6 +15,7 @@ def get_price(ticker: str, date: str | None = None, as_of=None, snapshot=None) -
     stop = d.end_date(as_of, snapshot)
     if date:
         stop = min(pd.Timestamp(date), stop)
+    d.fill_gaps([ticker], stop - pd.Timedelta(days=14), stop, snapshot)
     frame = d.prices(snapshot)
     series = frame.loc[(frame["ticker"] == ticker) & (frame["date"] <= stop)]
     if frame.loc[frame["ticker"] == ticker].empty:

@@ -16,6 +16,8 @@ Conventions (agreed for every Quant number):
   platinum and palladium futures miss about two months at a time in 2007-2009, and a
   "daily" return across the hole is months of moves.
 - Rows on front-month futures or VIX carry `warnings`, which the answer must state.
+- With QUANT_LIVE_FETCH=1 (off by default), missing days are fetched from Yahoo first
+  and the rows that use them say so (tools/live.py).
 
 Every tool returns a list of rows with the same keys, so the validator and the
 independent verifier can read any of them. Each row carries `display`, the value
@@ -33,6 +35,7 @@ import numpy as np
 import pandas as pd
 
 from agent.quant.store.snapshot import read_manifest, read_prices, snapshot_dir
+from agent.quant.tools import live
 from agent.quant.universe_v2 import warnings_for
 
 WINDOWS = {
@@ -50,14 +53,33 @@ MAX_GAP_DAYS = 10
 
 
 def prices(snapshot: Path | str | None = None) -> pd.DataFrame:
-    path = Path(snapshot) if snapshot is not None else snapshot_dir()
+    path = _path(snapshot)
     file = path / "prices.parquet"
-    return _cached(str(path), file.stat().st_mtime)
+    overlays = live.overlay_key(path) if live.enabled() else ()
+    return _cached(str(path), file.stat().st_mtime, overlays)
 
 
 @lru_cache(maxsize=4)
-def _cached(path: str, mtime: float) -> pd.DataFrame:
-    return read_prices(path)
+def _cached(path: str, mtime: float, overlays: tuple) -> pd.DataFrame:
+    base = read_prices(path)
+    return live.combine(base, path) if overlays else base
+
+
+def _path(snapshot) -> Path:
+    return Path(snapshot) if snapshot is not None else snapshot_dir()
+
+
+def fill_gaps(names, begin, stop, snapshot=None) -> None:
+    """With live fetching on, fetch what this window needs and the snapshot lacks. Else nothing."""
+    if live.enabled():
+        live.ensure(list(names), pd.Timestamp(begin), pd.Timestamp(stop), prices(snapshot), _path(snapshot))
+
+
+def last_complete_close() -> pd.Timestamp:
+    """The last session that has closed: today after 6 pm New York, else yesterday."""
+    from agent.quant.ingest.__main__ import _default_end
+
+    return pd.Timestamp(_default_end()) - pd.Timedelta(days=1)
 
 
 def snapshot_id(snapshot: Path | str | None = None) -> str:
@@ -70,6 +92,9 @@ def snapshot_id(snapshot: Path | str | None = None) -> str:
 
 def end_date(as_of: date | str | None, snapshot=None) -> pd.Timestamp:
     last = prices(snapshot)["date"].max()
+    if live.enabled():
+        # Live fetching can fill the days after the snapshot, up to the last complete session.
+        last = max(last, last_complete_close())
     if as_of is None:
         return last
     cut = pd.Timestamp(str(as_of))
@@ -100,8 +125,9 @@ def window_bounds(window: str | None, start: str | None, end: str | None, as_of,
 
 def closes(tickers, begin, stop, snapshot=None) -> pd.DataFrame:
     """Wide closes for the tickers, on the days all of them traded, from begin to stop inclusive."""
-    frame = prices(snapshot)
     names = list(dict.fromkeys(tickers))
+    fill_gaps(names, begin, stop, snapshot)
+    frame = prices(snapshot)
     known = set(frame["ticker"].unique())
     missing = [name for name in names if name not in known]
     if missing:
@@ -177,6 +203,10 @@ def row(kind: str, ticker: str, metric: str, value, display, begin, stop, n_obs:
     names = list(extra.get("weights") or extra.get("pair") or [ticker])
     names += [extra[key] for key in ("factor", "benchmark") if extra.get(key)]
     notes = warnings_for(names)
+    fetched = live.live_tickers(prices(snapshot), names, begin, stop) if live.enabled() else []
+    if fetched:
+        notes = notes + [f"{', '.join(fetched)}: {live.LIVE_WARNING}"]
+        extra = {**extra, "live_fetch": True}
     if notes:
         extra = {**extra, "warnings": notes}
     return {

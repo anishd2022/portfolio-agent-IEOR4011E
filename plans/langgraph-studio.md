@@ -8,6 +8,8 @@ The three `handle()` functions stay as they are. The coordinator does not pick t
 
 ## Where things stand
 
+All three single-agent graphs (`fundamental`, `quant`, `macro`) take an optional `as_of` (YYYY-MM-DD) in the input; empty means today. The node clears it on the way out and reports `as_of_used`, so a date typed for one run does not stick to the next run in the same thread (`agent/graph/studio.py`).
+
 Studio is already up on this machine. `langgraph dev` serves `http://127.0.0.1:2024`. Chrome opens `https://smith.langchain.com/studio/?baseUrl=http://127.0.0.1:2024`. `.env` holds `OPENAI_API_KEY` and `LANGSMITH_API_KEY` and stays gitignored. `.env.example` has an empty `LANGSMITH_API_KEY` line. `.langgraph_api/` is gitignored local server state.
 
 `langgraph.json` exposes four graphs:
@@ -29,7 +31,7 @@ The Fundamental graph is `__start__` → `fundamental` → `__end__`. The node c
 
 The Quant graph is `__start__` → `quant` → `__end__`. Use it to optimize and validate Quant alone. The node calls `tickers_for()` from `ask_quant.py` (same resolver as the coordinator: S&P names, Universe A ETFs, and exact-case Universe v2 symbols such as `Gold` and `WTI`), then `quant.handle()` with today's date. It returns `text`, `rows`, `citations`, and `gaps`. From the CLI: `python ask_quant.py "What is KO's year-to-date return?"`. In Studio, pick **`quant`**, new thread, submit `{"question": "What is the volatility of a 60/40 SPY/TLT portfolio?"}`. Check three things on every run: resolved `tickers`, which tools show up in the answer/`rows`, and that invented numbers are absent.
 
-The Macro graph is `__start__` → `macro` → `__end__`. It passes the question and today's `as_of` date to `macro.handle()` and returns `text`, `rows`, `citations`, and `gaps`. In Studio, pick **`macro`** and submit `{"question": "What was the 10-year Treasury yield on 2025-01-15?"}`. The tools read `data/macro/observations.parquet`; they do not ingest or contact FRED during the run. For each observation they select the vintage available on the requested cut-off and expose its release date in the row and citation evidence.
+The Macro graph is `__start__` → `macro` → `__end__`. It passes the question and the run's `as_of` (today when left empty) to `macro.handle()` and returns `text`, `rows`, `citations`, `passages`, `gaps`, and `as_of_used`. In Studio, pick **`macro`** and submit `{"question": "What was the 10-year Treasury yield on 2025-01-15?"}`, or add `"as_of": "2026-11-10"` to replay the evaluation date against that day's vintages. The tools read `data/macro/observations.parquet`; they do not ingest or contact FRED during the run. For each observation they select the vintage available on the requested cut-off and expose its release date in the row and citation evidence.
 
 That node returns `text`, `rows`, and `gaps`. It drops `passages` and `citations`. Retrieval still runs inside `handle()` when the model calls `search_filings`. The hits are in the answer text. They are not a separate Studio field.
 

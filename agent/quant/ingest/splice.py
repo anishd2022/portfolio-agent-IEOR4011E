@@ -93,3 +93,46 @@ def coverage(prices: pd.DataFrame) -> dict:
             "sources": sorted(str(value) for value in group["source"].unique()),
         }
     return summary
+
+
+def extend(stored: pd.DataFrame, fresh: pd.DataFrame, fresh_wins: bool = True) -> tuple[pd.DataFrame, list[str]]:
+    """Join new Yahoo rows onto stored rows for the same tickers, on returns.
+
+    Used by `--update` (recent days, newer history) and by live fetching. Yahoo rescales
+    its whole adjusted history after each dividend, so a stored level and a fresh level
+    differ even when the daily moves agree. Each day's return comes from `fresh` where it
+    has one (or from `stored` when fresh_wins is False), else from the other. Levels are
+    rebuilt back from the close of whichever source ends last, so the newest price is
+    the market's.
+
+    The two sources must share at least one trading day for a ticker, or the return
+    across the join would be made up. Such a ticker keeps its stored rows only, and is
+    returned in the second value.
+    """
+    stored = with_returns(stored)
+    fresh = with_returns(fresh)
+    pieces, unjoined = [], []
+    for ticker in sorted(set(stored["ticker"]) | set(fresh["ticker"])):
+        old = stored.loc[stored["ticker"] == ticker].set_index("date")
+        new = fresh.loc[fresh["ticker"] == ticker].set_index("date")
+        if old.empty or new.empty:
+            pieces.append((old if new.empty else new).reset_index())
+            continue
+        if old.index.intersection(new.index).empty:
+            unjoined.append(ticker)
+            pieces.append(old.reset_index())
+            continue
+        # Winner's returns where it has them, the other source's elsewhere.
+        winner = new if fresh_wins else old
+        loser = old if fresh_wins else new
+        dates = old.index.union(new.index)
+        ret = winner["ret"].reindex(dates).combine_first(loser["ret"].reindex(dates))
+        source = winner["source"].reindex(dates).where(winner["ret"].reindex(dates).notna())
+        source = source.combine_first(loser["source"].reindex(dates)).combine_first(winner["source"].reindex(dates))
+        anchor = new if new.index.max() >= old.index.max() else old
+        growth = (1 + ret.fillna(0)).cumprod()
+        close = float(anchor["close"].iloc[-1]) * growth / growth.loc[anchor.index.max()]
+        pieces.append(pd.DataFrame({"ticker": ticker, "date": dates, "close": close.to_numpy(),
+                                    "source": source.to_numpy()}))
+    joined = with_returns(pd.concat(pieces, ignore_index=True))
+    return joined, unjoined

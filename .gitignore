@@ -2,6 +2,8 @@
 .env
 .venv/
 __pycache__/
+# Local LangGraph dev server state from `langgraph dev`
+.langgraph_api/
 # Bloomberg Terminal exports: the licence bars redistribution
 data/quant/bloomberg/
 Team 3 Portfolio Agent Tracker.xlsx

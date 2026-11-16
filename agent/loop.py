@@ -157,9 +157,10 @@ class _CompatibleModel:
         body = {
             "model": self._model,
             "messages": messages,
-            "tools": tools,
             "reasoning_effort": "none",
         }
+        if tools:
+            body["tools"] = tools
         if any(tool.get("function", {}).get("strict") for tool in tools):
             # Strict arguments are only guaranteed one call at a time.
             body["parallel_tool_calls"] = False

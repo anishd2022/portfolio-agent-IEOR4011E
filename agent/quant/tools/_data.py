@@ -133,6 +133,11 @@ def closes(tickers, begin, stop, snapshot=None) -> pd.DataFrame:
     if missing:
         raise ValueError(f"no prices in the snapshot for: {', '.join(missing)}")
     picked = frame.loc[frame["ticker"].isin(names) & (frame["date"] <= stop)]
+    before = [name for name in names if name not in set(picked["ticker"])]
+    if before:
+        firsts = frame.loc[frame["ticker"].isin(before)].groupby("ticker")["date"].min()
+        detail = ", ".join(f"{name} (first price {firsts[name].date()})" for name in before)
+        raise ValueError(f"no prices on or before {stop.date()} for {detail}")
     stale = []
     for name, last in picked.groupby("ticker")["date"].max().items():
         if (stop - last).days > STALE_DAYS:

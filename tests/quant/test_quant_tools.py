@@ -222,3 +222,8 @@ def test_a_window_with_a_hole_is_refused(snapshot):
     with pytest.raises(ValueError, match="missing prices inside the window: HOLEY"):
         return_stats(["HOLEY"], "5y", as_of=AS_OF, snapshot=snapshot)  # the window spans the 2021 hole
     return_stats(["HOLEY"], "3y", as_of=AS_OF, snapshot=snapshot)  # starts after it
+
+
+def test_a_window_before_the_first_price_says_when_prices_start(snapshot):
+    with pytest.raises(ValueError, match=r"no prices on or before 2018-12-31 for SPY \(first price 2019-01-01\)"):
+        return_stats(["SPY"], "1y", as_of="2018-12-31", benchmark="", snapshot=snapshot)

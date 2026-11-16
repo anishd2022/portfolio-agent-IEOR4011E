@@ -91,13 +91,12 @@ def test_an_unknown_ticker_is_never_fetched(live_on, snap):
     assert live_on == []
 
 
-def test_earlier_history_is_fetched_once_and_yahoos_start_is_remembered(live_on, snap):
+def test_earlier_history_is_fetched_once(live_on, snap):
     rows = return_stats(["SPY"], "10y", as_of="2024-12-31", benchmark="", snapshot=snap)
     assert rows[0]["start"] < "2019-01-01"  # the fixture starts in 2019
     calls = len(live_on)
     return_stats(["SPY"], "10y", as_of="2024-12-31", benchmark="", snapshot=snap)
     assert len(live_on) == calls  # not asked again
-    assert "SPY" in json.loads((snap / "live" / "earliest.json").read_text())
 
 
 def test_live_and_committed_rows_join_on_returns(live_on, snap):
@@ -142,3 +141,25 @@ def test_update_folds_live_files_into_the_snapshot(live_on, snap):
     stored = read_prices(snap)
     assert set(stored["source"]) <= {"fixture", "yahoo"}  # nothing labelled live in the committed file
     assert stored.loc[stored["ticker"] == "SPY", "date"].max() == pd.Timestamp("2025-08-29")
+
+
+def test_a_later_question_can_go_further_back_than_an_earlier_one(live_on, snap):
+    return_stats(["SPY"], "1y", as_of="2017-12-31", benchmark="", snapshot=snap)
+    first = _data.prices(snap).query("ticker == 'SPY'")["date"].min()
+    return_stats(["SPY"], "1y", as_of="2012-12-31", benchmark="", snapshot=snap)
+    assert _data.prices(snap).query("ticker == 'SPY'")["date"].min() < first
+    earliest = snap / "live" / "earliest.json"
+    assert not earliest.exists() or "SPY" not in json.loads(earliest.read_text())
+
+
+def test_a_fund_that_launched_later_is_remembered(live_on, snap, monkeypatch):
+    calls = []
+    inner = fake_fetch(calls)
+
+    def launched_2018(tickers, start, end):  # Yahoo has nothing before 2018-06-01
+        frame = inner(tickers, start, end)
+        return frame.loc[frame["date"] >= "2018-06-01"]
+
+    monkeypatch.setattr(live, "FETCH", launched_2018)
+    return_stats(["SPY"], "10y", as_of="2024-12-31", benchmark="", snapshot=snap)
+    assert json.loads((snap / "live" / "earliest.json").read_text())["SPY"] == "2018-06-01"

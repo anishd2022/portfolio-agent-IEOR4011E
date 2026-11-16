@@ -57,6 +57,7 @@ def stress_test(
     if stop > d.end_date(as_of, snapshot):
         raise ValueError("the scenario ends after as_of")
 
+    d.fill_gaps(names, begin, stop, snapshot)
     frame = d.prices(snapshot)
     rows, total = [], 0.0
     short = []

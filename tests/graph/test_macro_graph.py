@@ -47,7 +47,8 @@ def test_macro_graph_node_keeps_point_in_time_rows_and_citations(monkeypatch):
     state = macro_graph_module.run_macro({"question": "What is the 10-year yield?"})
 
     assert calls[0] == Request("What is the 10-year yield?", (), date.today().isoformat())
-    assert state["as_of"] == date.today().isoformat()
+    assert state["as_of_used"] == date.today().isoformat()
+    assert state["as_of"] is None  # cleared so it does not stick to the next Studio run
     assert state["rows"][0]["release_date"] == "2026-11-12"
     assert state["citations"][0]["id"] == "DGS10@2026-11-10"
     assert state["gaps"] == []
@@ -98,7 +99,7 @@ def test_compiled_macro_graph_runs_the_real_point_in_time_snapshot(monkeypatch):
     )
 
     assert state["rows"][0]["availability_source"] == "FRED/ALFRED vintage interval"
-    assert state["rows"][0]["release_date"] <= state["as_of"]
+    assert state["rows"][0]["release_date"] <= state["as_of_used"]
     assert state["citations"][0]["id"] == f"DGS10@{state['rows'][0]['end']}"
 
 

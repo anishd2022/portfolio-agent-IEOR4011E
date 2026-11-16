@@ -33,7 +33,7 @@ EDGAR_IDENTITY="Name email" python -m agent.fundamental.ingest --ticker AAPL
 
 The snapshots the agents read are already in `data/`. Ingest rebuilds them.
 
-The price snapshot is built with `python -m agent.quant.ingest` (Yahoo, no key). That is also the live refresh path: re-run ingest and Yahoo fills the days after the Bloomberg cut.
+The price snapshot is built with `python -m agent.quant.ingest` (Yahoo, no key). That is also the live refresh path: re-run ingest and Yahoo fills the days after the Bloomberg cut. Refresh it with `python -m agent.quant.ingest --update` (recent days plus earlier history). `QUANT_LIVE_FETCH=1` in `.env` lets Quant fetch missing days while answering; it is off by default.
 
 ```bash
 # one-time: put the tracker export in the gitignored bloomberg folder, then splice + live-refresh

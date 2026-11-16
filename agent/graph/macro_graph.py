@@ -8,45 +8,33 @@ from agent.graph.state and agent.graph.nodes; this file does not duplicate them.
 
 from __future__ import annotations
 
-from datetime import date
-
 from langgraph.graph import END, START, StateGraph
 from typing_extensions import TypedDict
 
 from agent.contract import Request
+from agent.graph.studio import studio_as_of, studio_output
 from agent.macro.handle import handle
 
 
 class MacroState(TypedDict, total=False):
     question: str
-    as_of: str | None
+    as_of: str | None      # input: YYYY-MM-DD to replay a date; empty means today
+    as_of_used: str        # output: the cut-off this run used
     text: str
     rows: list[dict]
     citations: list[dict]
+    passages: list[dict]
     gaps: list[dict]
 
 
 def run_macro(state: MacroState) -> dict:
-    # Read only the new question. A prior Studio turn's as_of must not leak into
-    # this run; the point-in-time cut is fixed when the node starts.
+    # as_of is this run's input (empty: today), so an evaluation date can be replayed
+    # against the point-in-time vintages. The output clears it so it does not leak
+    # into the next Studio turn (agent/graph/studio.py).
     question = state["question"]
-    as_of = date.today().isoformat()
+    as_of = studio_as_of(state)
     result = handle(Request(question, (), as_of))
-    return {
-        "as_of": as_of,
-        "text": result.text,
-        "rows": [dict(row) for row in result.rows],
-        "citations": [
-            {
-                "source": citation.source,
-                "ticker": citation.ticker,
-                "date": citation.date,
-                "id": citation.id,
-            }
-            for citation in result.citations
-        ],
-        "gaps": [{"kind": gap.kind, "name": gap.name} for gap in result.gaps],
-    }
+    return studio_output(result, as_of)
 
 
 macro_graph = StateGraph(MacroState)

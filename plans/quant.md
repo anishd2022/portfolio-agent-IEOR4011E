@@ -63,7 +63,9 @@ Yahoo Finance is the snapshot source. Bloomberg is the history and the check.
 - `data/quant/bloomberg/` is gitignored. The terminal licence bars redistribution. The committed snapshot is Yahoo only, and `tests/quant/test_universe_a.py` checks it.
 - The manifest also lists any day with a move above 50% or a non-positive close. Nothing is dropped from the snapshot; the tools refuse the windows (below).
 
-Re-run the ingest at the end of a trading day to refresh. The agent never calls Yahoo or Bloomberg while answering.
+Refresh with `python -m agent.quant.ingest --update` after 6 pm New York. For every stored ticker it fills the days since the last stored close and, once, looks for history back to `--start` (2006 by default). What Yahoo answered is kept in the manifest's `history_checked`, so a fund that launched later is not asked again. `--update --ticker NVDA` adds a ticker that is not stored yet. Rows are joined on returns, so Yahoo's dividend rescaling leaves no jump and an answer for an earlier `as_of` comes out the same (the 60/40 SPY/TLT VaR as of 10 Nov stayed 1.29% through the 16 Nov update).
+
+By default the agent never calls Yahoo or Bloomberg while answering. Live fetching (16 Nov, `agent/quant/tools/live.py`) is the one exception, and it is off unless `.env` sets `QUANT_LIVE_FETCH=1`. With it on, a tool that needs days the snapshot lacks fetches them first: the days after the last stored close up to `as_of`, earlier history back to the window start, or a whole window for a universe ticker that is not stored (any S&P 500 filer). Each fetch is saved as its own file under `data/quant/live/` (gitignored), written to a temporary name and renamed, so parallel agents never write one file. Every row that uses a live day has `live_fetch: true` and a warning. `--update` folds the live files into the snapshot and deletes them. Evaluation runs keep it off.
 
 ## Conventions
 

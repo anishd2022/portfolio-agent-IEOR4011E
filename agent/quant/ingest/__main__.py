@@ -5,6 +5,8 @@
     python -m agent.quant.ingest --ticker SPY --ticker TLT --start 2015-01-01
     python -m agent.quant.ingest --bloomberg-csv data/quant/bloomberg/history.csv
     python -m agent.quant.ingest --bloomberg-xlsx data/quant/bloomberg/all_assets.xlsx
+    python -m agent.quant.ingest --update                     # fill recent gaps + earlier history
+    python -m agent.quant.ingest --update --start 1995-01-01  # look further back where Yahoo has it
 
 Every run merges into the existing snapshot: the tickers it pulls are replaced and the
 rest stay put. --replace-snapshot writes only the pulled tickers.
@@ -51,7 +53,32 @@ def main(argv: list[str] | None = None) -> None:
         help="write only the pulled tickers instead of merging into the existing snapshot",
     )
     parser.add_argument("--snapshot", type=Path, default=None)
+    parser.add_argument(
+        "--update",
+        action="store_true",
+        help="fill each stored ticker's recent gap and its history back to --start (agent/quant/ingest/update.py)",
+    )
     args = parser.parse_args(argv)
+
+    if args.update:
+        from agent.quant.ingest.update import update_snapshot
+
+        out = Path(args.snapshot) if args.snapshot is not None else snapshot_dir()
+        report = update_snapshot(
+            out, tickers=args.ticker, start=args.start, end=args.end or _default_end(),
+            fetch=fetch_yahoo, yahoo_symbol=_yahoo_symbol,
+        )
+        print(
+            f"updated {len(report['recent'])} tickers to the latest close, "
+            f"{len(report['history'])} back in time, added {len(report['added'])}; "
+            f"{len(report['earliest_on_yahoo_after_start'])} start later on Yahoo than {args.start}; "
+            f"folded in {report['absorbed_live_files']} live files",
+            flush=True,
+        )
+        for key in ("no_yahoo_feed", "unjoined"):
+            if report[key]:
+                print(f"{key.replace('_', ' ')}: {', '.join(report[key])}", flush=True)
+        return
 
     if args.bloomberg_csv is not None and args.bloomberg_xlsx is not None:
         raise SystemExit("pass only one of --bloomberg-csv or --bloomberg-xlsx")

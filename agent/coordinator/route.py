@@ -110,6 +110,7 @@ def _earlier(current: set[str], history) -> tuple[tuple[str, str], ...]:
 
 def _user_message(question: str, as_of: str, found, earlier, history, feedback, results: dict) -> str:
     unresolved = ", ".join(found.unresolved) or "none"
+    uncovered = ", ".join(getattr(found, "unsupported", ())) or "none"
     notes = "; ".join(str(item) for item in feedback) or "none"
     return (
         f"Question: {question}\n"
@@ -117,6 +118,7 @@ def _user_message(question: str, as_of: str, found, earlier, history, feedback, 
         f"Resolved: {_show_pairs(found.pairs)}\n"
         f"Earlier: {_show_pairs(earlier)}\n"
         f"Unresolved: {unresolved}\n"
+        f"Not covered: {uncovered}\n"
         f"Conversation:\n{_conversation(history)}\n"
         f"Feedback: {notes}\n"
         f"Prior results: {_digest(results)}"

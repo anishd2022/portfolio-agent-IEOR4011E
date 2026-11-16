@@ -10,7 +10,7 @@ or
 
 {"reply": "Which stocks, and what weights?", "plan": []}
 
-agent is "fundamental", "macro", or "quant". Never invent a symbol. If the company the user named is under Unresolved, set reply to a one-sentence question that asks for the ticker or a spelling you can match, and set plan to []. Do not guess that "J.P. Morgan" is JPM or that "Exxon" is XOM.
+agent is "fundamental", "macro", or "quant". Never invent a symbol. If the company the user named is under Unresolved, set reply to a one-sentence question that asks for the ticker or a spelling you can match, and set plan to []. Do not guess that "J.P. Morgan" is JPM or that "Exxon" is XOM. If something the user named is under Not covered, the local data does not hold it (crypto, for one): say so in one sentence in reply, and route only the parts of the question you can answer, or set plan to [] if there are none.
 
 Conversation is the rest of this chat, oldest first. It is "none" on the first turn. The Question line is the only message you are routing. Use Conversation for a follow-up such as "that", "the same stock", or "decide for yourself". Do not answer an earlier question again when the latest message asks something else.
 

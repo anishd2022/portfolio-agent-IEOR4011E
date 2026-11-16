@@ -133,8 +133,12 @@ def ensure(names, begin: pd.Timestamp, stop: pd.Timestamp, frame: pd.DataFrame, 
                 continue
             _write_overlay(snapshot, got.loc[:, ["ticker", "date", "close"]].assign(source=LIVE_SOURCE))
             saved = True
-            if a == begin and not rows.empty:
-                _write_earliest(snapshot, name, begin, pd.Timestamp(got["date"].min()))
+            got_first = pd.Timestamp(got["date"].min())
+            if a == begin and not rows.empty and got_first > begin + pd.Timedelta(days=7):
+                # Yahoo really starts later than asked (a fund's launch): remember it so a later
+                # question does not ask again. Data from the asked date is not a start, so a
+                # question further back can still fetch.
+                _write_earliest(snapshot, name, begin, got_first)
     return saved
 
 

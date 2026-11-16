@@ -33,7 +33,10 @@ curve is `DGS10 - DGS2`.
 
 The answering tools read only that snapshot. They never call FRED. Native
 frequencies remain sparse; monthly and quarterly releases are not forward-filled
-to daily dates. Every tool applies `Request.as_of` before selecting data.
+to daily dates. Every tool applies `Request.as_of` to both the observation date
+and its ALFRED vintage interval. The schema records `release_date`,
+`retrieved_at`, `realtime_start`, `realtime_end`, and `availability_source`, so
+historical questions cannot see revisions published after their cut-off.
 
 The default `auto` transport uses FRED's official JSON API when
 `FRED_API_KEY` is present in the environment or ignored `.env`, and falls back
@@ -63,6 +66,11 @@ The coordinator passes the shared `Request(question, tickers, as_of)` and calls
 tickers are context only. For a rate-shock portfolio question, Macro can return
 the observed rate or curve rows and a `portfolio_math` gap; the coordinator
 routes the missing calculation to Quant. Macro never calls Quant itself.
+
+`agent/graph/macro_graph.py` is the Macro-only LangGraph Studio wrapper. It
+matches the existing Fundamental and Quant wrappers. The central pipeline does
+not use a second Macro coordinator or a duplicate state: it continues to use
+the shared `PipelineState` and `make_agent_node("macro", handle)`.
 
 ## Tests
 

@@ -10,18 +10,20 @@ from agent.macro.ingest import sources
 
 def test_api_transport_parses_observations_and_drops_missing_values(monkeypatch):
     seen = {}
-    payload = {
+    observations = {
         "observations": [
-            {"date": "2024-01-01", "value": "5.33"},
-            {"date": "2024-01-02", "value": "."},
-            {"date": "2024-01-03", "value": "5.34"},
+            {"date": "2024-01-01", "DFF_20240102": "5.33"},
+            {"date": "2024-01-02", "DFF_20240103": "."},
+            {"date": "2024-01-03", "DFF_20240104": "5.34"},
         ]
     }
 
     def fake_read(request, timeout, label, attempts=3):
-        seen["url"] = request.full_url
-        seen["label"] = label
-        return json.dumps(payload)
+        seen.setdefault("urls", []).append(request.full_url)
+        seen.setdefault("labels", []).append(label)
+        if label.startswith("FRED vintage dates"):
+            return json.dumps({"vintage_dates": ["2024-01-02", "2024-01-03", "2024-01-04"]})
+        return json.dumps(observations)
 
     monkeypatch.setattr(sources, "_read", fake_read)
     frame = sources.fetch_fred(
@@ -34,9 +36,14 @@ def test_api_transport_parses_observations_and_drops_missing_values(monkeypatch)
     assert list(frame["value"]) == [5.33, 5.34]
     assert list(frame["date"].dt.strftime("%Y-%m-%d")) == ["2024-01-01", "2024-01-03"]
     assert set(frame["source"]) == {"FRED API"}
-    assert "series_id=DFF" in seen["url"]
-    assert "api_key=" in seen["url"]
-    assert seen["label"] == "FRED API series DFF"
+    assert list(frame["release_date"].dt.strftime("%Y-%m-%d")) == ["2024-01-02", "2024-01-04"]
+    assert set(frame["availability_source"]) == {"FRED/ALFRED vintage interval"}
+    assert all("series_id=DFF" in url for url in seen["urls"])
+    assert "realtime_start=2024-01-01" in seen["urls"][0]
+    assert "realtime_end=2024-01-31" in seen["urls"][0]
+    assert "output_type=3" in seen["urls"][1]
+    assert all("api_key=" in url for url in seen["urls"])
+    assert seen["labels"] == ["FRED vintage dates DFF", "FRED vintage observations DFF"]
     assert "a" * 32 not in frame.to_json(date_format="iso")
 
 
@@ -61,7 +68,13 @@ def test_auto_prefers_api_when_key_is_in_the_environment(monkeypatch):
 
     def fake_api(series, start, end, key, timeout):
         calls.append(("api", key))
-        return pd.DataFrame({"date": ["2024-01-01"], "value": [5.0]})
+        return pd.DataFrame(
+            {
+                "date": pd.to_datetime(["2024-01-01"]), "value": [5.0],
+                "realtime_start": pd.to_datetime(["2024-01-02"]),
+                "realtime_end": pd.to_datetime([end]),
+            }
+        )
 
     def fake_csv(*args):
         calls.append(("csv", None))

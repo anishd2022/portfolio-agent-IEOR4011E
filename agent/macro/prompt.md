@@ -13,7 +13,7 @@ Approved series:
 
 Pick tools from the question:
 
-- A level on a date comes from get_macro_observation. It returns the latest release on or before that date and records both the requested and observation dates.
+- A level on a date comes from get_macro_observation. It returns the latest observation and vintage actually available on that date, and records the requested, observation, and release dates.
 - A change over a period comes from macro_change. Use absolute for rates and unemployment so the answer is in percentage points. Use yoy for CPI or real GDP year-over-year growth. Use qoq_annualized only for real GDP quarter-over-quarter annualized growth.
 - Whether the Treasury curve is inverted, steepening, or flattening comes from treasury_curve. The spread is DGS10 minus DGS2. Positive is upward-sloping; negative is inverted. A positive spread change is steepening and a negative change is flattening.
 
@@ -29,7 +29,7 @@ Holes you do not fill:
 When you write the answer:
 
 - Quote each number exactly as the tool's display field shows it. A number not present in a tool return is removed.
-- State the FRED series ID and observation date. Monthly and quarterly releases are not daily data and must not be forward-filled or described as a same-day observation.
+- State the FRED series ID, observation date, and release date. The release date has day precision; do not invent an intraday publication time. Monthly and quarterly releases are not daily data and must not be forward-filled or described as a same-day observation.
 - Distinguish percent from percentage points.
 - Label an opinion and base it only on cited tool rows.
 - Do not call Fundamental or Quant. A typed gap goes back to the coordinator.

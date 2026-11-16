@@ -9,6 +9,7 @@ def test_snapshot_round_trip_has_native_metadata(macro_snapshot):
     frame = read_observations(macro_snapshot)
     assert tuple(frame.columns) == OBSERVATION_COLUMNS
     assert set(frame["frequency"]) == {"daily", "monthly", "quarterly"}
+    assert frame[["observation_date", "release_date", "retrieved_at", "realtime_start", "realtime_end"]].notna().all().all()
     assert read_manifest(macro_snapshot)["extraction_date"] == "2025-01-02"
 
 

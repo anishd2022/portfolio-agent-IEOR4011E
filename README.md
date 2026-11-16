@@ -2,7 +2,7 @@
 
 Course project for IEOR 4011. A finance question goes to a coordinator, which routes it to one or more subagents. Fundamental reads company filings. Quant owns prices. Macro owns economy series. A validator is meant to write the single answer the user sees. That piece is a stub in `agent/graph/validator.py` and is not called, so each subagent's own result is what you see. The architecture is in [plans/master.md](plans/master.md).
 
-Fundamental answers from a local SEC snapshot of the pilot companies: statement lines, accounting ratios, and short passages from the 10-K. Quant answers from a local price snapshot of those stocks plus Universe A, 44 cross-asset ETFs (no crypto): returns, volatility, Sharpe, beta, correlation, VaR and CVaR, stress tests, and price multiples. Macro answers from a local FRED snapshot: Fed funds, 2-year and 10-year Treasury yields, CPI, real GDP, unemployment, and the 10y-minus-2y curve.
+Fundamental answers from a local SEC snapshot of the pilot companies: statement lines, accounting ratios, and short passages from the 10-K. Quant answers from a local price snapshot of those stocks plus Universe A, 44 cross-asset ETFs (no crypto): returns, volatility, Sharpe, beta, correlation, VaR and CVaR, stress tests, and price multiples. Macro answers from a local point-in-time FRED/ALFRED snapshot: Fed funds, 2-year and 10-year Treasury yields, CPI, real GDP, unemployment, and the 10y-minus-2y curve. Macro selects the vintage that was available on the requested `as_of` date rather than using a later revision.
 
 The coordinator is `agent/coordinator/`. It picks the agents and rewrites each question. It does not pick their tools. `python ask_financial_agent.py` prints the plan, then each agent's text, rows, citations, and gaps. A blank line ends the session. Until then a later question can refer to an earlier one, and each printed answer is only the agents for that question. The same route is the LangGraph `pipeline` graph. Ticker resolution and session context are still open; see [plans/coordinator.md](plans/coordinator.md).
 
@@ -43,7 +43,7 @@ python -m agent.quant.ingest --bloomberg-xlsx data/quant/bloomberg/all_assets.xl
 
 The xlsx path reads the `All Assets` sheet (Universe v2). It skips the four rate series (Macro owns those via FRED) and anything with no Yahoo feed, never replaces a stock or ETF's adjusted Yahoo series with Bloomberg PX_LAST (which leaves out dividends), maps futures/FX/index symbols to Yahoo for the live tail, and merges into the existing snapshot. Keep Bloomberg files under `data/quant/bloomberg/`; that folder is gitignored because the licence bars redistribution. Do not commit a snapshot that was built from a Bloomberg splice.
 
-The macro snapshot is built with `python -m agent.macro.ingest`. Run the no-key Macro demo with `python demos/macro_demo.py`. It uses a prominently labelled synthetic fixture. `python demos/macro_demo.py --snapshot data/macro` runs the same agent path on the FRED snapshot.
+The macro snapshot is built with `python -m agent.macro.ingest`. With a FRED API key, ingest records ALFRED vintage intervals and publication availability for point-in-time queries. Run the no-key Macro demo with `python demos/macro_demo.py`. It uses a prominently labelled synthetic fixture. `python demos/macro_demo.py --snapshot data/macro` runs the same agent path on the stored FRED/ALFRED snapshot without downloading data again.
 
 ## Ask a question
 
@@ -79,7 +79,7 @@ langgraph dev
 
 That serves `http://127.0.0.1:2024` and reads `.env`, so both `OPENAI_API_KEY` and `LANGSMITH_API_KEY` have to be set. Chrome or Firefox: <https://smith.langchain.com/studio/?baseUrl=http://127.0.0.1:2024>. Safari needs `langgraph dev --tunnel`.
 
-`langgraph.json` exposes three graphs. `pipeline` is the coordinator, then whichever of Fundamental, Macro, and Quant it planned. `fundamental` and `quant` are one agent each. Submit `{"question": "What was Coca-Cola's revenue last year?"}`. There is no validator node, and no combined answer. Notes are in [plans/langgraph-studio.md](plans/langgraph-studio.md). `.langgraph_api/` is local server state and is gitignored.
+`langgraph.json` exposes four graphs. `pipeline` is the coordinator, then whichever of Fundamental, Macro, and Quant it planned. `fundamental`, `macro`, and `quant` are one agent each. Submit `{"question": "What was Coca-Cola's revenue last year?"}` or select `macro` and submit `{"question": "What was the 10-year Treasury yield on 2025-01-15?"}`. There is no validator node, and no combined answer. Notes are in [plans/langgraph-studio.md](plans/langgraph-studio.md). `.langgraph_api/` is local server state and is gitignored.
 
 ## Tests
 

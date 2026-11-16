@@ -38,6 +38,7 @@ def get_macro_observation(series: str, date: str | None = None, *, as_of=None, s
         ]
     last = picked.iloc[-1]
     observed = last["date"]
+    point = d.citation_point(last, name)
     return [
         d.row(
             name,
@@ -50,9 +51,15 @@ def get_macro_observation(series: str, date: str | None = None, *, as_of=None, s
             1,
             snapshot,
             calculation="raw observation; no mathematical transformation",
-            citation_points=[{"series": name, "date": str(observed.date())}],
+            citation_points=[point],
             requested_date=str(stop.date()),
             frequency=str(last["frequency"]),
+            observation_date=point["observation_date"],
+            release_date=point["release_date"],
+            realtime_start=point["realtime_start"],
+            realtime_end=point["realtime_end"],
+            retrieved_at=point["retrieved_at"],
+            availability_source=point["availability_source"],
         )
     ]
 
@@ -122,10 +129,7 @@ def macro_change(
         value = (last_value / first_value) ** 4 - 1
         units = "percent change"
         calculation = "(current quarter / prior quarter)^4 - 1"
-    points = [
-        {"series": name, "date": str(first["date"].date())},
-        {"series": name, "date": str(last["date"].date())},
-    ]
+    points = [d.citation_point(first, name), d.citation_point(last, name)]
     return [
         d.row(
             name,
@@ -144,6 +148,9 @@ def macro_change(
             start_display=d.level_display(name, first_value),
             end_display=d.level_display(name, last_value),
             frequency=SERIES[name]["frequency"],
+            start_release_date=points[0]["release_date"],
+            end_release_date=points[1]["release_date"],
+            availability_source=points[1]["availability_source"],
         )
     ]
 
@@ -160,8 +167,11 @@ def treasury_curve(
 
     begin, stop = d.bounds(window, start, end, as_of, snapshot)
     frames = []
+    source_frames = {}
     for name in ("DGS10", "DGS2"):
-        frame = d.series_frame(name, as_of, snapshot).loc[:, ["date", "value"]]
+        source = d.series_frame(name, as_of, snapshot)
+        source_frames[name] = source
+        frame = source.loc[:, ["date", "value"]]
         frames.append(frame.rename(columns={"value": name}).set_index("date"))
     panel = frames[0].join(frames[1], how="inner").loc[begin:stop].dropna()
     if panel.empty:
@@ -187,8 +197,10 @@ def treasury_curve(
 
     def points(at):
         return [
-            {"series": "DGS10", "date": str(at.date())},
-            {"series": "DGS2", "date": str(at.date())},
+            d.citation_point(
+                source_frames[name].loc[source_frames[name]["date"] == at].iloc[-1], name
+            )
+            for name in ("DGS10", "DGS2")
         ]
 
     return [

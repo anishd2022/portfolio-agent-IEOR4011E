@@ -78,12 +78,16 @@ def update_snapshot(
     if new:
         parts.append(fetch(new, start, end))
 
-    fresh = pd.concat([part for part in parts if part is not None and not part.empty], ignore_index=True) if parts else None
-    if fresh is not None and not fresh.empty:
-        fresh = fresh.drop_duplicates(["ticker", "date"], keep="last")
-        merged, unjoined = extend(stored, fresh)
-    else:
-        merged, unjoined = stored, []
+    # Join each download on its own. Two downloads for one ticker (old history and the last
+    # week) are years apart; joined first, the first recent day would get a "return" measured
+    # from years earlier, and that fake return would replace the stored one (16 Nov: USO -52%,
+    # HYG +109% on 4 Nov).
+    merged, unjoined = stored, []
+    for part in parts:
+        if part is None or part.empty:
+            continue
+        merged, missed = extend(merged, part.drop_duplicates(["ticker", "date"], keep="last"))
+        unjoined += [name for name in missed if name not in unjoined]
 
     after_first = merged.groupby("ticker")["date"].min()
     after_last = merged.groupby("ticker")["date"].max()

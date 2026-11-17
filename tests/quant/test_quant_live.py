@@ -163,3 +163,52 @@ def test_a_fund_that_launched_later_is_remembered(live_on, snap, monkeypatch):
     monkeypatch.setattr(live, "FETCH", launched_2018)
     return_stats(["SPY"], "10y", as_of="2024-12-31", benchmark="", snapshot=snap)
     assert json.loads((snap / "live" / "earliest.json").read_text())["SPY"] == "2018-06-01"
+
+
+# ---------- 16 Nov regression: a fake return across two downloads
+
+
+def _rets(frame, ticker):
+    return frame.loc[frame["ticker"] == ticker].set_index("date")["ret"]
+
+
+def consistent_fetch(stored):
+    """A fake Yahoo that agrees with the stored days, as the real one does, at a rescaled
+    level (as after a dividend), and makes up the days the snapshot does not have."""
+    invent = fake_fetch([])
+
+    def fetch(tickers, start, end):
+        out = []
+        for ticker in tickers:
+            made = invent([ticker], start, end).set_index("date")
+            have = stored.loc[stored["ticker"] == ticker].set_index("date")["close"]
+            common = made.index.intersection(have.index)
+            if len(common):
+                made.loc[common, "close"] = have.loc[common] * 0.97
+            out.append(made.reset_index())
+        return pd.concat(out, ignore_index=True)
+    return fetch
+
+
+def test_update_with_history_and_recent_parts_keeps_every_stored_return(snap):
+    before = read_prices(snap)
+    update_snapshot(snap, tickers=["SPY", "AAA"], start="2015-01-01", end="2025-09-01",
+                    fetch=consistent_fetch(before), yahoo_symbol=lambda name: name)
+    after = read_prices(snap)
+    for ticker in ("SPY", "AAA"):
+        old, new = _rets(before, ticker).dropna(), _rets(after, ticker)
+        # The first recent day (late June 2025) used to get a return measured from 2019.
+        np.testing.assert_allclose(new.loc[old.index[1:]], old.iloc[1:], atol=1e-12)
+        assert new.abs().max() < 0.2
+
+
+def test_live_files_years_apart_do_not_invent_a_return(live_on, snap):
+    before = _rets(read_prices(snap), "SPY").dropna()
+    return_stats(["SPY"], "10y", as_of="2024-12-31", benchmark="", snapshot=snap)  # history file
+    return_stats(["SPY"], "1y", as_of="2025-08-29", benchmark="", snapshot=snap)  # recent file
+    joined = _rets(_data.prices(snap), "SPY")
+    np.testing.assert_allclose(joined.loc[before.index[1:]], before.iloc[1:], atol=1e-12)
+    assert joined.abs().max() < 0.2
+    update_snapshot(snap, tickers=["SPY"], start="2015-01-01", end="2025-09-01",
+                    fetch=fake_fetch([]), yahoo_symbol=lambda name: name)
+    assert _rets(read_prices(snap), "SPY").abs().max() < 0.2

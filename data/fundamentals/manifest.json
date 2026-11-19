@@ -8,6 +8,7 @@
     "CAT",
     "COST",
     "CSCO",
+    "DE",
     "DIS",
     "GOOG",
     "GOOGL",
@@ -27,5 +28,8 @@
   ],
   "xom_added": "2026-11-12",
   "xom_cik": "0000034088",
-  "xom_note": "Added for the step 12 revenue check. The other tickers remain the 2026-11-10 extraction."
+  "xom_note": "Added for the step 12 revenue check. The other tickers remain the 2026-11-10 extraction.",
+  "de_added": "2026-11-19",
+  "de_cik": "0000315189",
+  "de_note": "Added so Deere has the same facts and filings as the pilot names. Fetched alone and appended; the other tickers remain the 2026-11-10 extraction."
 }

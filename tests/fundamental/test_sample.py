@@ -1,4 +1,4 @@
-"""Twenty companies, checked against the inline XBRL in each latest 10-K.
+"""Twenty-one companies, checked against the inline XBRL in each latest 10-K.
 
 The check opened the primary 10-K and matched the tag and the amount.
 """
@@ -20,6 +20,7 @@ CHECKED = [
     ("CAT", "fy2025", "2026-02-13", "0000018230-26-000008", 67589000000, "Revenues", 8884000000, "NetIncomeLossAvailableToCommonStockholdersBasic", 98585000000),
     ("COST", "fy2026", "2026-10-07", "0000909832-26-000093", 303154000000, CONTRACT, 9226000000, COMMON, 89045000000),
     ("CSCO", "fy2026", "2026-09-02", "0000858877-26-000132", 63325000000, CONTRACT, 13267000000, COMMON, 129637000000),
+    ("DE", "fy2025", "2025-12-18", "0001104659-25-122321", 45684000000, "Revenues", 5027000000, COMMON, 105996000000),
     ("DIS", "fy2025", "2025-11-13", "0001744489-25-000155", 94425000000, "Revenues", 12404000000, COMMON, 197514000000),
     ("GOOG", "fy2025", "2026-02-05", "0001652044-26-000018", 402836000000, "Revenues", 132170000000, COMMON, 595281000000),
     ("HD", "fy2025", "2026-03-18", "0001628280-26-019436", 164683000000, CONTRACT, 14156000000, COMMON, 105095000000),
@@ -40,7 +41,7 @@ CHECKED = [
 def test_sample_covers_the_checked_companies_from_2024():
     filings = read_filings()
     assert {ticker for ticker, *_rest in CHECKED} <= set(filings["ticker"])
-    assert len(CHECKED) == 20
+    assert len(CHECKED) == 21
     assert filings["filing_date"].min() >= "2024-01-01"
 
 

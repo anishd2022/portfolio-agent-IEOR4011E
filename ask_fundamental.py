@@ -107,8 +107,6 @@ def _print_results(name, value):
     """Print what one tool call returned, under that call."""
     if name == "report_gap":
         return  # listed with the gaps at the bottom
-    if isinstance(value, dict) and "passages" in value:
-        value = value["passages"]  # search_filings with an internal note
     records = value if isinstance(value, list) else [value]
     if not records:
         print("       (nothing returned)")

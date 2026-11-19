@@ -189,19 +189,6 @@ def test_handle_does_not_take_a_price():
         handle(request, price=100)  # type: ignore[call-arg]
 
 
-def test_an_unknown_item_searches_every_section_and_tells_only_the_model():
-    model = _script(
-        ("search_filings", {"tickers": "AAPL", "query": "China", "item": "Consolidated Statements of Operations"}),
-        text="Apple discusses China.",
-    )
-    result = handle(Request("What does Apple's 10-K say about China?", ("AAPL",), AS_OF), model=model)
-    assert result.passages
-    assert all("note" not in passage for passage in result.passages)
-    assert "Valid items" not in result.text
-    tool_replies = [m["content"] for m in model.seen[-1] if m.get("role") == "tool"]
-    assert any("Valid items" in reply for reply in tool_replies)
-
-
 def test_concept_and_statement_are_enums_and_a_free_text_concept_is_refused():
     model = _script(("get_financials", _line("AAPL", "net income")))
     result = handle(Request("What was Apple's net income?", ("AAPL",), AS_OF), model=model)
@@ -223,6 +210,7 @@ def test_every_tool_but_search_is_strict_and_optional_arguments_are_nullable():
 
     schemas = {t.name: _schema(t)["function"] for t in _tools(("AAPL",), AS_OF, None, None)}
     assert "strict" not in schemas["search_filings"]
+    assert "item" not in schemas["search_filings"]["parameters"]["properties"]
     for name in ("get_financials", "compute_ratios", "get_filing_section", "list_filings", "report_gap"):
         function = schemas[name]
         assert function["strict"] is True, name

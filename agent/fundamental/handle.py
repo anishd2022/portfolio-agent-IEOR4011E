@@ -47,10 +47,7 @@ def handle(
         if trace.name == "report_gap":
             gaps.append(Gap(trace.value["kind"], trace.value["name"]))
         elif trace.name in {"get_filing_section", "search_filings"}:
-            value = trace.value
-            if isinstance(value, dict) and "passages" in value:
-                value = value["passages"]
-            passages.extend(_passages(value))
+            passages.extend(_passages(trace.value))
         else:
             rows.extend(_rows(trace.name, trace.value))
     text = outcome.text
@@ -85,19 +82,17 @@ def _tools(allowed, as_of, snapshot, universe) -> list[Tool]:
             raise ValueError(refused)
         return _record(get_filing_section(ticker, form, item, as_of=as_of, snapshot=snapshot, universe=universe))
 
-    def search(tickers: str | list[str] | tuple[str, ...], query: str, item: str | None = None, period: str | None = None):
+    def search(tickers: str | list[str] | tuple[str, ...], query: str, period: str | None = None):
         names = (tickers,) if isinstance(tickers, str) else tuple(tickers)
         for name in names:
             refused = _refused(name, allowed)
             if refused:
                 raise ValueError(refused)
-        frame = search_filings(names, query, item=item, period=period, as_of=as_of, snapshot=snapshot, universe=universe)
+        frame = search_filings(names, query, period=period, as_of=as_of, snapshot=snapshot, universe=universe)
         hits = _records(frame)
         for hit in hits:
             hit["found"] = True
-        note = frame.attrs.get("note")
-        # The note goes back to the model only. handle() unwraps it below.
-        return {"note": note, "passages": hits} if note else hits
+        return hits
 
     def filings(ticker: str):
         refused = _refused(ticker, allowed)
@@ -123,7 +118,7 @@ def _tools(allowed, as_of, snapshot, universe) -> list[Tool]:
             {"ticker": _string(), "form": _enum(("10-K", "10-Q")), "item": _enum(("business", "risk_factors", "mda"))},
         ), section, strict=True),
         Tool("search_filings", "Quotes from the named companies' filing text.", _params(
-            {"tickers": _string(), "query": _string(), "item": _string(), "period": _string()},
+            {"tickers": _string(), "query": _string(), "period": _string()},
             ("tickers", "query"),
         ), search),
         Tool("list_filings", "The 10-K and 10-Q index for one company.", _strict(

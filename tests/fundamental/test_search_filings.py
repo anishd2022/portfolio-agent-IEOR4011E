@@ -33,48 +33,9 @@ def test_search_for_one_company_does_not_return_the_other(tmp_path: Path, monkey
     )
     assert list(hits["ticker"]) == ["ONE"]
     assert list(hits["accession"]) == ["0000000001-25-000001"]
+    assert list(hits["item"]) == ["risk_factors"]
     assert "widgets" in hits.iloc[0]["text"]
     assert all("Beta" not in text for text in seen)
-
-
-def test_item_filter_drops_the_other_section(tmp_path: Path):
-    universe, snapshot = _setup(
-        tmp_path,
-        _chunk("ONE", "business", "The company designs phones."),
-        _chunk("ONE", "risk_factors", "Tariffs on imports are a supply risk."),
-    )
-
-    def run(item):
-        return search_filings(
-            "ONE", "tariffs", item=item, as_of="2026-11-10", snapshot=snapshot, universe=universe
-        )
-
-    assert run("business").empty
-    risks = run("risk factors")
-    assert list(risks["item"]) == ["risk_factors"]
-    assert "Tariffs" in risks.iloc[0]["text"]
-
-
-def test_any_10k_section_name_or_number_filters_and_an_unknown_item_is_dropped(tmp_path: Path):
-    universe, snapshot = _setup(
-        tmp_path,
-        _chunk("ONE", "risk_factors", "Item 1A. Risk Factors\nTariffs on imports are a supply risk."),
-        _chunk("ONE", "legal_proceedings", "Item 3. Legal Proceedings\nThe company is a defendant in a supply contract case."),
-    )
-
-    def run(item):
-        return search_filings(
-            "ONE", "supply", item=item, as_of="2026-11-10", snapshot=snapshot, universe=universe
-        )
-
-    for item in ("legal_proceedings", "Legal Proceedings", "Item 3", "3"):
-        legal = run(item)
-        assert list(legal["item"]) == ["legal_proceedings"], item
-        assert "note" not in legal.attrs
-    unknown = run("Consolidated Statements of Operations")
-    assert set(unknown["item"]) == {"legal_proceedings", "risk_factors"}
-    assert "every section was searched" in unknown.attrs["note"]
-    assert "legal_proceedings" in unknown.attrs["note"]
 
 
 def test_question_path_reads_stored_vectors_and_skips_a_missing_company(tmp_path: Path, monkeypatch):

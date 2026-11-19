@@ -1,17 +1,18 @@
 """Search filing prose for companies the caller already named.
 
 A question reads embeddings-sample.parquet once per process: the chunks of
-the sampled companies with their vectors. Rows are filtered by CIK, item, and
-period before any score, then scored with one matrix multiply against the
+the sampled companies with their vectors. Rows are filtered by CIK and period
+before any score, then scored with one matrix multiply against the
 query. The query is the only text embedded. A company that is not in the file
 returns no passage. A test passes embed, or pytest installs its own encoder;
 then that encoder embeds the query and the filtered chunks, so the model is
-not loaded. A hit is a quote with a citation, not a reported number.
+not loaded. A hit is a quote with a citation, not a reported number. Each
+hit carries the 10-K item its chunk was cut from. That label is not a filter:
+some filings put MD&A and the statements after Item 16, so it can be wrong.
 """
 
 from __future__ import annotations
 
-import re
 from datetime import date
 from pathlib import Path
 
@@ -22,48 +23,6 @@ from agent.fundamental.store.snapshot import read_filings, snapshot_dir
 from agent.fundamental.tools.get_financials import _as_of, _resolve_period
 from agent.universe import load_universe, lookup_ticker
 
-_ITEMS = {
-    "business": "business",
-    "risk factors": "risk_factors",
-    "risk_factors": "risk_factors",
-    "mda": "mda",
-    "md&a": "mda",
-}
-# 10-K item numbers. Item 1, Item 1A, and Item 7 keep the names already used
-# by get_filing_section. A 10-Q is not in this table: its MD&A is Item 2.
-_ANNUAL_ITEMS = {
-    "1": "business",
-    "1A": "risk_factors",
-    "1B": "unresolved_staff_comments",
-    "1C": "cybersecurity",
-    "1D": "executive_officers",
-    "2": "properties",
-    "3": "legal_proceedings",
-    "4": "mine_safety",
-    "4A": "executive_officers",
-    "5": "market_for_equity",
-    "6": "reserved",
-    "7": "mda",
-    "7A": "market_risk",
-    "8": "financial_statements",
-    "8A": "supplemental_financial_statements",
-    "9": "accountant_changes",
-    "9A": "controls_and_procedures",
-    "9B": "other_information",
-    "9C": "foreign_jurisdiction_inspections",
-    "10": "directors_and_governance",
-    "11": "executive_compensation",
-    "12": "security_ownership",
-    "13": "related_transactions",
-    "14": "accountant_fees",
-    "15": "exhibits",
-    "16": "form_summary",
-}
-# Every section name the chunks carry. An item may also be given by number
-# ("1A", "Item 7") or with spaces ("risk factors").
-ITEM_NAMES = tuple(dict.fromkeys(_ANNUAL_ITEMS.values()))
-_ITEMS.update({name: name for name in ITEM_NAMES})
-_ITEMS.update({number.lower(): name for number, name in _ANNUAL_ITEMS.items()})
 _COLUMNS = (
     "ticker",
     "cik",
@@ -90,7 +49,6 @@ _model = None
 def search_filings(
     tickers: str | tuple[str, ...] | list[str],
     query: str,
-    item: str | None = None,
     period: str | None = None,
     as_of: date | str | None = None,
     snapshot: Path | str | None = None,
@@ -99,19 +57,6 @@ def search_filings(
     *,
     embed=None,
 ) -> pd.DataFrame:
-    """An item that is not a known section is dropped, and every section is
-    searched. frame.attrs["note"] then says so and lists the valid items."""
-    item_name = _item(item) if item else None
-    frame = _search(tickers, query, item_name, period, as_of, snapshot, universe, limit, embed)
-    if item and item_name is None:
-        frame.attrs["note"] = (
-            f"item {item!r} is not a section name, so every section was searched. "
-            f"Valid items: {', '.join(ITEM_NAMES)}."
-        )
-    return frame
-
-
-def _search(tickers, query, item_name, period, as_of, snapshot, universe, limit, embed) -> pd.DataFrame:
     names = (tickers,) if isinstance(tickers, str) else tuple(tickers)
     if not names:
         return _empty()
@@ -132,8 +77,6 @@ def _search(tickers, query, item_name, period, as_of, snapshot, universe, limit,
         & (frame["filing_date"] <= as_of_text)
         & (wanted_period.isna() | (frame["period_end"] == wanted_period))
     )
-    if item_name is not None:
-        mask &= frame["item"] == item_name
     rows = frame[mask]
     if rows.empty:
         return _empty()
@@ -204,15 +147,6 @@ def _embed_input(chunk: dict) -> str:
     if not name:
         return chunk["text"]
     return f"{name}\n{chunk['text']}"
-
-
-def _item(item: str) -> str | None:
-    key = item.strip().lower()
-    key = re.sub(r"^item\s+", "", key).rstrip(".")
-    for candidate in (key, re.sub(r"[\s\-]+", "_", key)):
-        if candidate in _ITEMS:
-            return _ITEMS[candidate]
-    return None
 
 
 def _empty() -> pd.DataFrame:

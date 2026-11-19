@@ -73,7 +73,7 @@ Coverage is three different sizes:
 
 - Statement lines and the filing index: 21 companies, 22 tickers. AAPL, AMZN, BA, CAT, COST, CSCO, DIS, GOOG and GOOGL, HD, JNJ, JPM, KO, MSFT, NKE, NVDA, PEP, PFE, PG, UNH, WMT, XOM. `GOOGL` shares Alphabet's CIK with `GOOG`.
 - Named 10-K sections (business, risk factors, MD&A) for those 21. A 10-Q section file is not on disk. A quarterly number still exists in the facts, so ask for the line, not the 10-Q prose. JPMorgan's 10-K MD&A on disk is a short pointer, not the discussion. Its risk factors are the real section.
-- Embedding search (`search_filings`, `data/fundamentals/embeddings-sample.parquet`, 9,460 chunks): AAPL, MSFT, AMZN, GOOG/GOOGL, NVDA, JPM, WMT, JNJ, UNH, KO. Caterpillar, Exxon, Nike, Disney, and the other fact-only names return no passage. The query is the only text embedded. The chunks are already vectors.
+- Embedding search (`search_filings`, `data/fundamentals/embeddings-sample.parquet`, 19,077 chunks): AAPL, AMZN, BA, CAT, COST, CSCO, DE, DIS, GOOG/GOOGL, HD, JNJ, JPM, KO, MSFT, NKE, NVDA, PEP, PFE, PG, UNH, WMT. Exxon and the other fact-only names return no passage. The query is the only text embedded. The chunks are already vectors.
 
 Tools the model may call, and the words that make it call them:
 

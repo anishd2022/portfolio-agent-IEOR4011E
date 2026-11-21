@@ -13,7 +13,7 @@ from agent.contract import Citation, Gap, Request, Result
 from agent.loop import Tool, live_model, run_tool_loop
 from agent.quant.tools.market import correlation, get_price, return_stats
 from agent.quant.tools.multiples import compute_multiple
-from agent.quant.tools.portfolio import portfolio_risk
+from agent.quant.tools.portfolio import portfolio_risk, portfolio_risk_grid
 from agent.quant.tools.report_gap import report_gap
 from agent.quant.tools.stress import SCENARIOS, stress_test
 
@@ -72,6 +72,15 @@ def tools(allowed: tuple[str, ...], as_of, snapshot=None) -> list[Tool]:
         return portfolio_risk(weights, window, start, end, confidence, horizon_days, method, notional,
                               as_of=as_of, snapshot=snapshot)
 
+    def risk_grid(weight_sets: list, window: str = "5y", start=None, end=None, confidence: float = 0.95,
+                  horizon_days: int = 1, method: str = "both", notional: float | None = None):
+        for weights in weight_sets or []:
+            positions(list(weights or {}))
+        return portfolio_risk_grid(
+            weight_sets, window, start, end, confidence, horizon_days, method, notional,
+            as_of=as_of, snapshot=snapshot,
+        )
+
     def stress(weights: dict, scenario: str, factor: str | None = None, shock: float | None = None,
                start=None, end=None, window: str = "5y"):
         positions(list(weights or {}))
@@ -98,6 +107,26 @@ def tools(allowed: tuple[str, ...], as_of, snapshot=None) -> list[Tool]:
              _params({"weights": weights, "window": window, "start": text, "end": text, "confidence": number,
                       "horizon_days": {"type": "integer"}, "method": {"type": "string", "enum": ["historical", "monte_carlo", "both"]},
                       "notional": number}, ("weights",)), risk),
+        Tool(
+            "portfolio_risk_grid",
+            "Same metrics as portfolio_risk for many weight mixes in one call. "
+            "Use for a grid such as KO 0%..100% in 10% steps with SPY = 1 − KO. "
+            "Pass weight_sets as a list of {ticker: weight} objects that each sum to 1. Max 21 mixes.",
+            _params(
+                {
+                    "weight_sets": {"type": "array", "items": weights},
+                    "window": window,
+                    "start": text,
+                    "end": text,
+                    "confidence": number,
+                    "horizon_days": {"type": "integer"},
+                    "method": {"type": "string", "enum": ["historical", "monte_carlo", "both"]},
+                    "notional": number,
+                },
+                ("weight_sets",),
+            ),
+            risk_grid,
+        ),
         Tool("stress_test", "Portfolio impact of a historical scenario or a shock to one market factor.",
              _params({"weights": weights, "scenario": {"type": "string", "enum": ["factor", "custom", *SCENARIOS]},
                       "factor": text, "shock": number, "start": text, "end": text, "window": window},

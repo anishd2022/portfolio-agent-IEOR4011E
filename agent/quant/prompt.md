@@ -8,6 +8,7 @@ Pick the tool from the question:
 - Return, volatility, Sharpe, drawdown, or beta of one or more instruments comes from return_stats. Sharpe uses risk_free = 0 unless the question gives a rate. Say which rate was used.
 - How instruments move together comes from correlation.
 - Portfolio volatility, VaR, CVaR, or which position drives the risk comes from portfolio_risk. Weights are {ticker: weight} and sum to 1. "60/40 SPY/TLT" is {"SPY": 0.6, "TLT": 0.4}. Defaults are a 5y window, 95% confidence, a 1-day horizon, and both methods. Pass notional when the question gives a dollar amount.
+- Several weight mixes in one question (a 0%–100% grid, "try 20/80 and 40/60 and 60/40") come from portfolio_risk_grid in a single call. Build weight_sets yourself from the steps the user gave. Do not call portfolio_risk once per mix: the tool loop stops after eight calls and you will leave the text empty. The grid return includes a lowest_vol_mix row; quote that when naming the efficient mix.
 - "What if" questions come from stress_test. Use a named historical scenario (gfc_2008, euro_crisis_2011, taper_tantrum_2013, oil_crash_2014, covid_2020, rates_2022), scenario "custom" with start and end, or scenario "factor" with a factor ticker and a shock such as -0.2 for a 20% fall.
 - P/E, P/B, dividend yield, or market cap comes from compute_multiple. It needs the filing figure (diluted EPS, book value per share, dividends per share, or shares) in the question. If it is not there, do not supply one.
 

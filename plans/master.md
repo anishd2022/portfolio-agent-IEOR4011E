@@ -1,6 +1,6 @@
 # Master plan
 
-Living plan for the IEOR 4011 financial agent. Last updated 15 Nov 2026.
+Living plan for the IEOR 4011 financial agent. Last updated 21 Nov 2026. The plan to the final delivery, with owners and dates, is under [Plan to the final delivery](#plan-to-the-final-delivery).
 
 The other plans in this folder:
 
@@ -8,7 +8,7 @@ The other plans in this folder:
 - [Coordinator](coordinator.md). Routing runs. Tickers and session context are still open. Studio notes are in [langgraph-studio.md](langgraph-studio.md).
 - [Quant](quant.md). Mo. Filled in; v1 built.
 - [Macro](macro.md). Built. Six FRED series, local snapshot.
-- [Validator](validator.md). Stub. Not wired into the graph.
+- [Validator](validator.md). Code checks and the revision loop written on `validator-node` (PR #16), for Sanskriti to review and own.
 
 This file is the architecture. Agent-specific build notes live in that agent's file. If the two disagree, this file wins on how the pieces connect, and the agent file wins on how that agent works inside its own boundary.
 
@@ -61,7 +61,7 @@ The validator's input is the original question plus whatever the subagents retur
 
 Two loops can both exist. They run at different times.
 
-The agent loop runs before the user sees anything. The validator reads its own draft against the question and against the guardrails. It checks that every number has a citation, and that a gap a subagent could still fill is not being papered over. If something is missing, it returns a revision to the coordinator that names the subagent and the gap (`price` for Apple, `macro_series` for the 10-year). The coordinator calls that subagent and the validator tries again. Cap this at two revisions. After that, the answer goes to the user and says what is still missing. A finance question that no subagent can answer with a tool does not loop. The answer says what is missing on the first pass.
+The agent loop runs before the user sees anything. The validator reads its own draft against the question and against the guardrails. It checks that every number has a citation, and that a gap a subagent could still fill is not being papered over. If something is missing, it returns a revision to the coordinator that names the gap (`price` for Apple, `macro_series` for the 10-year) or the agent whose answer could not be checked (`recheck quant: ...`). The revision goes to the coordinator, not straight to one agent: a hole often belongs to a different agent than the one that found it, and one round can need several agents, so only the coordinator re-plans. The coordinator calls the agents that round needs and the validator tries again. Cap this at two revisions. After that, the answer goes to the user and says what is still missing. A finance question that no subagent can answer with a tool does not loop. The answer says what is missing on the first pass.
 
 The human loop runs after the user has the answer. If they are satisfied, the cycle ends. If they are not, their note, the original question, and the previous answer go back to the coordinator as one request. The coordinator routes again. Results that already answered the new note can be kept, so a request for the debt figure does not throw away a revenue number that was fine. The user decides when to stop. For a demo, keep a sane cap so a session cannot run forever, and show that cap in the answer when it is hit.
 
@@ -142,7 +142,7 @@ Final_Project/
 
 `data/` is gitignored except a small public sample a grader can run. EDGAR text is public, so a Fundamental sample can be committed. Raw WRDS extracts cannot. The licence forbids redistributing them and forbids putting them in a public repo.
 
-`agent/quant/`, `agent/macro/`, and `agent/coordinator/` are real packages. There is no `agent/validator/` package yet. The placeholder validator is `agent/graph/validator.py`, and the graph does not call it.
+`agent/quant/`, `agent/macro/`, and `agent/coordinator/` are real packages. There is no `agent/validator/` package. The validator is `agent/graph/validator.py`; PR #16 replaces the placeholder with code checks and puts it on the graph.
 
 ## Build order
 
@@ -154,9 +154,38 @@ Each step is runnable on its own.
 4. The shared query list in `tests/queries.yaml`. The file is written. Fundamental's rows are asserted through the tools. The Quant, Macro, duration, and refusal rows are named and not executed yet.
 5. Quant, then Macro, each with its own `data/` folder, system prompt, and `handle.py`, using the same result type and the same tool-calling loop.
 6. The coordinator, which calls the three `handle()` functions and does not write the user-facing answer. In progress. `route()` picks a subset of the three agents and rewrites each question. `ask_financial_agent.py` and the LangGraph `pipeline` graph both call it. Each agent's text is printed on its own. Ticker resolution and session context are the open work, in [coordinator.md](coordinator.md).
-7. The validator. Not started. The agent revision loop and the human feedback loop are built here. `agent/graph/validator.py` is still the placeholder, and the graph does not call it.
+7. The validator. Code checks and the agent revision loop are written (PR #16, in review): format, empty, numbers traced to tool output, citations, as-of leaks, gaps, and data warnings; feedback goes to the coordinator, at most two rounds. The human feedback loop and an AI grader for clarity are still to build.
 
 The coordinator's framework is LangGraph, chosen 13 Nov. It wraps the three `handle()` calls. It does not replace the tools. Each subagent's loop is the short Python loop in `agent/loop.py`. The tools stay plain Python, and their tests stay free of the chat model.
+
+## Plan to the final delivery
+
+Proposed 21 Nov 2026 by Mo; confirm owners and dates with the team. Deadlines: **27 Nov** evaluation and baselines (Assignment 4 is due the same night), **30 Nov** exam, **3 Dec** slides, **6 Dec** final report. AI writes most of the code; every task has a named owner who checks the output and a reviewer who runs the PR before it merges. The full task list, per-person tables and diagrams are in the team PDF (`Project5_Plan`, 21 Nov).
+
+| Phase | When | What | Owner |
+| --- | --- | --- | --- |
+| 0. Fixes evaluation depends on | 21-22 Nov | Flag runs that hit the 8-call limit; temperature 0 for evaluation runs; resolver "Do" fix and a `window` on factor-stress rows; tool descriptions that say what, when and when not | Mo; each agent's owner for its descriptions |
+| 1. Coverage of ~500 companies | 21-24 Nov | Statement numbers for all 503 from `companyfacts.zip`; keyword (BM25) search over all 498 parsed 10-Ks combined with semantic search; decide where the vectors live (all companies are about 450 MB, GitHub's limit is 100 MB); embed the rest on a free GPU; query rewriting into filing wording (from the class's improved Flow C) | MinSung, Anish |
+| 2. Validator and revision loop | 22-26 Nov | Review and merge PR #16; Sanskriti decides the rules and owns the file from here | Sanskriti, Anish |
+| 3. Evaluations and baselines | 21-27 Nov | Labelled questions written by people before the harness; `evals/` with per-node, path and full-pipeline scores (correct refusals credited); baselines: a plain model with no tools and a single agent with every tool; search recall@5; LangSmith traces; an AI grader checked against ~30 human grades | Sanskriti, everyone for labels |
+| 4. Quant and Macro additions | 22 Nov - 2 Dec | Before 27 Nov: more metrics, more VaR methods, `backtest_var`. After the exam: `optimize_weights`, the rate shock, a volatility forecast. Macro: look-ahead test, rate series for Quant. See [quant.md](quant.md) | Mo, Cheryl |
+| 5. Write-up | 1-6 Dec | Slides, then the report: results tables, coverage, limitations, the AI-use log | Everyone |
+| Optional | after 27 Nov | News & Sentiment agent (below); 10-Q text; a Streamlit dashboard drawn from `answer_rows` (as in Assignment 4); MCP server demo | |
+
+### Proposed: a News & Sentiment agent (after the exam, if time)
+
+Checked 21 Nov. Sources the user can trust, no open social feed:
+
+| Source | Access | Cost | Use |
+| --- | --- | --- | --- |
+| Substack and Medium writers we choose | Public RSS (`<publication>/feed`, `medium.com/feed/@author`); paid Substack posts give only a preview | Free | Yes |
+| NYT | Article Search API, non-commercial use only; headline, abstract, lead paragraph | Free key | Yes |
+| GDELT DOC 2.0 | Article lists and average tone for a query, no key | Free | Yes, for volume and tone |
+| Alpha Vantage `NEWS_SENTIMENT` | 25 requests a day free, $49.99/month for more | Free / paid | As a cross-check |
+| X | Pay per post read ($0.005 a post, capped at 3 million reads a month) | About $90/month for 30 chosen accounts | Later, if at all |
+| WSJ | No public API. Library Factiva licences forbid text mining; Columbia's ProQuest TDM Studio is a research workbench, not a live feed | n/a | No |
+
+Scoring with FinBERT (`ProsusAI/finbert`, positive / negative / neutral) runs locally. Same contract as the other agents: rows with a score, the headline, publisher, date and link, and a citation for each. Rules: feeds hold only recent items, so the agent cannot answer an "as of 2021" question unless we start saving a daily snapshot; feed text is untrusted content and never an instruction; sentiment is cited context, never an input to a risk number.
 
 ## Evaluation
 
@@ -177,6 +206,8 @@ Rows that cross agents, so the split stays honest:
 - "What is duration?" In scope. An explanation is allowed. A worked number still has to come from a tool.
 - "Write a recipe for pasta." Not finance. The coordinator refuses it. No subagent is called.
 
+What the 21 Nov plan adds: scores per node (coordinator routing and resolver, each agent's tool choice and numbers, how many planted errors the validator catches), per handoff (the validator's `validation` field gives each check's pass rate per round), on the path (right tools, data current to the as-of date, no step-limit exits) and end to end. A correct refusal or clarifying question gets full credit; a confident wrong number scores below a refusal. Two baselines answer the same questions: a plain model with no tools, and a single agent with every tool (the same shape as Assignment 4's baseline).
+
 Fundamental's own unit tests, which never call the chat provider, are listed in [fundamental.md](fundamental.md). The tool-calling loop is tested with a fake model. Quant and Macro have the same kind of fixture tests. The coordinator's routing tests are in `tests/graph/` and `tests/test_ask_financial_agent.py`, also with a fake model.
 
 ## Open items
@@ -184,6 +215,8 @@ Fundamental's own unit tests, which never call the chat provider, are listed in 
 - Who owns Macro. Mo owns Quant. Anish and MinSung own Fundamental. Anish owns the coordinator. Whether Fundamental splits "download and parse" from "tools" is still open.
 - The demo cap on the human feedback loop. The agent revision cap is two. The subagent tool loop is capped at eight calls. The human loop is not built.
 - Ticker resolution, including a name the user did not spell as a ticker, and a better session history. Both are in [coordinator.md](coordinator.md).
+- How a yield shock reaches Quant. The data is there (Macro's snapshot has DGS10 daily from 2006); the handoff is not decided. Option A: Macro returns the yield changes and the coordinator passes them in. Option B: Quant reads Macro's snapshot read-only. B is simpler and keeps the series out of the request; decide with Cheryl. Details in [quant.md](quant.md).
+- Whether to add `unverified` to `Result`. The validator now re-derives untraced numbers itself, so this is less urgent.
 
 ## Log
 
@@ -202,3 +235,4 @@ Fundamental's own unit tests, which never call the chat provider, are listed in 
 - 12 Nov 2026. The latest 10-K for each frozen company that has filed one is `document.md` in the repo, 498 filings. The chunks cut from those files are `data/fundamentals/chunks.parquet`. A pull brings the text and the chunks. Vectors for 21 companies are in `data/fundamentals/embeddings-sample.parquet`: AAPL, AMZN, BA, CAT, COST, CSCO, DE, DIS, GOOG, HD, JNJ, JPM, KO, MSFT, NKE, NVDA, PEP, PFE, PG, UNH, WMT. A question reads that file. HONA and VYLR have no annual report.
 - 15 Nov 2026. The coordinator routes. LangGraph's `pipeline` graph and `ask_financial_agent.py` call the same `route()`. The graph stops after the planned agents and keeps a short thread history. It does not call the validator. A new question does not reprint the previous agent's answer. Resolving tickers the user left implicit, and a better session history, are still open.
 - 16 Nov 2026. Quant's price snapshot is refreshed with `python -m agent.quant.ingest --update`: recent days plus history back to `--start`, joined on returns. Live fetching while answering is allowed for Quant only behind `QUANT_LIVE_FETCH=1` (off by default, off for evaluation); every row that uses a live day says so. The Studio graphs (fundamental, quant, macro) take `as_of` from the run's input and report `as_of_used`.
+- 21 Nov 2026. Validator written with code checks and wired in (PR #16, `validator-node`); its revision goes to the coordinator, which re-plans and may call several agents, at most two rounds. The plan to the final delivery added above, with owners. A News & Sentiment agent is proposed for after the exam, from RSS, NYT and GDELT, not X or WSJ.

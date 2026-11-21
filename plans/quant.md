@@ -1,6 +1,6 @@
 # Quant agent
 
-Mo. Last updated 13 Nov 2026. The 7 Nov session listed MinSung as Quant lead; confirm the split now that MinSung is on Fundamental.
+Mo. Last updated 21 Nov 2026. The 7 Nov session listed MinSung as Quant lead; confirm the split now that MinSung is on Fundamental.
 
 How this agent connects to the others is in [master.md](master.md). This file is how the agent itself is built. The guardrails in the master plan apply here.
 
@@ -99,6 +99,26 @@ Each tool returns a list of rows with the same keys: `kind`, `ticker`, `metric`,
 
 `handle(request)` binds these to the request. Positions and weights may use only the request's tickers. A benchmark or a factor may be any instrument in the snapshot. Citations use `source="price"`, the snapshot id, and the window.
 
+All seven tools above run on `main` today. Checked 21 Nov on the snapshot, as of 2026-11-10: SPY one-year return 11.24%, volatility 13.67%, Sharpe 0.85, max drawdown -8.88%, beta and correlation (SPY/TLT 0.27); for 60/40 SPY/TLT over five years, 1-day 95% VaR 1.29% historical and 1.28% Monte Carlo, CVaR 1.79% and 1.60%, risk contributions 71.77% and 28.23%; the 2008 replay -22.62% and a 20% SPY fall -12.65%.
+
+### Planned
+
+Modelled on the course's Portfolio Analytics and Financial Performance Calculator components. Numbers still come only from code; Monte Carlo stays an option of `portfolio_risk`, not a separate tool.
+
+| Tool | Adds | When |
+|---|---|---|
+| `return_stats` (extend) | Sortino, Calmar, alpha and beta against a benchmark with Newey-West standard errors, tracking error, information ratio, the standard error of Sharpe (Lo 2002) | Before 27 Nov |
+| `portfolio_risk` (extend) | Parametric and Cornish-Fisher VaR; ES at 97.5%; stressed ES over 2008; component VaR; diversification ratio; a concentration index; Monte Carlo with Student-t draws and block bootstrap for multi-day horizons | Before 27 Nov |
+| `backtest_var` | Kupiec and Christoffersen tests, Basel traffic-light zones | Before 27 Nov |
+| `optimize_weights` | Minimum variance, maximum Sharpe, risk parity and equal weight side by side; Ledoit-Wolf shrinkage; weight caps; long only; efficient frontier. Reported as what the optimiser gives under stated assumptions, not a recommendation | After 30 Nov |
+| `rate_shock` | Each holding's sensitivity to the 10-year yield, estimated from its returns against daily DGS10 changes, applied to a shock in bp | After 30 Nov; needs the handoff decision below |
+| `volatility_forecast` | EWMA (lambda 0.94) and GARCH(1,1) with `arch`, as in Assignment 4 | After 30 Nov |
+| `explain_moves` | Days beyond 2 standard deviations of the prior 60, tagged market, sector or stock-specific (from the course's weekly-stock-review skill) | With the sentiment agent |
+
+Skills (procedures in markdown, loaded only when a question needs them): VaR reporting rules (method, window, confidence, horizon, and what VaR does not say); a portfolio review with stated thresholds for concentration, volatility, drawdown and risk balance (as the course's committee supervisor does); the rate-shock procedure.
+
+Layout: the new tools go in `agent/quant/tools/` (`performance.py`, `backtest.py`, `optimize.py`, `rates.py`, `forecast.py`); the pure maths (VaR, ES, covariance shrinkage) moves to `agent/quant/risk/` with its own tests.
+
 A rate shock in basis points needs the 10-year series, which is Macro's. Macro's snapshot has DGS10 and DGS2 daily since 13 Nov; until the handoff is decided, Quant reports a `macro_series` gap and can run a bond-price shock with TLT or IEF as the factor, labelled as such.
 
 ## Tests
@@ -117,16 +137,17 @@ A rate shock in basis points needs the 10-year series, which is Macro's. Macro's
 
 | By | Quant | Needs from others |
 |---|---|---|
-| Fri 13 Nov | v1 done: snapshot, tools, `handle`, tests, `MVP.ipynb`. Run the `quant_run` questions with the live model and record the tool path for each. | |
-| Wed 18 Nov | Bloomberg history export for Universe A, spliced, seam check clean. Add `optimize_weights` (minimum variance, maximum Sharpe, with bounds) for the "optimal weights" question. | |
-| Fri 20 Nov | First end-to-end run through the coordinator. A rate shock in bp from Macro's 10-year series. | Macro: `data/macro/` with DGS10. Coordinator: passes EPS to `compute_multiple` and weights from the user. |
-| After 20 Nov | Backtest of recommended portfolios against SPY: alpha, beta, drawdown. Extend prices to the frozen S&P 500 list. | Sanskriti: the evaluation set, with paraphrases. |
+| Done by 20 Nov | Snapshot (90 instruments, 2006 to 16 Nov 2026), the seven tools, `handle`, tests, `MVP.ipynb`, live fetch behind `QUANT_LIVE_FETCH`, the `--update` fix (PR #14) | |
+| 21-22 Nov | Step-limit flag in the loop result; temperature 0 for evaluation runs; resolver "Do"; `window` on factor-stress rows; Quant tool descriptions (what, when, when not) | Anish reviews `agent/loop.py` |
+| By 26 Nov | The three "before 27 Nov" tools above; 10 labelled Quant questions with answers computed independently | Cheryl reviews |
+| 27 Nov | Spot-check the results tables against Bloomberg on Mo's machine (nothing from Bloomberg committed) | Sanskriti: the harness |
+| 1-2 Dec | `optimize_weights`, `rate_shock`, `volatility_forecast` if time | Cheryl: the rate series |
 
 ## Open items
 
 - `LoopResult.unverified` lists the numbers no tool returned, but no `handle()` copies it into `Result`, which has no field for it. The coordinator and validator cannot see an invented number. Adding `unverified` to `Result` in `agent/contract.py` and copying it in each `handle()` closes this; it is shared code, so agree it with Anish and Cheryl.
 
-- How a yield shock reaches Quant. Option A: Macro returns daily yield changes and the coordinator passes them in. Option B: Quant reads Macro's snapshot file read-only. A breaks no boundary but sends a long series through the request. Decide with Macro.
+- How a yield shock reaches Quant. The data exists: Macro's snapshot has DGS10 daily from 2006 to 11 Nov 2026. The handoff is still open. Option A: Macro returns daily yield changes and the coordinator passes them in. Option B: Quant reads Macro's snapshot file read-only. A breaks no boundary but sends a long series through the request; B is simpler. Recommendation: B. Decide with Cheryl.
 - Decided 16 Nov: "oil" and "gold" mean the ETFs (USO, GLD) by default, through `data/aliases.csv`. "Gold futures", "oil futures", or the typed symbol (Gold, WTI) means the front-month future. Quant owns the asset rows of that file; the coordinator reads it.
 - `run` in `tests/queries.yaml` means Fundamental's runner. Quant rows use `quant_run`. The coordinator now routes, and `ask_financial_agent.py` calls whichever `handle()` the plan names. One runner keyed on `subagents` for `tests/queries.yaml` is still a later cleanup.
 - Whether to commit `data/quant/prices.parquet` (about 5.5 MB) or a smaller public sample.

@@ -1,8 +1,9 @@
-"""Wire the pipeline: coordinator -> the subagents that were planned, in parallel.
+"""Wire the pipeline: coordinator -> planned subagents in parallel -> validator -> answer.
 
-The validator is not on this graph. `agent/graph/validator.py` stays for the teammate
-who owns that piece. This graph stops after the planned agents so each one's result
-is visible on its own.
+The validator checks every result (agent/graph/validator.py). When a check fails that
+another round could fix, it sends feedback back to the coordinator, which re-plans and
+may call several agents. After MAX_REVISIONS rounds the validator writes the answer from
+what is there and says what is still missing.
 
 Run a question end to end (needs OPENAI_API_KEY in .env, because the real subagents call the model):
 
@@ -23,6 +24,7 @@ from langgraph.types import Send
 
 from agent.coordinator.route import remember
 from agent.graph import coordinator as coordinator_module
+from agent.graph.validator import make_validator
 from agent.graph.nodes import Handler, default_handlers, make_agent_node
 from agent.graph.state import AGENTS, PipelineState
 
@@ -30,50 +32,72 @@ from agent.graph.state import AGENTS, PipelineState
 def build_graph(
     coordinate: Callable[[PipelineState], dict] | None = None,
     handlers: dict[str, Handler] | None = None,
+    validate: Callable[[PipelineState], dict] | None = None,
 ):
     """Build and compile the pipeline.
 
     Tests pass a fake coordinate and fake handlers so nothing calls OpenAI.
     Leave them as None to use the coordinator in this package and the real subagents.
+    The default validator makes no model call unless VALIDATOR_COMPOSE=model is set.
     """
     coordinate = coordinate or coordinator_module.coordinate
     handlers = handlers or default_handlers()
+    validate = validate or make_validator()
 
     graph = StateGraph(PipelineState)
     graph.add_node("coordinator", coordinate)
+    graph.add_node("validator", validate)
     graph.add_node("record", record_turn)
     for name in AGENTS:
         graph.add_node(name, make_agent_node(name, handlers[name]))
-        graph.add_edge(name, "record")
+        graph.add_edge(name, "validator")
     graph.add_edge("record", END)
 
     graph.add_edge(START, "coordinator")
-    graph.add_conditional_edges("coordinator", _after_coordinator, [*AGENTS, "record"])
+    graph.add_conditional_edges("coordinator", _after_coordinator, [*AGENTS, "validator", "record"])
+    graph.add_conditional_edges("validator", _after_validator, ["coordinator", "record"])
     return graph.compile()
 
 
 def record_turn(state: PipelineState) -> dict:
-    """Save this turn for the rest of the thread. The saved text is not the next answer."""
-    agents = {} if state.get("reply") else (state.get("results") or {})
+    """Save this turn for the rest of the thread, and reset the round counter for the next question.
+
+    The saved text is not the next answer. revisions goes back to 0 so the coordinator
+    treats the next message on this thread as a new question, not as a revision round.
+    """
+    answered = bool(state.get("answer"))
+    agents = (state.get("results") or {}) if answered or not state.get("reply") else {}
     return {
         "history": remember(
             state.get("history"),
             state.get("question") or "",
-            state.get("reply"),
+            None if answered else state.get("reply"),
             agents,
-        )
+        ),
+        "revisions": 0,
+        "feedback": [],
     }
 
 
 def _after_coordinator(state: PipelineState):
-    """A reply, or an empty plan, ends the run. Otherwise run only the planned agents, in parallel."""
+    """Run only the planned agents, in parallel.
+
+    On the first round a reply, or an empty plan, ends the run. On a revision round the
+    validator still writes the answer from the results it already has.
+    """
+    revising = (state.get("revisions") or 0) > 0
     if state.get("reply"):
-        return "record"
+        return "validator" if revising else "record"
     plan = state.get("plan") or []
     if not plan:
-        return "record"
+        return "validator" if revising else "record"
     as_of = state.get("as_of")
     return [Send(task["agent"], {"task": task, "as_of": as_of}) for task in plan]
+
+
+def _after_validator(state: PipelineState):
+    """Feedback means one more round through the coordinator; an answer means done."""
+    return "coordinator" if state.get("feedback") else "record"
 
 
 def ask(question: str, tickers: tuple[str, ...] = (), as_of: str | None = None, graph=None) -> PipelineState:
@@ -117,9 +141,13 @@ def main() -> None:
     results = state.get("results") or {}
     if not results:
         print("(no agent ran)")
-    for name, result in results.items():
-        print(f"[{name}]\n{result.get('text', '')}\n")
-    print(f"Agents called: {', '.join(results) or 'none'}")
+    print(state.get("answer") or "(no answer)")
+    report = state.get("validation") or {}
+    rounds = report.get("rounds") or []
+    print(f"\nAgents called: {', '.join(results) or 'none'} | rounds: {len(rounds)} | verdict: {report.get('verdict', '-')}")
+    for check in report.get("checks") or []:
+        if check["status"] != "pass":
+            print(f"  {check['agent']}.{check['check']}: {check['status']} {check['detail']}")
 
 
 if __name__ == "__main__":

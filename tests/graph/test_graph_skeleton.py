@@ -1,6 +1,6 @@
 """The graph wiring, tested with fake agents and a fake coordinator. No model calls.
 
-The validator is not on this graph, so these tests stop at each agent's own result.
+The validator checks the results and writes the answer; tests/graph/test_validator.py covers its checks.
 """
 
 from agent.contract import Citation, Result
@@ -40,7 +40,7 @@ def test_only_the_planned_agent_runs():
     assert [name for name, _ in calls] == ["fundamental"]
     assert set(state["results"]) == {"fundamental"}
     assert state["results"]["fundamental"]["text"] == "fundamental answer"
-    assert state.get("answer") is None
+    assert state["answer"] == "fundamental answer"
 
 
 def test_two_agents_each_keep_their_own_result():
@@ -50,7 +50,7 @@ def test_two_agents_each_keep_their_own_result():
     assert set(state["results"]) == {"fundamental", "quant"}
     assert state["results"]["fundamental"]["text"] == "fundamental answer"
     assert state["results"]["quant"]["text"] == "quant answer"
-    assert state.get("answer") is None
+    assert "fundamental answer" in state["answer"] and "quant answer" in state["answer"]
 
 
 def test_the_sub_question_tickers_and_as_of_reach_the_agent():
@@ -89,8 +89,7 @@ def test_a_failing_agent_becomes_a_gap_and_the_others_still_answer():
     assert state["results"]["fundamental"]["text"] == "fundamental answer"
 
 
-def test_the_diagram_names_the_coordinator_and_the_agents_only():
+def test_the_diagram_names_the_coordinator_the_agents_and_the_validator():
     text = mermaid()
-    for name in ("coordinator", *AGENTS):
+    for name in ("coordinator", "validator", "record", *AGENTS):
         assert name in text
-    assert "validator" not in text

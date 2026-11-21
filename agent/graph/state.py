@@ -75,3 +75,4 @@ class PipelineState(TypedDict, total=False):
     answer: str | None            # the text the user reads
     answer_rows: list[dict]       # the data behind the answer, for the dashboard later
     citations: list[dict]         # sources for every number in the answer
+    validation: dict              # every check, per agent and per round; read by evals/ and the dashboard

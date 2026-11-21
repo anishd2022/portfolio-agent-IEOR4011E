@@ -166,7 +166,7 @@ def test_a_revision_sends_the_eps_to_quant_and_does_not_call_fundamental_again()
                 "text": "Diluted EPS is 6.42.",
                 "rows": [{"ticker": "AAPL", "concept": "eps_diluted", "value": 6.42, "display": "6.42"}],
                 "passages": [],
-                "citations": [],
+                "citations": [{"source": "filing", "ticker": "AAPL", "date": "2025-10-31", "id": "0000320193-25-000079"}],
                 "gaps": [],
             }
         },
@@ -210,7 +210,7 @@ def test_a_new_question_drops_the_previous_answer():
     assert "Prior results: none" in message
     assert "Feedback: none" in message
     assert "Coca-Cola" not in message
-    assert state.get("answer") is None
+    assert state["answer"] == "quant answer"
     assert "Coca-Cola" not in state["results"]["quant"]["text"]
     assert set(state["results"]) == {"quant"}
 

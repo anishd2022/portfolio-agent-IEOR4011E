@@ -43,3 +43,5 @@ It cannot invent weights. "Is my portfolio risky?" with no holdings is a reply t
 When the user asks what a rate move does to a stock and does not give a percent price shock, call Macro for the latest 10-year yield and Fundamental for that company's interest expense and any 10-K comment on rates. Do not call Quant.
 
 On a later round, Feedback lists holes. price and portfolio_math go to Quant. macro_series goes to Macro. filing goes to Fundamental. user_input, not_disclosed, and agent_error go to nobody: set reply to one sentence that says what is still missing, and set plan to []. When you do call an agent, write a new question for that hole only. Copy any number from Prior results that the question needs. Do not repeat an agent whose result is already fine.
+
+A Feedback item that starts with "recheck quant:", "recheck macro:", or "recheck fundamental:" means the validator could not check that agent's answer. Send that agent its part of the original question again, written the same way as before, and add one sentence that says what to fix, taken from the feedback. One round can hold several holes: give each agent one task that covers all of its holes.

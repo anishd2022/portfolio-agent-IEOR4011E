@@ -1,11 +1,11 @@
 # Pipeline graph (LangGraph)
 
-Last updated 15 Nov 2026. Framework decided at the 13 Nov catch-up: LangGraph, with the three
+Last updated 21 Nov 2026. Framework decided at the 13 Nov catch-up: LangGraph, with the three
 existing Python subagents as nodes. LangFlow stays a fallback.
 
 The coordinator package is [coordinator.md](coordinator.md). Studio setup and the routing table
-are [langgraph-studio.md](langgraph-studio.md). The validator is not on the graph that runs today.
-`agent/graph/validator.py` is untouched.
+are [langgraph-studio.md](langgraph-studio.md). The validator is on the graph; its checks are in
+[validator.md](validator.md).
 
 ## The flow that runs
 
@@ -15,10 +15,13 @@ graph TD;
 	coordinator -.->|plan| fundamental;
 	coordinator -.->|plan| macro;
 	coordinator -.->|plan| quant;
-	coordinator -.->|reply, or no plan| record;
-	fundamental --> record;
-	macro --> record;
-	quant --> record;
+	coordinator -.->|reply on round 1| record;
+	coordinator -.->|reply or no plan on a revision round| validator;
+	fundamental --> validator;
+	macro --> validator;
+	quant --> validator;
+	validator -.->|feedback, max 2 rounds| coordinator;
+	validator -.->|answer| record;
 	record --> __end__([end]);
 ```
 
@@ -30,29 +33,15 @@ Regenerate the drawing from code with `python -m agent.graph.graph --draw`.
   `agent/macro`, or `agent/quant` changes.
 - If an agent raises an error, its node returns a dict with an `agent_error` gap, so the others
   still answer.
-- `record` appends this turn to `history`. A later question on the same thread can read that
-  history. The same step does not copy the old `results` forward. A new question clears them
-  first, so the previous answer is not joined into the new one.
-- A reply, or an empty plan, skips the agents and still passes through `record`.
-
-## Planned, once the validator is wired
-
-Sanskriti owns that change. It is a later edit to `graph.py`, not a change to the three `handle()`
-functions. The intended shape is the one below. It is not what `build_graph()` compiles today.
-
-```mermaid
-graph TD;
-	__start__([start]) --> coordinator;
-	coordinator -.->|refuse or ask user| __end__([end]);
-	coordinator -.->|plan| fundamental;
-	coordinator -.->|plan| macro;
-	coordinator -.->|plan| quant;
-	fundamental --> validator;
-	macro --> validator;
-	quant --> validator;
-	validator -.->|answer| __end__;
-	validator -.->|gap to fill, max 2 rounds| coordinator;
-```
+- The validator checks every result. A failure another round could fix becomes `feedback`, and the
+  run goes back to the **coordinator**, not straight to one agent: a hole can need a different agent
+  (EPS from Fundamental, then the P/E from Quant) or several at once, and only the coordinator plans.
+  A re-run agent replaces only its own result.
+- After `MAX_REVISIONS` (2) the validator writes the answer from what is there, leaves out any sentence
+  whose number no tool returned, and says what is still missing.
+- `record` appends this turn to `history` and resets `revisions` and `feedback`, so the next message on a
+  Studio thread starts as a new question. A new question clears `results` first.
+- A reply on the first round (refusal or clarifying question) skips the agents and the validator.
 
 ## The shared state (`agent/graph/state.py`)
 
@@ -65,9 +54,10 @@ The agreement between the pieces. Change a field only after the team agrees.
 | `reply` | coordinator | graph (ends the agent step) | a refusal or a clarifying question |
 | `history` | `record` | coordinator | earlier turns on this thread: question, reply, clipped agent text |
 | `results` | agent nodes | coordinator on a revision, later the validator | each agent's dict, keyed by agent name; a re-run replaces only that agent's entry; a new question clears the dict |
-| `feedback` | validator, not written today | coordinator | gaps to fill on the next round |
-| `revisions` | validator, not written today | validator, router | rounds so far; cap `MAX_REVISIONS = 2` |
-| `answer`, `answer_rows`, `citations` | validator, not written today | user, later the dashboard | final text plus the data and sources behind it |
+| `feedback` | validator | coordinator | holes to fill on the next round: a gap kind first, or `recheck <agent>:` |
+| `revisions` | validator; reset by `record` | coordinator, validator, router | rounds so far; cap `MAX_REVISIONS = 2` |
+| `answer`, `answer_rows`, `citations` | validator | user, later the dashboard | final text plus the data and sources behind it |
+| `validation` | validator | `evals/`, later the dashboard | every check per agent and per round, and the verdict |
 
 `GAP_OWNER` in `state.py` maps each gap kind to the agent that can fill it
 (`price`, `portfolio_math` -> quant; `macro_series` -> macro; `filing` -> fundamental;
@@ -81,8 +71,8 @@ validate(state)   -> {"answer": ..., "answer_rows": [...], "citations": [...]}
                   # or {"feedback": [...], "revisions": n + 1}
 ```
 
-`coordinate` is the real router. `validate` is still the placeholder in `validator.py` and the
-graph does not call it. The placeholder's signature stays so it can be wired in later.
+`coordinate` is the real router. `validate` is the code-only validator in `validator.py`; it makes no
+model call unless `VALIDATOR_COMPOSE=model` is set.
 
 ## Who owns which file
 
@@ -93,7 +83,8 @@ graph does not call it. The placeholder's signature stays so it can be wired in 
 | Mo | `agent/quant/` only; the graph calls `quant.handle()` as it is | his own branches |
 
 `state.py`, `graph.py`, and `nodes.py` are the shared wiring. The current graph is the one in
-the first diagram. Replacing the placeholder validator should keep `validate`'s signature.
+the first diagram. The validator was written on the `validator-node` branch for Sanskriti to review and
+own; it keeps the planned signature.
 
 ## Run it
 
@@ -112,5 +103,4 @@ The live commands need `OPENAI_API_KEY` in `.env`. The pytest commands do not. S
 
 - One ticker list for routing, including names the user did not spell as a ticker. Tracked in [coordinator.md](coordinator.md).
 - Better session context than the clipped `history` log. Same file.
-- Keep `answer_rows` and `citations` in the final state once the validator writes them, so the dashboard can draw from them later.
 - Quant's answer path reads `data/quant/prices.parquet`. It does not call Yahoo while it is answering.

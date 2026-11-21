@@ -114,3 +114,73 @@ def portfolio_risk(
                   weight=float(weight), weight_display=d.pct(float(weight), 0), **shared)
         )
     return rows
+
+
+MAX_GRID = 21
+
+
+def portfolio_risk_grid(
+    weight_sets: list,
+    window: str = "5y",
+    start: str | None = None,
+    end: str | None = None,
+    confidence: float = 0.95,
+    horizon_days: int = 1,
+    method: str = "both",
+    notional: float | None = None,
+    seed: int = DEFAULT_SEED,
+    sims: int = DEFAULT_SIMS,
+    as_of=None,
+    snapshot=None,
+) -> list[dict]:
+    """Run portfolio_risk once per weight mix in a single tool call.
+
+    Use this when the question asks for a grid (for example KO from 0% to 100% in
+    10% steps with SPY = 1 − KO). One call stays inside the tool-loop limit; eleven
+    separate portfolio_risk calls do not.
+    """
+    if not isinstance(weight_sets, list) or not weight_sets:
+        raise ValueError("weight_sets is a non-empty list of {ticker: weight} objects")
+    if len(weight_sets) > MAX_GRID:
+        raise ValueError(f"at most {MAX_GRID} weight sets per call; got {len(weight_sets)}")
+
+    rows: list[dict] = []
+    vols: list[tuple[float, dict, str, str]] = []
+    for weights in weight_sets:
+        batch = portfolio_risk(
+            weights, window, start, end, confidence, horizon_days, method, notional,
+            seed=seed, sims=sims, as_of=as_of, snapshot=snapshot,
+        )
+        rows.extend(batch)
+        vol = next(
+            r for r in batch
+            if r.get("ticker") == "PORTFOLIO" and r.get("metric") == "annualized_volatility"
+        )
+        vols.append((float(vol["value"]), vol["weights"], vol["weights_display"], vol["display"]))
+
+    best_value, best_weights, best_display, best_vol = min(vols, key=lambda item: item[0])
+    first = rows[0]["start"]
+    last = rows[0]["end"]
+    n = rows[0]["n_obs"]
+    rows.append(
+        d.row(
+            "risk",
+            "PORTFOLIO",
+            "lowest_vol_mix",
+            best_value,
+            best_vol,
+            first,
+            last,
+            n,
+            snapshot,
+            weights=best_weights,
+            weights_display=best_display,
+            n_mixes=len(weight_sets),
+            window=window if not start else "custom",
+            confidence=confidence,
+            confidence_display=d.pct(confidence, 0),
+            horizon_days=int(horizon_days),
+            rebalancing="daily",
+        )
+    )
+    return rows

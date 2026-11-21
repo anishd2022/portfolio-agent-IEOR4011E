@@ -11,7 +11,7 @@ import pytest
 
 from agent.quant.tools.market import correlation, get_price, return_stats
 from agent.quant.tools.multiples import compute_multiple
-from agent.quant.tools.portfolio import portfolio_risk
+from agent.quant.tools.portfolio import portfolio_risk, portfolio_risk_grid
 from agent.quant.tools.stress import stress_test
 
 AS_OF = "2024-12-31"
@@ -132,6 +132,27 @@ def test_notional_gives_a_dollar_loss(snapshot):
                               snapshot=snapshot), "var", method="historical")
     assert var["loss_amount"] == pytest.approx(var["value"] * 1_000_000)
     assert var["loss_display"].startswith("$")
+
+
+def test_portfolio_risk_grid_covers_every_mix_and_marks_lowest_vol(snapshot):
+    sets = [{"AAA": w, "BBB": 1 - w} for w in (0.0, 0.3, 0.6, 1.0)]
+    rows = portfolio_risk_grid(sets, "1y", method="historical", notional=50_000, as_of=AS_OF, snapshot=snapshot)
+    mixes = {r["weights_display"] for r in rows if r["metric"] == "annualized_volatility" and r["ticker"] == "PORTFOLIO"}
+    assert mixes == {"AAA 0%, BBB 100%", "AAA 30%, BBB 70%", "AAA 60%, BBB 40%", "AAA 100%, BBB 0%"}
+    best = _one(rows, "lowest_vol_mix", "PORTFOLIO")
+    vols = [
+        r for r in rows
+        if r["metric"] == "annualized_volatility" and r["ticker"] == "PORTFOLIO"
+    ]
+    assert best["value"] == min(r["value"] for r in vols)
+    assert best["n_mixes"] == 4
+
+
+def test_portfolio_risk_grid_refuses_an_empty_or_oversized_list(snapshot):
+    with pytest.raises(ValueError, match="weight_sets"):
+        portfolio_risk_grid([], "1y", as_of=AS_OF, snapshot=snapshot)
+    with pytest.raises(ValueError, match="at most 21"):
+        portfolio_risk_grid([{"AAA": 1.0}] * 22, "1y", as_of=AS_OF, snapshot=snapshot)
 
 
 @pytest.mark.parametrize("weights", [{}, None, {"AAA": 0.6, "BBB": 0.3}])

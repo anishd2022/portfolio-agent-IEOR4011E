@@ -1,6 +1,6 @@
 # Validator agent
 
-Last updated 21 Nov 2026. Written on the `validator-node` branch for Sanskriti to review and own.
+Last updated 21 Nov 2026. Merged in PR #16. Sanskriti owns it from here.
 
 The loop and the guardrails are in [master.md](master.md); the wiring is in [graph.md](graph.md).
 The code is `agent/graph/validator.py`; the tests are `tests/graph/test_validator.py`.

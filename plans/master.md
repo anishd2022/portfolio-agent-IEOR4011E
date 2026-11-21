@@ -8,7 +8,7 @@ The other plans in this folder:
 - [Coordinator](coordinator.md). Routing runs. Tickers and session context are still open. Studio notes are in [langgraph-studio.md](langgraph-studio.md).
 - [Quant](quant.md). Mo. Filled in; v1 built.
 - [Macro](macro.md). Built. Six FRED series, local snapshot.
-- [Validator](validator.md). Code checks and the revision loop written on `validator-node` (PR #16), for Sanskriti to review and own.
+- [Validator](validator.md). On the graph since 21 Nov (PR #16): code checks and the revision loop. Sanskriti owns it from here.
 
 This file is the architecture. Agent-specific build notes live in that agent's file. If the two disagree, this file wins on how the pieces connect, and the agent file wins on how that agent works inside its own boundary.
 
@@ -142,7 +142,7 @@ Final_Project/
 
 `data/` is gitignored except a small public sample a grader can run. EDGAR text is public, so a Fundamental sample can be committed. Raw WRDS extracts cannot. The licence forbids redistributing them and forbids putting them in a public repo.
 
-`agent/quant/`, `agent/macro/`, and `agent/coordinator/` are real packages. There is no `agent/validator/` package. The validator is `agent/graph/validator.py`; PR #16 replaces the placeholder with code checks and puts it on the graph.
+`agent/quant/`, `agent/macro/`, and `agent/coordinator/` are real packages. There is no `agent/validator/` package. The validator is `agent/graph/validator.py`; Since PR #16 it holds the code checks and is on the graph.
 
 ## Build order
 
@@ -154,7 +154,7 @@ Each step is runnable on its own.
 4. The shared query list in `tests/queries.yaml`. The file is written. Fundamental's rows are asserted through the tools. The Quant, Macro, duration, and refusal rows are named and not executed yet.
 5. Quant, then Macro, each with its own `data/` folder, system prompt, and `handle.py`, using the same result type and the same tool-calling loop.
 6. The coordinator, which calls the three `handle()` functions and does not write the user-facing answer. In progress. `route()` picks a subset of the three agents and rewrites each question. `ask_financial_agent.py` and the LangGraph `pipeline` graph both call it. Each agent's text is printed on its own. Ticker resolution and session context are the open work, in [coordinator.md](coordinator.md).
-7. The validator. Code checks and the agent revision loop are written (PR #16, in review): format, empty, numbers traced to tool output, citations, as-of leaks, gaps, and data warnings; feedback goes to the coordinator, at most two rounds. The human feedback loop and an AI grader for clarity are still to build.
+7. The validator. Code checks and the agent revision loop are on the graph (PR #16, merged 21 Nov): format, empty, numbers traced to tool output, citations, as-of leaks, gaps, and data warnings; feedback goes to the coordinator, at most two rounds. The human feedback loop and an AI grader for clarity are still to build.
 
 The coordinator's framework is LangGraph, chosen 13 Nov. It wraps the three `handle()` calls. It does not replace the tools. Each subagent's loop is the short Python loop in `agent/loop.py`. The tools stay plain Python, and their tests stay free of the chat model.
 
@@ -166,7 +166,7 @@ Proposed 21 Nov 2026 by Mo; confirm owners and dates with the team. Deadlines: *
 | --- | --- | --- | --- |
 | 0. Fixes evaluation depends on | 21-22 Nov | Flag runs that hit the 8-call limit; temperature 0 for evaluation runs; resolver "Do" fix and a `window` on factor-stress rows; tool descriptions that say what, when and when not | Mo; each agent's owner for its descriptions |
 | 1. Coverage of ~500 companies | 21-24 Nov | Statement numbers for all 503 from `companyfacts.zip`; keyword (BM25) search over all 498 parsed 10-Ks combined with semantic search; decide where the vectors live (all companies are about 450 MB, GitHub's limit is 100 MB); embed the rest on a free GPU; query rewriting into filing wording (from the class's improved Flow C) | MinSung, Anish |
-| 2. Validator and revision loop | 22-26 Nov | Review and merge PR #16; Sanskriti decides the rules and owns the file from here | Sanskriti, Anish |
+| 2. Validator and revision loop | 22-26 Nov | PR #16 is merged; Sanskriti reviews the rules, decides what is still missing (AI grader for clarity, opinion labels) and owns the file from here | Sanskriti, Anish |
 | 3. Evaluations and baselines | 21-27 Nov | Labelled questions written by people before the harness; `evals/` with per-node, path and full-pipeline scores (correct refusals credited); baselines: a plain model with no tools and a single agent with every tool; search recall@5; LangSmith traces; an AI grader checked against ~30 human grades | Sanskriti, everyone for labels |
 | 4. Quant and Macro additions | 22 Nov - 2 Dec | Before 27 Nov: more metrics, more VaR methods, `backtest_var`. After the exam: `optimize_weights`, the rate shock, a volatility forecast. Macro: look-ahead test, rate series for Quant. See [quant.md](quant.md) | Mo, Cheryl |
 | 5. Write-up | 1-6 Dec | Slides, then the report: results tables, coverage, limitations, the AI-use log | Everyone |
@@ -235,4 +235,4 @@ Fundamental's own unit tests, which never call the chat provider, are listed in 
 - 12 Nov 2026. The latest 10-K for each frozen company that has filed one is `document.md` in the repo, 498 filings. The chunks cut from those files are `data/fundamentals/chunks.parquet`. A pull brings the text and the chunks. Vectors for 21 companies are in `data/fundamentals/embeddings-sample.parquet`: AAPL, AMZN, BA, CAT, COST, CSCO, DE, DIS, GOOG, HD, JNJ, JPM, KO, MSFT, NKE, NVDA, PEP, PFE, PG, UNH, WMT. A question reads that file. HONA and VYLR have no annual report.
 - 15 Nov 2026. The coordinator routes. LangGraph's `pipeline` graph and `ask_financial_agent.py` call the same `route()`. The graph stops after the planned agents and keeps a short thread history. It does not call the validator. A new question does not reprint the previous agent's answer. Resolving tickers the user left implicit, and a better session history, are still open.
 - 16 Nov 2026. Quant's price snapshot is refreshed with `python -m agent.quant.ingest --update`: recent days plus history back to `--start`, joined on returns. Live fetching while answering is allowed for Quant only behind `QUANT_LIVE_FETCH=1` (off by default, off for evaluation); every row that uses a live day says so. The Studio graphs (fundamental, quant, macro) take `as_of` from the run's input and report `as_of_used`.
-- 21 Nov 2026. Validator written with code checks and wired in (PR #16, `validator-node`); its revision goes to the coordinator, which re-plans and may call several agents, at most two rounds. The plan to the final delivery added above, with owners. A News & Sentiment agent is proposed for after the exam, from RSS, NYT and GDELT, not X or WSJ.
+- 21 Nov 2026. Validator with code checks merged and on the graph (PR #16); its revision goes to the coordinator, which re-plans and may call several agents, at most two rounds. The plan to the final delivery added above, with owners. A News & Sentiment agent is proposed for after the exam, from RSS, NYT and GDELT, not X or WSJ.

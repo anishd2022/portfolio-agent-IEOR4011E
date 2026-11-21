@@ -223,6 +223,47 @@ def _parse(raw: str, allowed: set[str]) -> tuple[str | None, list[Task]]:
             if not tickers:
                 continue
         plan.append(Task(agent, question, tuple(tickers)))
+    plan = [
+        Task(item["agent"], item["question"], tuple(item["tickers"]))
+        for item in collapse_plan([task.as_dict() for task in plan])
+    ]
     if not plan:
         return _UNROUTED, []
     return None, plan
+
+
+def collapse_plan(tasks: list[dict]) -> list[dict]:
+    """One entry per agent. A second entry joins that agent's question and tickers.
+
+    The pipeline keeps one result per agent, so two fundamental tasks would keep
+    only the later company's answer. One task with both tickers is the shape
+    handle() already accepts.
+    """
+    order: list[str] = []
+    kept: dict[str, dict] = {}
+    for task in tasks:
+        if not isinstance(task, dict):
+            continue
+        agent = task.get("agent")
+        question = str(task.get("question") or "").strip()
+        if agent not in AGENTS or not question:
+            continue
+        tickers = [str(ticker) for ticker in (task.get("tickers") or []) if str(ticker)]
+        if agent not in kept:
+            order.append(agent)
+            kept[agent] = {"agent": agent, "question": question, "tickers": tickers}
+            continue
+        current = kept[agent]
+        current["question"] = _join_questions(current["question"], question)
+        for ticker in tickers:
+            if ticker not in current["tickers"]:
+                current["tickers"].append(ticker)
+    return [kept[name] for name in order]
+
+
+def _join_questions(left: str, right: str) -> str:
+    if not right or right == left or right in left:
+        return left
+    if left in right:
+        return right
+    return f"{left} {right}"

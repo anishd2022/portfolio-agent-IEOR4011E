@@ -22,7 +22,7 @@ from typing import Callable
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
-from agent.coordinator.route import remember
+from agent.coordinator.route import collapse_plan, remember
 from agent.graph import coordinator as coordinator_module
 from agent.graph.validator import make_validator
 from agent.graph.nodes import Handler, default_handlers, make_agent_node
@@ -89,7 +89,7 @@ def _after_coordinator(state: PipelineState):
     revising = (state.get("revisions") or 0) > 0
     if state.get("reply"):
         return "validator" if revising else "record"
-    plan = state.get("plan") or []
+    plan = collapse_plan(state.get("plan") or [])
     if not plan:
         return "validator" if revising else "record"
     as_of = state.get("as_of")

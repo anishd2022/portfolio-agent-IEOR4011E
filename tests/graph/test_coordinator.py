@@ -98,6 +98,62 @@ def test_two_agents_get_different_questions_and_macro_gets_no_tickers():
     assert dict(calls)["macro"].tickers == ()
 
 
+def test_two_tasks_for_one_agent_become_one_task_with_both_companies():
+    raw = json.dumps({
+        "reply": None,
+        "plan": [
+            {
+                "agent": "fundamental",
+                "question": "What was Microsoft's revenue for the latest annual period?",
+                "tickers": ["MSFT"],
+            },
+            {
+                "agent": "fundamental",
+                "question": "What was Coca-Cola's revenue for the latest annual period?",
+                "tickers": ["KO"],
+            },
+        ],
+    })
+    out = coordinate(
+        {"question": "What was Microsoft's revenue last year? What about Coca-Cola's?"},
+        model=FakeModel(raw),
+    )
+    assert out["plan"] == [{
+        "agent": "fundamental",
+        "question": (
+            "What was Microsoft's revenue for the latest annual period? "
+            "What was Coca-Cola's revenue for the latest annual period?"
+        ),
+        "tickers": ["MSFT", "KO"],
+    }]
+
+
+def test_the_graph_runs_one_agent_once_when_the_plan_lists_it_twice():
+    calls = []
+    graph = build_graph(
+        coordinate=lambda state: {
+            "plan": [
+                {
+                    "agent": "fundamental",
+                    "question": "What was Microsoft's revenue for the latest annual period?",
+                    "tickers": ["MSFT"],
+                },
+                {
+                    "agent": "fundamental",
+                    "question": "What was Coca-Cola's revenue for the latest annual period?",
+                    "tickers": ["KO"],
+                },
+            ],
+        },
+        handlers=_handlers(calls),
+    )
+    ask("What was Microsoft's revenue last year? What about Coca-Cola's?", graph=graph)
+    assert [name for name, _ in calls] == ["fundamental"]
+    _, request = calls[0]
+    assert request.tickers == ("MSFT", "KO")
+    assert "Microsoft" in request.question and "Coca-Cola" in request.question
+
+
 def test_an_unknown_agent_and_a_bad_ticker_are_dropped():
     raw = json.dumps({
         "reply": None,

@@ -23,6 +23,15 @@ LIMIT = 8
 OPENAI_MODEL = "gpt-5.6-luna"
 OPENAI_BASE_URL = "https://api.openai.com/v1"
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+# A number in answer text with its scale word or suffix and an optional percent sign:
+# "47 billion", "$47.0B", "45,684 million", "48.8%". A one-letter suffix must touch the digits.
+_QUANTITY = re.compile(
+    r"(\d[\d,]*(?:\.\d+)?)"
+    r"(?:\s*(?i:(trillion|billion|million|thousand|tn|bn|mn))\b|([TBMK])\b)?"
+    r"(\s*(?:%|(?i:percent)\b))?"
+)
+_SCALES = {"thousand": 1e3, "k": 1e3, "million": 1e6, "mn": 1e6, "m": 1e6,
+           "billion": 1e9, "bn": 1e9, "b": 1e9, "trillion": 1e12, "tn": 1e12, "t": 1e12}
 
 
 @dataclass
@@ -115,9 +124,15 @@ def run_tool_loop(system: str, user: str, tools: list[Tool], model, limit: int =
                 ],
             }
         )
-        for call in calls:
+        for position, call in enumerate(calls):
             if executed >= limit:
-                return _finish(turn.text, traces)
+                for skipped in calls[position:]:  # every tool call needs a reply before the next turn
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": skipped.id,
+                        "content": _payload({"error": "not run: the tool call limit was reached"}),
+                    })
+                return _last_word(model, messages, traces)
             trace = _execute(by_name, call)
             traces.append(trace)
             executed += 1
@@ -129,13 +144,53 @@ def run_tool_loop(system: str, user: str, tools: list[Tool], model, limit: int =
                 }
             )
         if executed >= limit:
-            return _finish(turn.text, traces)
+            return _last_word(model, messages, traces)
+
+
+def _last_word(model, messages: list[dict], traces: list[Trace]) -> LoopResult:
+    """The call limit was hit: ask once more, with no tools, for the answer from the results so far.
+
+    Without this the loop ended on a tool-call turn and the agent's text was empty.
+    """
+    messages.append({
+        "role": "user",
+        "content": "The tool call limit is reached. Answer now from the tool results above, without calling tools.",
+    })
+    try:
+        turn = model.complete(messages, [])
+    except Exception:  # a failed last call leaves the text empty, as before
+        return _finish(None, traces)
+    return _finish(turn.text, traces)
 
 
 def unknown_numbers(text: str, records: object) -> tuple[str, ...]:
-    """The numbers in text that no tool returned, in order of appearance."""
-    allowed = {_normalize(token) for token in _NUMBER.findall(_payload(records))}
-    return tuple(token for token in _NUMBER.findall(text) if _normalize(token) not in allowed)
+    """The numbers in text that no tool returned, in order of appearance.
+
+    Values are compared, not strings: "47 billion" and "$47.0B" match 47000000000, and "48.8%"
+    matches a ratio stored as 0.487856. A number may be rounded to the decimals it shows
+    ("45.7 billion" for 45,684,000,000), but "12%" does not match 11.24%.
+    """
+    values = {abs(float(token.replace(",", ""))) for token in _NUMBER.findall(_payload(records))}
+    unknown = []
+    for match in _QUANTITY.finditer(text):
+        number, word, letter, percent = match.groups()
+        scale = _SCALES[(word or letter).lower()] if (word or letter) else None
+        if not _traced(number, scale, bool(percent), values):
+            unknown.append(number)
+    return tuple(unknown)
+
+
+def _traced(number: str, scale: float | None, percent: bool, values: set[float]) -> bool:
+    """True if some tool value, written in this number's unit, rounds to it."""
+    shown = float(number.replace(",", ""))
+    decimals = len(number.split(".")[1]) if "." in number else 0
+    tolerance = 0.5 * 10 ** -decimals + 1e-9 * max(1.0, shown)
+    units = [1.0]  # a tool may already return the shown form ("11.24%", "45.7")
+    if scale:
+        units.append(scale)
+    if percent:
+        units.append(0.01)  # a ratio stored as a fraction
+    return any(abs(value / unit - shown) <= tolerance for value in values for unit in units)
 
 
 def live_model():
@@ -223,13 +278,6 @@ def _shrink(value: object):
     if isinstance(value, (list, tuple)):
         return [_shrink(item) for item in value]
     return value
-
-
-def _normalize(token: str) -> str:
-    cleaned = token.replace(",", "")
-    if "." in cleaned:
-        cleaned = cleaned.rstrip("0").rstrip(".")
-    return cleaned
 
 
 def _env_file() -> Path:

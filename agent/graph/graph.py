@@ -3,7 +3,7 @@
 The validator checks every result (agent/graph/validator.py). When a check fails that
 another round could fix, it sends feedback back to the coordinator, which re-plans and
 may call several agents. After MAX_REVISIONS rounds the validator writes the answer from
-what is there and says what is still missing.
+what is there; what is still missing goes in validation["notes"].
 
 Run a question end to end (needs OPENAI_API_KEY in .env, because the real subagents call the model):
 
@@ -38,7 +38,8 @@ def build_graph(
 
     Tests pass a fake coordinate and fake handlers so nothing calls OpenAI.
     Leave them as None to use the coordinator in this package and the real subagents.
-    The default validator makes no model call unless VALIDATOR_COMPOSE=model is set.
+    The default validator calls the chat model once (or up to three times) to compose the answer;
+    set VALIDATOR_COMPOSE=stitch to skip that call.
     """
     coordinate = coordinate or coordinator_module.coordinate
     handlers = handlers or default_handlers()

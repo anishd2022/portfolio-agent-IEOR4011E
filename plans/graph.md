@@ -38,7 +38,7 @@ Regenerate the drawing from code with `python -m agent.graph.graph --draw`.
   (EPS from Fundamental, then the P/E from Quant) or several at once, and only the coordinator plans.
   A re-run agent replaces only its own result.
 - After `MAX_REVISIONS` (2) the validator writes the answer from what is there, leaves out any sentence
-  whose number no tool returned, and says what is still missing.
+  whose number no tool returned. What is still missing goes in `validation["notes"]`.
 - `record` appends this turn to `history` and resets `revisions` and `feedback`, so the next message on a
   Studio thread starts as a new question. A new question clears `results` first.
 - A reply on the first round (refusal or clarifying question) skips the agents and the validator.
@@ -71,8 +71,9 @@ validate(state)   -> {"answer": ..., "answer_rows": [...], "citations": [...]}
                   # or {"feedback": [...], "revisions": n + 1}
 ```
 
-`coordinate` is the real router. `validate` is the code-only validator in `validator.py`; it makes no
-model call unless `VALIDATOR_COMPOSE=model` is set.
+`coordinate` is the real router. `validate` is the validator in `validator.py`: its checks are code, and
+it makes one chat-model call (up to three with retries) to compose the answer unless
+`VALIDATOR_COMPOSE=stitch` is set.
 
 ## Who owns which file
 

@@ -24,6 +24,27 @@ def test_a_number_missing_from_the_tool_is_listed_not_shown():
     assert found == ("123456789",)
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Revenue was 47 billion.",
+        "Revenue was $47,000 million.",
+        "Revenue was $47.0B.",
+        "Revenue was 47000000000.",
+        "Gross margin was 46.91%.",
+    ],
+)
+def test_a_number_in_another_unit_or_as_a_percent_is_the_same_value(text):
+    assert unknown_numbers(text, [{"value": 47000000000.0}, {"value": 0.4691}]) == ()
+
+
+def test_a_number_rounded_to_its_shown_decimals_is_traced_and_a_wrong_one_is_not():
+    records = [{"value": 45684000000.0}, {"value": 0.487856}, {"display": "11.24%"}]
+    assert unknown_numbers("Revenue was $45.7 billion and the margin 48.8%.", records) == ()
+    assert unknown_numbers("SPY returned 12%.", records) == ("12",)
+    assert unknown_numbers("Revenue was 46 billion.", [{"value": 47000000000.0}]) == ("46",)
+
+
 def test_the_answer_text_is_unchanged_and_unverified_numbers_are_recorded():
     model = ScriptedModel([
         ModelTurn(tool_calls=(ToolCall("ping", {}),)),
@@ -43,8 +64,8 @@ def test_the_ninth_call_is_not_run():
         ran.append(1)
         return {"n": len(ran)}
 
-    turns = [ModelTurn(tool_calls=(ToolCall("ping", {}),)) for _ in range(9)]
-    model = ScriptedModel(turns)
+    turns = [ModelTurn(tool_calls=(ToolCall("ping", {}),)) for _ in range(8)]
+    model = ScriptedModel(turns + [ModelTurn(text="The count reached 8.")])
     result = run_tool_loop(
         "system",
         "user",
@@ -53,7 +74,21 @@ def test_the_ninth_call_is_not_run():
     )
     assert isinstance(result, LoopResult)
     assert len(ran) == 8
-    assert len(model.turns) == 1
+    assert result.text == "The count reached 8."
+    assert "tool call limit is reached" in model.seen[-1][-1]["content"]
+
+
+def test_calls_past_the_limit_in_one_turn_are_answered_not_run():
+    ran = []
+    calls = tuple(ToolCall("ping", {}, id=f"c{i}") for i in range(10))
+    model = ScriptedModel([ModelTurn(tool_calls=calls), ModelTurn(text="Done.")])
+    tool = Tool("ping", "count", {"type": "object", "properties": {}}, lambda: ran.append(1) or {"n": len(ran)})
+    result = run_tool_loop("system", "user", [tool], model)
+    assert len(ran) == 8
+    assert result.text == "Done."
+    replies = [m for m in model.seen[-1] if m.get("role") == "tool"]
+    assert len(replies) == 10
+    assert all("not run" in m["content"] for m in replies[8:])
 
 
 def test_live_model_is_refused_without_the_env(monkeypatch, tmp_path):

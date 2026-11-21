@@ -30,6 +30,7 @@ class Citation:
     form: str = ""
     period_end: str = ""
     concept: str = ""
+    label: str = ""  # short reference for the user's answer, e.g. "MSFT 10-K FY26"; optional
 
 
 @dataclass(frozen=True)

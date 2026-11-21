@@ -278,3 +278,19 @@ def _one_citation(result, concept):
     matches = [citation for citation in result.citations if citation.concept == concept]
     assert len(matches) == 1
     return matches[0]
+
+
+def test_a_filing_citation_is_labelled_with_its_form_and_fiscal_year():
+    from agent.fundamental.handle import _citations
+
+    def row(ticker, form, accession):
+        return {"ticker": ticker, "form": form, "accession": accession, "found": True,
+                "filing_date": "x", "period_end": "y", "concept": "revenue"}
+
+    labels = [c.label for c in _citations([
+        row("MSFT", "10-K", "0001193125-26-323660"),
+        row("HD", "10-K", "0001628280-26-019436"),
+        row("MSFT", "10-Q", "0001193125-26-436133"),
+        row("KO", "10-K", "not-in-the-snapshot"),
+    ])]
+    assert labels == ["MSFT 10-K FY26", "HD 10-K FY25", "MSFT 10-Q Q1 FY27", "KO 10-K"]

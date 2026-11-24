@@ -7,8 +7,9 @@ Run from the repo root:
 
 Type a question only. The coordinator routes it, the planned agents run, and the
 validator checks their results. A check another round could fix goes back to the
-coordinator. The script then prints the one answer the validator wrote. A blank
-line ends the session. Until then a later question can refer to an earlier one.
+coordinator. When the checks pass, the compiler writes the one answer this script
+prints. A blank line ends the session. Until then a later question can refer to an
+earlier one.
 """
 
 import sys

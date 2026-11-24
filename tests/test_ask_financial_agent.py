@@ -12,9 +12,10 @@ from ask_financial_agent import ask
 
 
 @pytest.fixture(autouse=True)
-def _no_composer(monkeypatch):
-    """The validator composes with the chat model unless this is set. Tests stitch."""
+def _no_models(monkeypatch):
+    """Live runs call the content judge and the compiler. Tests turn both off."""
     monkeypatch.setenv("VALIDATOR_COMPOSE", "stitch")
+    monkeypatch.setenv("VALIDATOR_JUDGE", "off")
 
 
 class FakeModel:
@@ -125,6 +126,64 @@ def test_two_companies_for_one_agent_are_one_call(capsys):
     assert out.count("fundamental:") == 1
     assert "MSFT, KO" in out
     assert set(outcome["results"]) == {"fundamental"}
+
+
+def test_a_pass_prints_the_compiled_answer(capsys):
+    plan = {
+        "reply": None,
+        "plan": [{
+            "agent": "fundamental",
+            "question": "KO revenue for the latest annual period",
+            "tickers": ["KO"],
+        }],
+    }
+    outcome = ask(
+        "What was Coca-Cola's revenue last year?",
+        model=FakeModel(json.dumps(plan)),
+        handlers=_handlers([]),
+    )
+    out = capsys.readouterr().out
+    assert "fundamental answer" in out
+    assert "verdict: pass" in out
+    assert "Sent back:" not in out
+    assert outcome["answer"] == "fundamental answer"
+
+
+def test_a_content_failure_prints_sent_back_and_then_the_answer(capsys, monkeypatch):
+    from agent.graph.graph import build_graph as real_build
+    from agent.graph.validator import make_validator
+
+    judge_calls = []
+
+    def judge(question, plan, results):
+        judge_calls.append(1)
+        if len(judge_calls) == 1:
+            return {"pass": False, "problems": [{"agent": "fundamental", "problem": "MSFT was asked for and is missing."}]}
+        return {"pass": True}
+
+    def build(**kwargs):
+        kwargs["validate"] = make_validator(judge=judge)
+        return real_build(**kwargs)
+
+    monkeypatch.setattr("ask_financial_agent.build_graph", build)
+    plan = {
+        "reply": None,
+        "plan": [{
+            "agent": "fundamental",
+            "question": "KO revenue for the latest annual period",
+            "tickers": ["KO"],
+        }],
+    }
+    ask(
+        "What was Coca-Cola's revenue last year?",
+        model=FakeModel(json.dumps(plan)),
+        handlers=_handlers([]),
+    )
+    out = capsys.readouterr().out
+    assert "Sent back:" in out
+    assert "recheck fundamental: MSFT was asked for and is missing." in out
+    assert "fundamental answer" in out
+    assert "Agents called: fundamental" in out
 
 
 def test_a_reply_prints_and_calls_no_agent(capsys):

@@ -1,9 +1,10 @@
-"""Wire the pipeline: coordinator -> planned subagents in parallel -> validator -> answer.
+"""Wire the pipeline: coordinator -> planned subagents in parallel -> validator -> compiler -> answer.
 
 The validator checks every result (agent/graph/validator.py). When a check fails that
 another round could fix, it sends feedback back to the coordinator, which re-plans and
-may call several agents. After MAX_REVISIONS rounds the validator writes the answer from
-what is there; what is still missing goes in validation["notes"].
+may call several agents. When feedback is empty, the compiler (agent/graph/compiler.py)
+writes the answer. After MAX_REVISIONS rounds the compiler still writes from what is
+there; what is still missing goes in validation["notes"].
 
 Run a question end to end (needs OPENAI_API_KEY in .env, because the real subagents call the model):
 
@@ -24,6 +25,7 @@ from langgraph.types import Send
 
 from agent.coordinator.route import collapse_plan, remember
 from agent.graph import coordinator as coordinator_module
+from agent.graph.compiler import make_compiler
 from agent.graph.validator import make_validator
 from agent.graph.nodes import Handler, default_handlers, make_agent_node
 from agent.graph.state import AGENTS, PipelineState
@@ -33,30 +35,34 @@ def build_graph(
     coordinate: Callable[[PipelineState], dict] | None = None,
     handlers: dict[str, Handler] | None = None,
     validate: Callable[[PipelineState], dict] | None = None,
+    compiler: Callable[[PipelineState], dict] | None = None,
 ):
     """Build and compile the pipeline.
 
     Tests pass a fake coordinate and fake handlers so nothing calls OpenAI.
     Leave them as None to use the coordinator in this package and the real subagents.
-    The default validator calls the chat model once (or up to three times) to compose the answer;
-    set VALIDATOR_COMPOSE=stitch to skip that call.
+    The validator calls the content judge unless VALIDATOR_JUDGE=off. The compiler calls
+    the chat model unless VALIDATOR_COMPOSE=stitch.
     """
     coordinate = coordinate or coordinator_module.coordinate
     handlers = handlers or default_handlers()
     validate = validate or make_validator()
+    compiler = compiler or make_compiler()
 
     graph = StateGraph(PipelineState)
     graph.add_node("coordinator", coordinate)
     graph.add_node("validator", validate)
+    graph.add_node("compiler", compiler)
     graph.add_node("record", record_turn)
     for name in AGENTS:
         graph.add_node(name, make_agent_node(name, handlers[name]))
         graph.add_edge(name, "validator")
+    graph.add_edge("compiler", "record")
     graph.add_edge("record", END)
 
     graph.add_edge(START, "coordinator")
     graph.add_conditional_edges("coordinator", _after_coordinator, [*AGENTS, "validator", "record"])
-    graph.add_conditional_edges("validator", _after_validator, ["coordinator", "record"])
+    graph.add_conditional_edges("validator", _after_validator, ["coordinator", "compiler"])
     return graph.compile()
 
 
@@ -97,8 +103,8 @@ def _after_coordinator(state: PipelineState):
 
 
 def _after_validator(state: PipelineState):
-    """Feedback means one more round through the coordinator; an answer means done."""
-    return "coordinator" if state.get("feedback") else "record"
+    """Feedback means one more round through the coordinator. Otherwise the compiler writes the answer."""
+    return "coordinator" if state.get("feedback") else "compiler"
 
 
 def ask(question: str, tickers: tuple[str, ...] = (), as_of: str | None = None, graph=None) -> PipelineState:

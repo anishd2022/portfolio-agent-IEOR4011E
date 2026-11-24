@@ -69,9 +69,10 @@ class PipelineState(TypedDict, total=False):
     # Written by the agent nodes.
     results: Annotated[dict[str, dict], merge_results]  # read by the validator
 
-    # Written by the validator.
+    # Written by the validator. The compiler adds validation["answer"] and may append notes.
     feedback: list[str]           # gaps to fill on the next round; read by the coordinator
     revisions: int                # rounds so far; read by the validator and the router
+    # Written by the compiler, after the validator has stopped sending feedback.
     answer: str | None            # the text the user reads
     answer_rows: list[dict]       # the data behind the answer, for the dashboard later
     citations: list[dict]         # sources for every number in the answer

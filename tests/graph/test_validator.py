@@ -35,13 +35,13 @@ def _failed(out):
 # ---------------------------------------------------------------- single checks
 
 
-def test_a_clean_result_becomes_the_answer_with_its_rows_and_citations():
+def test_a_pass_returns_no_feedback_and_no_answer():
     out = validate(_state({"quant": _result("SPY returned 11.24% over the year to 2026-11-10.")}))
-    assert out["answer"] == "SPY returned 11.24% over the year to 2026-11-10."
-    assert out["citations"] == [CITE]
-    assert out["answer_rows"][0]["agent"] == "quant"
-    assert out["validation"]["verdict"] == "pass"
+    assert "answer" not in out
+    assert "answer_rows" not in out
+    assert "citations" not in out
     assert out["feedback"] == []
+    assert out["validation"]["verdict"] == "pass"
 
 
 def test_a_number_no_tool_returned_sends_the_agent_back_through_the_coordinator():
@@ -53,12 +53,11 @@ def test_a_number_no_tool_returned_sends_the_agent_back_through_the_coordinator(
     assert out["validation"]["verdict"] == "revise"
 
 
-def test_after_the_last_round_the_unchecked_sentence_is_left_out_and_said():
+def test_after_the_last_round_a_failure_is_a_note_and_not_another_round():
     out = validate(_state({"quant": _result("SPY returned 11.24%. Its VaR is 1.85%.")}, revisions=MAX_REVISIONS))
-    assert out["answer"].startswith("SPY returned 11.24%.")
-    assert "1.85" not in out["answer"]
-    assert "Still missing" not in out["answer"]
-    assert "Left out 1 statement with a number no tool returned." in out["validation"]["notes"]
+    assert out["feedback"] == []
+    assert "answer" not in out
+    assert any("Market data could not be fully checked" in note for note in out["validation"]["notes"])
     assert out["validation"]["verdict"] == "answered_with_failures"
 
 
@@ -66,7 +65,7 @@ def test_numbers_from_the_question_years_and_small_counts_are_not_flagged():
     question = "What is the 5-year VaR of a 60/40 SPY/TLT portfolio in 2026?"
     text = "For the 60/40 portfolio over 5 years in 2026, SPY returned 11.24% (3 checks)."
     out = validate(_state({"quant": _result(text)}, question=question))
-    assert "answer" in out and not _failed(out)
+    assert out["feedback"] == [] and not _failed(out)
 
 
 def test_a_gap_another_agent_owns_goes_to_the_coordinator_with_its_kind_first():
@@ -80,8 +79,7 @@ def test_a_gap_whose_owner_already_answered_in_this_run_is_not_sent_back():
     fundamental = _result("Diluted EPS is 6.42.", rows=[{"ticker": "AAPL", "concept": "eps_diluted", "display": "6.42"}],
                           gaps=[{"kind": "price", "name": "AAPL YTD return"}])
     out = validate(_state({"fundamental": fundamental, "quant": _result("SPY returned 11.24%.")}))
-    assert "feedback" not in out or out["feedback"] == []
-    assert "answer" in out
+    assert out["feedback"] == []
     gap_checks = [c for c in out["validation"]["checks"] if c["agent"] == "fundamental" and c["check"] == "gaps"]
     assert gap_checks[0]["status"] == "note" and "filled by quant" in gap_checks[0]["detail"]
     assert out["validation"]["notes"] == []
@@ -109,7 +107,7 @@ def test_a_failed_agent_is_reported_and_the_others_still_answer():
                   "citations": [], "gaps": [{"kind": "agent_error", "name": "macro"}]},
         "quant": _result("SPY returned 11.24%."),
     }))
-    assert "SPY returned 11.24%." in out["answer"]
+    assert out["feedback"] == []
     assert any("The macro agent failed" in note for note in out["validation"]["notes"])
 
 
@@ -139,7 +137,8 @@ def test_a_data_warning_on_a_row_is_passed_on_to_the_user():
 def test_a_result_object_is_accepted_as_well_as_a_dict():
     result = Result("SPY returned 11.24%.", (_row(),), (), (Citation("price", "SPY", "2026-11-10", "snap"),), ())
     out = validate(_state({"quant": result}))
-    assert out["answer"] == "SPY returned 11.24%."
+    assert out["feedback"] == []
+    assert out["validation"]["verdict"] == "pass"
 
 
 def test_rows_with_no_text_are_sent_back_because_the_answer_only_reads_text():
@@ -157,80 +156,69 @@ def test_each_round_is_kept_in_the_report():
     assert rounds[0]["failed"] == 1 and rounds[1]["failed"] == 0
 
 
-def _composer(*drafts):
-    """A fake composer that returns the drafts in order and records what it was given."""
-    calls = []
+def _miss(agent="fundamental", problem="MSFT was asked for and is missing."):
+    def judge(question, plan, results):
+        judge.calls.append({"question": question, "plan": plan, "results": results})
+        return {"pass": False, "problems": [{"agent": agent, "problem": problem}]}
 
-    def compose(question, kept, sources, notes, rejected):
-        calls.append({"question": question, "kept": kept, "sources": sources, "notes": notes, "rejected": rejected})
-        draft = drafts[len(calls) - 1]
-        if isinstance(draft, Exception):
-            raise draft
-        return draft
-
-    return compose, calls
+    judge.calls = []
+    return judge
 
 
-def test_a_composed_answer_is_used_only_when_every_number_is_checked():
-    results = {"quant": _result("SPY returned 11.24%.")}
-    good, _ = _composer("Over the year SPY gained 11.24%.")
-    out = validate(_state(results), compose=good)
-    assert out["answer"] == "Over the year SPY gained 11.24%."
-    assert out["validation"]["answer"] == {"source": "composed", "attempts": 1, "rejected": [], "error": None}
+def test_a_content_miss_is_a_recheck_line():
+    judge = _miss()
+    out = validate(_state({"fundamental": _result("KO revenue was 47.", rows=[{"ticker": "KO", "concept": "revenue", "value": 47}])}), judge=judge)
+    assert "answer" not in out
+    assert out["revisions"] == 1
+    assert out["feedback"] == ["recheck fundamental: MSFT was asked for and is missing."]
 
 
-def test_a_draft_with_an_unchecked_number_is_sent_back_and_the_fix_is_used():
-    compose, calls = _composer("SPY gained 11.24%, about 12% a year.", "Over the year SPY gained 11.24%.")
-    out = validate(_state({"quant": _result("SPY returned 11.24%.")}), compose=compose)
-    assert out["answer"] == "Over the year SPY gained 11.24%."
-    assert out["validation"]["answer"]["attempts"] == 2
-    assert calls[0]["rejected"] == [] and calls[1]["rejected"] == ["12"]
+def test_a_content_miss_on_the_last_round_is_a_note():
+    out = validate(
+        _state({"fundamental": _result("KO revenue was 47.", rows=[{"ticker": "KO", "concept": "revenue", "value": 47}])},
+               revisions=MAX_REVISIONS),
+        judge=_miss(),
+    )
+    assert out["feedback"] == []
+    assert "answer" not in out
+    assert any("MSFT was asked for and is missing." in note for note in out["validation"]["notes"])
 
 
-def test_after_the_retries_the_stitched_text_is_used():
-    compose, calls = _composer(*["SPY gained about 12% a year."] * 3)
-    out = validate(_state({"quant": _result("SPY returned 11.24%.")}), compose=compose)
-    assert out["answer"] == "SPY returned 11.24%."
-    record = out["validation"]["answer"]
-    assert record["source"] == "stitched" and record["attempts"] == 3 and len(record["rejected"]) == 3
-    assert len(calls) == 3
+def test_a_code_failure_does_not_call_the_judge():
+    def judge(question, plan, results):
+        raise AssertionError("judge called")
+
+    out = validate(_state({"quant": _result("SPY returned 11.24%, and its VaR is 1.85%.")}), judge=judge)
+    assert out["feedback"][0].startswith("recheck quant: the numbers 1.85")
 
 
-def test_a_composer_error_keeps_the_stitched_text_without_a_retry():
-    compose, calls = _composer(RuntimeError("no key"))
-    out = validate(_state({"quant": _result("SPY returned 11.24%.")}), compose=compose)
-    assert out["answer"] == "SPY returned 11.24%."
-    assert out["validation"]["answer"]["error"] == "RuntimeError: no key"
-    assert len(calls) == 1
+def test_the_judge_sees_the_question_and_each_raw_result():
+    judge = _miss()
+    text = "KO revenue was 47."
+    validate(_state({"fundamental": _result(text, rows=[{"ticker": "KO", "concept": "revenue", "value": 47}])}), judge=judge)
+    assert judge.calls[0]["question"] == "What did SPY return over the last year?"
+    assert judge.calls[0]["results"]["fundamental"]["text"] == text
 
 
-def test_the_composer_gets_the_citations_and_the_notes():
-    compose, calls = _composer("SPY returned 11.24%.")
-    gap = {"kind": "user_input", "name": "portfolio weights"}
-    validate(_state({"quant": _result("SPY returned 11.24%.", gaps=[gap])}), compose=compose)
-    assert calls[0]["sources"] == {"quant": [CITE]}
-    assert "Needs from you: portfolio weights." in calls[0]["notes"]
-
-
-def test_sources_are_short_references_without_ids():
-    from agent.graph.validator import _source_line
-
-    filing = {"source": "filing", "ticker": "MSFT", "date": "2026-07-29", "id": "0001193125-26-323660",
-              "form": "10-K", "label": "MSFT 10-K FY26"}
-    fred = {"source": "fred", "ticker": "DGS10", "date": "2026-11-10", "id": "DGS10@2026-11-10"}
-    assert _source_line(filing) == "MSFT 10-K FY26"
-    assert _source_line(CITE) == "SPY price series dated 2026-11-10"
-    assert _source_line(fred) == "FRED DGS10 series dated 2026-11-10"
-
-
-def test_the_composer_is_on_unless_stitch_is_set(monkeypatch):
+def test_judge_off_skips_the_model(monkeypatch):
     from agent.graph import validator
 
-    monkeypatch.setattr(validator, "model_composer", lambda: "composer")
-    monkeypatch.delenv("VALIDATOR_COMPOSE", raising=False)
-    assert validator._env_composer() == "composer"
-    monkeypatch.setenv("VALIDATOR_COMPOSE", "stitch")
-    assert validator._env_composer() is None
+    def boom():
+        raise AssertionError("model judge built")
+
+    monkeypatch.setattr(validator, "model_judge", boom)
+    monkeypatch.setenv("VALIDATOR_JUDGE", "off")
+    out = validate(_state({"quant": _result("SPY returned 11.24%.")}))
+    assert out["feedback"] == []
+
+
+def test_a_coordinator_reply_on_a_revision_blocks_another_round():
+    out = validate(
+        _state({"quant": _result("SPY returned 11.24%.")}, revisions=1, reply="The weights are still missing."),
+        judge=_miss(agent="quant", problem="The return does not answer the task."),
+    )
+    assert out["feedback"] == []
+    assert "The weights are still missing." in out["validation"]["notes"]
 
 
 # ---------------------------------------------------------------- the loop on the graph
@@ -275,6 +263,7 @@ def test_the_loop_stops_after_the_last_revision():
     graph, seen = _graph(["SPY returned 14.0%."])
     state = ask("What did SPY return over the last year?", as_of="2026-11-10", graph=graph)
     assert len(seen["coordinator"]) == 1 + MAX_REVISIONS
+    assert state.get("answer")
     assert len(state["validation"]["rounds"]) == 1 + MAX_REVISIONS
     notes = state["validation"]["notes"]
     assert any("Left out 1 statement" in note for note in notes)

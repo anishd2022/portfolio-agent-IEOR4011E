@@ -21,7 +21,8 @@ graph TD;
 	macro --> validator;
 	quant --> validator;
 	validator -.->|feedback, max 2 rounds| coordinator;
-	validator -.->|answer| record;
+	validator -.->|no feedback| compiler;
+	compiler --> record;
 	record --> __end__([end]);
 ```
 
@@ -36,8 +37,9 @@ Regenerate the drawing from code with `python -m agent.graph.graph --draw`.
 - The validator checks every result. A failure another round could fix becomes `feedback`, and the
   run goes back to the **coordinator**, not straight to one agent: a hole can need a different agent
   (EPS from Fundamental, then the P/E from Quant) or several at once, and only the coordinator plans.
-  A re-run agent replaces only its own result.
-- After `MAX_REVISIONS` (2) the validator writes the answer from what is there, leaves out any sentence
+  A re-run agent replaces only its own result. The content judge runs only after the code checks pass.
+- When `feedback` is empty, the compiler writes the one answer. It does not send work back.
+- After `MAX_REVISIONS` (2) the compiler still writes from what is there, and leaves out any sentence
   whose number no tool returned. What is still missing goes in `validation["notes"]`.
 - `record` appends this turn to `history` and resets `revisions` and `feedback`, so the next message on a
   Studio thread starts as a new question. A new question clears `results` first.
@@ -56,8 +58,8 @@ The agreement between the pieces. Change a field only after the team agrees.
 | `results` | agent nodes | coordinator on a revision, later the validator | each agent's dict, keyed by agent name; a re-run replaces only that agent's entry; a new question clears the dict |
 | `feedback` | validator | coordinator | holes to fill on the next round: a gap kind first, or `recheck <agent>:` |
 | `revisions` | validator; reset by `record` | coordinator, validator, router | rounds so far; cap `MAX_REVISIONS = 2` |
-| `answer`, `answer_rows`, `citations` | validator | user, later the dashboard | final text plus the data and sources behind it |
-| `validation` | validator | `evals/`, later the dashboard | every check per agent and per round, and the verdict |
+| `answer`, `answer_rows`, `citations` | compiler | user, later the dashboard | final text plus the data and sources behind it |
+| `validation` | validator, then the compiler | `evals/`, later the dashboard | every check per agent and per round, the verdict, and the answer record |
 
 `GAP_OWNER` in `state.py` maps each gap kind to the agent that can fill it
 (`price`, `portfolio_math` -> quant; `macro_series` -> macro; `filing` -> fundamental;
@@ -67,13 +69,12 @@ The agreement between the pieces. Change a field only after the team agrees.
 
 ```python
 coordinate(state) -> {"plan": [Task, ...], "as_of": "..."}   # or {"reply": "..."}
-validate(state)   -> {"answer": ..., "answer_rows": [...], "citations": [...]}
-                  # or {"feedback": [...], "revisions": n + 1}
+validate(state)   -> {"feedback": [...], "revisions": n + 1}  # or {"feedback": []}
+compile(state)    -> {"answer": ..., "answer_rows": [...], "citations": [...]}
 ```
 
-`coordinate` is the real router. `validate` is the validator in `validator.py`: its checks are code, and
-it makes one chat-model call (up to three with retries) to compose the answer unless
-`VALIDATOR_COMPOSE=stitch` is set.
+`coordinate` is the real router. `validate` checks in code, then one content-judge call unless
+`VALIDATOR_JUDGE=off`. `compile` writes the answer unless `VALIDATOR_COMPOSE=stitch`.
 
 ## Who owns which file
 

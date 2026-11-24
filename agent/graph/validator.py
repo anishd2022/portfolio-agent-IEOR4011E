@@ -1,9 +1,11 @@
-"""The validator: checks every subagent result, then writes the answer or asks for one more round.
+"""The validator: checks every subagent result, then asks for one more round or lets the compiler write.
 
-validate(state) -> {"answer": str, "answer_rows": [...], "citations": [...], "validation": {...}}   finish
-validate(state) -> {"feedback": [...], "revisions": n + 1, "validation": {...}}                    one more round
+validate(state) -> {"feedback": [...], "revisions": n + 1, "validation": {...}}   one more round
+validate(state) -> {"feedback": [], "validation": {...}}                          compiler writes the answer
 
-The checks are code, not a model, so the same results always get the same verdict:
+Code checks run first. The content judge runs only when those checks produced no feedback.
+It is one model call with no tools. VALIDATOR_JUDGE=off skips it. The judge does not write
+the answer. A problem becomes "recheck <agent>: ...", the same shape the code checks use.
 
   format     the result has text, rows, passages, citations and gaps of the right types
   empty      the agent returned no text and no rows
@@ -12,30 +14,23 @@ The checks are code, not a model, so the same results always get the same verdic
   citations  an agent that returned rows also returned at least one citation
   as_of      no row is dated after the question's as-of date (a look-ahead leak)
   gaps       a gap another agent can fill goes back to the coordinator, unless that agent already
-             answered in this run; one nobody can fill
-             goes in the notes
+             answered in this run; one nobody can fill goes in the notes
+  content    the judge says the result does not answer its task
   warnings   data warnings an agent attached to its rows (stale prices, holes) are passed on
 
 A failed check that another round could fix becomes feedback for the coordinator, which
-re-plans and may call several agents. After MAX_REVISIONS rounds the answer is written
-from what is there: a sentence whose number no tool returned is dropped. What is still missing
-goes in validation["notes"], not in the answer text. The validator never fetches data and never
-does arithmetic.
-
-The answer is one consolidated reply to the question, written by the chat model from the agents'
-checked text, their citations, and the notes on what is missing (it mentions a note only when it
-matters for the answer). Every number in the draft must be
-in the results; a draft that fails is sent back with the bad numbers, up to COMPOSE_RETRIES times,
-and then the agents' own text is stitched together instead. A composer error or empty draft also
-falls back to the stitched text. VALIDATOR_COMPOSE=stitch (or off) skips the model call.
-validation["answer"] records which answer was used and every rejected number.
+re-plans and may call several agents. After MAX_REVISIONS rounds, or when the coordinator
+has already replied, feedback is empty and the notes say what is still missing. The compiler
+writes the answer. This module never fetches data and never does arithmetic.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from datetime import date
+from pathlib import Path
 from typing import Callable
 
 from agent.contract import Result
@@ -47,16 +42,15 @@ REQUIRED = {"text": str, "rows": list, "passages": list, "citations": list, "gap
 # Row fields that say when the data was known. A value after as_of is a look-ahead leak.
 DATED_FIELDS = ("end", "date", "filing_date", "release_date", "observation_date")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
-_SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z(\[\"'])")
 _LABELS = {"fundamental": "Filings", "macro": "Economy", "quant": "Market data"}
-# How many times a composed draft with an unchecked number is sent back before the stitched text is used.
-COMPOSE_RETRIES = 2
+_PROMPT = Path(__file__).resolve().parent / "validator_prompt.md"
+_AGENTS = ("fundamental", "macro", "quant")
 
-# (question, checked text per agent, citations per agent, notes, numbers rejected last attempt) -> draft
-Composer = Callable[[str, dict[str, str], dict[str, list[dict]], list[str], list[str]], str]
+# (question, plan, results) -> {"pass": bool, "problems": [...]} or a JSON string of that shape
+Judge = Callable[[str, list, dict], dict | str]
 
 
-def validate(state: PipelineState, compose: Composer | None = None) -> dict:
+def validate(state: PipelineState, judge: Judge | None = None) -> dict:
     question = state.get("question") or ""
     as_of = _day(state.get("as_of")) or date.today().isoformat()
     results = {name: _as_dict(value) for name, value in (state.get("results") or {}).items()}
@@ -76,6 +70,11 @@ def validate(state: PipelineState, compose: Composer | None = None) -> dict:
     if not results:
         checks.append(_check("pipeline", "results", "fail", "no subagent returned a result"))
 
+    if not feedback:
+        content_checks, content_feedback = _content(question, state.get("plan") or [], results, judge)
+        checks.extend(content_checks)
+        feedback.extend(content_feedback)
+
     coordinator_note = state.get("reply") if revisions else None
     can_revise = revisions < MAX_REVISIONS and not coordinator_note
     feedback = _unique(feedback)
@@ -85,32 +84,19 @@ def validate(state: PipelineState, compose: Composer | None = None) -> dict:
         report["verdict"] = "revise"
         return {"feedback": feedback, "revisions": revisions + 1, "validation": report}
 
-    kept, rows, citations, sources, dropped = _checked(results, context)
     notes = _unique(missing + ([coordinator_note] if coordinator_note else []))
-    if feedback:  # out of rounds: say what was asked for and not delivered
+    if feedback:  # out of rounds: the compiler still writes, and the notes say what was not delivered
         notes = _unique(notes + [_unfilled(item) for item in feedback])
-    if dropped:
-        notes.append(
-            f"Left out {dropped} statement{'s' if dropped != 1 else ''} with a number no tool returned."
-        )
-    answer, composed = _compose_answer(question, kept, rows, citations, sources, notes, context, compose)
     report["verdict"] = _verdict(checks, notes)
-    report["notes"] = notes  # for debugging and evals; not appended to the answer
-    report["answer"] = composed
-    return {
-        "answer": answer,
-        "answer_rows": rows,
-        "citations": citations,
-        "feedback": [],
-        "validation": report,
-    }
+    report["notes"] = notes
+    return {"feedback": [], "validation": report}
 
 
-def make_validator(compose: Composer | None = None):
-    """The node the graph calls. compose=None reads VALIDATOR_COMPOSE once per call."""
+def make_validator(judge: Judge | None = None):
+    """The node the graph calls. judge=None reads VALIDATOR_JUDGE once per call."""
 
     def node(state: PipelineState) -> dict:
-        return validate(state, compose if compose is not None else _env_composer())
+        return validate(state, judge if judge is not None else _env_judge())
 
     node.__name__ = "validate"
     return node
@@ -244,130 +230,105 @@ def _row_warnings(rows: list[dict]) -> list[str]:
     return seen
 
 
-# ---------------------------------------------------------------- the answer
+# ---------------------------------------------------------------- content
 
 
-def _checked(results: dict[str, dict], context: str):
-    """Each agent's text minus sentences with an untraced number, plus its rows and citations."""
-    kept: dict[str, str] = {}
-    sources: dict[str, list[dict]] = {}
-    dropped = 0
-    rows: list[dict] = []
-    citations: list[dict] = []
-    for name, result in results.items():
-        text = (result.get("text") or "").strip() if isinstance(result.get("text"), str) else ""
-        sentences = [s for s in _SENTENCE.split(text) if s.strip()]
-        good = [s for s in sentences if not _untraced(s, result, context)]
-        dropped += len(sentences) - len(good)
-        if good:
-            kept[name] = " ".join(good)
-        rows.extend(dict(row, agent=name) for row in result.get("rows") or [] if isinstance(row, dict))
-        cited = _unique_dicts([c for c in result.get("citations") or [] if isinstance(c, dict)])
-        if cited:
-            sources[name] = cited
-        citations.extend(cited)
-    return kept, rows, _unique_dicts(citations), sources, dropped
+def _content(question: str, plan: list, results: dict, judge: Judge | None):
+    """The content judge. Code failures skip it. Off, or an unreadable reply, does not open a round."""
+    if judge is None:
+        judge = _env_judge()
+    if judge is None:
+        return [], []
+    try:
+        raw = judge(question, plan, results)
+    except Exception as exc:
+        return [_check("pipeline", "content", "note", f"judge error: {type(exc).__name__}: {exc}")], []
+    try:
+        data = raw if isinstance(raw, dict) else _load_json(raw)
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return [_check("pipeline", "content", "note", "content judge could not be read")], []
+    if not isinstance(data, dict) or data.get("pass") is True:
+        return [_check("pipeline", "content", "pass")], []
+    checks, feedback = [], []
+    for item in data.get("problems") or []:
+        if not isinstance(item, dict):
+            continue
+        agent = item.get("agent")
+        problem = str(item.get("problem") or "").strip()
+        if agent not in _AGENTS or not problem:
+            continue
+        checks.append(_check(agent, "content", "fail", problem))
+        feedback.append(f"recheck {agent}: {problem}")
+    if not feedback:
+        return [_check("pipeline", "content", "pass")], []
+    return checks, feedback
 
 
-def _compose_answer(question, kept, rows, citations, sources, notes, context, compose: Composer | None):
-    """The composed draft if every number in it checks out within the retries, else the stitched text."""
-    stitched = _stitch(kept) if kept else "No subagent returned an answer that could be checked."
-    record = {"source": "stitched", "attempts": 0, "rejected": [], "error": None}
-    if not compose or not kept:
-        return stitched, record
-    evidence = {"rows": rows, "passages": [], "citations": citations}
-    check_context = " ".join([context, *kept.values(), *notes])
-    rejected: list[str] = []
-    for _ in range(1 + COMPOSE_RETRIES):
-        record["attempts"] += 1
-        try:
-            draft = (compose(question, kept, sources, notes, rejected) or "").strip()
-        except Exception as exc:  # a composer failure keeps the stitched answer
-            record["error"] = f"{type(exc).__name__}: {exc}"
-            return stitched, record
-        if not draft:
-            record["error"] = "empty draft"
-            return stitched, record
-        rejected = _untraced(draft, evidence, check_context)
-        if not rejected:
-            record["source"] = "composed"
-            return draft, record
-        record["rejected"].append(rejected)
-    return stitched, record
-
-
-def _stitch(kept: dict[str, str]) -> str:
-    if len(kept) == 1:
-        return next(iter(kept.values()))
-    return "\n\n".join(f"{_LABELS.get(name, name)}: {text}" for name, text in kept.items())
-
-
-def _env_composer() -> Composer | None:
-    """On unless VALIDATOR_COMPOSE is stitch or off (tests, offline runs)."""
-    if os.environ.get("VALIDATOR_COMPOSE", "").strip().lower() in ("stitch", "off"):
+def _env_judge() -> Judge | None:
+    """On unless VALIDATOR_JUDGE is off (tests, offline runs)."""
+    if os.environ.get("VALIDATOR_JUDGE", "").strip().lower() in ("off", "0", "false"):
         return None
-    return model_composer()
+    return model_judge()
 
 
-_COMPOSE_SYSTEM = (
-    "You write the final answer to a finance question from checked findings by several analysts. "
-    "Open with the direct answer to the question in one or two sentences, then give the supporting "
-    "points grouped by topic, not by analyst. Answer using all the analysts' findings together: when "
-    "the question relates two things (for example fundamentals and a stock's return), say how the "
-    "findings on one bear on the other, using figures that are in the findings. Leave out details that "
-    "do not help answer the question. Use only the findings. Copy every number exactly as "
-    "written there, including its unit: do not turn '45,684 million' into '$45.7 billion', and do not "
-    "round, convert or compute. Cite each figure with its short reference from the Sources list, "
-    "written exactly as given: a filing in parentheses, e.g. '(MSFT 10-K FY26)', and a price or economic "
-    "series in words, e.g. 'based on the MSFT price series dated 2026-11-16'. When a later figure comes "
-    "from the same filing, write '(same filing)'. Never write accession numbers, snapshot ids, filing "
-    "dates or other identifiers, even if the findings contain them. "
-    "Mention an item from the notes only if the user explicitly asked for it or the answer cannot be "
-    "given without it (for example, something the user must provide), in one short sentence; "
-    "otherwise leave the notes out. Do not add facts, forecasts or advice; label any opinion "
-    "as an opinion. Keep it under 200 words."
-)
+def model_judge(model=None) -> Judge:
+    """Ask the chat model whether each raw result answers the task it was given."""
 
-
-def model_composer(model=None) -> Composer:
-    """Ask the chat model (the same one the agents use) for one answer built from the checked texts."""
-
-    def compose(question, kept, sources, notes, rejected) -> str:
+    def judge(question: str, plan: list, results: dict) -> str:
         from agent.loop import live_model
 
         chat = model or live_model()
-        findings = "\n\n".join(f"[{name}]\n{text}" for name, text in kept.items())
-        parts = [f"Question: {question}", f"Findings:\n{findings}"]
-        lines = _unique([f"[{name}] {_source_line(c)}" for name, cited in sources.items() for c in cited])
-        if lines:
-            parts.append("Sources:\n" + "\n".join(lines[:30]))
-        if notes:
-            parts.append("Notes (missing or unchecked):\n" + "\n".join(f"- {note}" for note in notes))
-        if rejected:
-            parts.append(
-                f"Your last draft used numbers that are not in the findings: {', '.join(rejected)}. "
-                "Rewrite the answer without them."
-            )
-        messages = [{"role": "system", "content": _COMPOSE_SYSTEM}, {"role": "user", "content": "\n\n".join(parts)}]
+        messages = [
+            {"role": "system", "content": _PROMPT.read_text(encoding="utf-8")},
+            {"role": "user", "content": _judge_message(question, plan, results)},
+        ]
         return chat.complete(messages, []).text or ""
 
-    return compose
+    return judge
 
 
-def _source_line(citation: dict) -> str:
-    """The short reference the answer cites: no accession numbers or snapshot ids.
+def _judge_message(question: str, plan: list, results: dict) -> str:
+    tasks = []
+    for task in plan:
+        if not isinstance(task, dict):
+            continue
+        tickers = ", ".join(task.get("tickers") or []) or "none"
+        tasks.append(f"[{task.get('agent')}] {task.get('question', '')} | tickers: {tickers}")
+    blocks = []
+    for name, result in results.items():
+        lines = [f"[{name}]", str(result.get("text") or "")]
+        for gap in result.get("gaps") or []:
+            if isinstance(gap, dict):
+                lines.append(f"gap {gap.get('kind')}: {gap.get('name')}")
+        for row in result.get("rows") or []:
+            if not isinstance(row, dict):
+                continue
+            bits = [
+                f"{key}={row[key]}"
+                for key in ("ticker", "concept", "metric", "value", "display")
+                if row.get(key) not in (None, "")
+            ]
+            if bits:
+                lines.append("row " + ", ".join(bits))
+        blocks.append("\n".join(lines))
+    return (
+        f"Question: {question}\n\n"
+        f"Tasks:\n" + ("\n".join(tasks) or "none") + "\n\n"
+        f"Results:\n" + ("\n\n".join(blocks) or "none")
+    )
 
-    A filing carries its own label ("MSFT 10-K FY26"); a price or FRED series is named with its date.
-    """
-    if citation.get("label"):
-        return str(citation["label"])
-    ticker, day = citation.get("ticker") or "", citation.get("date") or ""
-    dated = f" dated {day}" if day else ""
-    if citation.get("source") == "price":
-        return f"{ticker} price series{dated}"
-    if citation.get("source") == "fred":
-        return f"FRED {ticker} series{dated}"
-    return f"{ticker} {citation.get('form') or citation.get('source') or ''}".strip()
+
+def _load_json(raw: str) -> dict:
+    text = (raw or "").strip()
+    text = re.sub(r"^```(?:json)?\s*", "", text)
+    text = re.sub(r"\s*```$", "", text)
+    start, end = text.find("{"), text.rfind("}")
+    if start >= 0 and end > start:
+        text = text[start : end + 1]
+    data = json.loads(text)
+    if not isinstance(data, dict):
+        raise TypeError("judge reply was not an object")
+    return data
 
 
 # ---------------------------------------------------------------- helpers

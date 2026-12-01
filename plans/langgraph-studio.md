@@ -92,13 +92,17 @@ Fundamental cannot compute P/E, P/B, market cap, a return, or a Sharpe ratio. Fo
 
 Code: `agent/macro/handle.py`, `agent/macro/prompt.md`, `agent/macro/catalog.py`. `ask_macro.py` calls `handle(Request(question, (), date.today()))`. Tickers are always empty there. That is the right pattern. Tools have no ticker argument. The prompt says tickers are context only.
 
-Six series, and no others. Oil, VIX, fed-funds futures, core CPI, SOFR, and the Fed target range are not in the catalog. The model is told to `report_gap` `macro_series` rather than swap in a neighbor. Headline CPI is an index. The inflation rate is the year-over-year change of that index.
+The approved catalog includes DFF, DGS2, DGS5, DGS10, SOFR, DFII10, T10YIE, CPIAUCSL, GDPC1, and UNRATE. Oil, VIX, fed-funds futures, core CPI, and the Fed target range remain unsupported. The model is told to `report_gap` `macro_series` rather than swap in a neighbor. Headline CPI is an index. The inflation rate is the year-over-year change of that index. T10YIE is market-implied inflation compensation, not a guaranteed forecast.
 
 | ID | Ask for it as | Frequency |
 | --- | --- | --- |
 | DFF | effective federal funds rate | daily, a percent level |
+| SOFR | secured overnight financing rate | daily, a percent level |
 | DGS2 | 2-year Treasury yield | daily, a percent level |
+| DGS5 | 5-year Treasury yield | daily, a percent level |
 | DGS10 | 10-year Treasury yield | daily, a percent level |
+| DFII10 | 10-year real Treasury yield | daily, a percent level |
+| T10YIE | 10-year breakeven inflation | daily, market-implied percent |
 | CPIAUCSL | CPI, or the inflation rate if you ask for the year-over-year change | monthly index |
 | GDPC1 | real GDP, or real GDP growth | quarterly |
 | UNRATE | unemployment rate | monthly, a percent level |
@@ -136,7 +140,7 @@ Tools, and the defaults the question must override when the user meant something
 
 Named scenarios: `gfc_2008`, `euro_crisis_2011`, `taper_tantrum_2013`, `oil_crash_2014`, `covid_2020`, `rates_2022`. Some newer commodity ETFs have no prices back to 2008. The tool then returns no history for that scenario. Prefer the ETF the user could hold, and do not promise a GFC replay for CORN, SOYB, WEAT, CPER, BNO, or PPLT.
 
-Quant will not invent weights, copy EPS out of a filing, turn 100bp into a return, or look up DGS10. A 60/40 SPY/TLT question works because the prompt already maps that phrase to `{"SPY": 0.6, "TLT": 0.4}`, and both symbols are on `tickers`. "Is my portfolio risky?" has no weights. The coordinator asks the user. It does not assume 60/40.
+Quant will not invent weights, copy EPS out of a filing, turn 100bp into an equity return, or look up FRED yields. A 60/40 SPY/TLT question works because the prompt already maps that phrase to `{"SPY": 0.6, "TLT": 0.4}`, and both symbols are on `tickers`. "Is my portfolio risky?" has no weights. The coordinator asks the user. It does not assume 60/40. A priced-factor shock to TLT is a bond-price scenario, not a Treasury-yield shock; Quant does not yet estimate security returns from yield changes.
 
 A good sub-question: "What is KO's year-to-date total return, volatility, and Sharpe? Use window ytd. Sharpe uses risk_free 0 unless a rate is in this question." Tickers: `["KO"]`.
 
@@ -250,11 +254,11 @@ It cannot return a price, a return, a Sharpe ratio, a P/E, a P/B, a market cap, 
 
 Search over filing prose is reliable for AAPL, MSFT, AMZN, GOOG, NVDA, JPM, WMT, JNJ, UNH, and KO. Other resolved filers still have statement lines and 10-K sections. Ask for those. Do not promise a passage search for them.
 
-Macro reads six economy series from a local FRED snapshot. Its tickers list is always [].
+Macro reads the approved economy and rate series from the local FRED snapshot. Its tickers list is always [].
 
 It can return the latest level, or the level on a date, for the effective federal funds rate, the 2-year Treasury yield, the 10-year Treasury yield, the CPI index, real GDP, and the unemployment rate. It can return a change. For the fed funds rate, either Treasury yield, or unemployment, say "change in percentage points". For CPI or real GDP over a year, say "year-over-year percent change". For real GDP versus the prior quarter, say "annualized quarter-over-quarter growth". It can return the 10-year minus 2-year spread. Say that a negative spread is inverted.
 
-It cannot return another series. Oil, VIX, core CPI, fed-funds futures, and SOFR are not in the snapshot. It cannot apply "rates rise 100bp" or any other shock. It cannot price a stock or read a filing. If the user wants a rate level and a filing, write two tasks. Do not ask Macro about the company.
+It cannot return other series such as oil, VIX, core CPI, and fed-funds futures. It cannot apply "rates rise 100bp" to a security or portfolio, price a stock, or read a filing. If the user wants a rate level and a filing, write two tasks. Do not ask Macro about the company.
 
 Quant reads a local price snapshot. Every position ticker must be on that task's tickers list, copied from Resolved. When Resolved is none, copy them from Earlier. A benchmark or a factor stays off the list unless the user holds it. SPY is the default benchmark inside the return tool. Do not add SPY just for beta.
 

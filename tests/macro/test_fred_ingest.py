@@ -6,6 +6,46 @@ import pandas as pd
 import pytest
 
 from agent.macro.ingest import sources
+from agent.macro.catalog import SERIES, normalize_series
+
+
+@pytest.mark.parametrize(
+    "series_id,alias,factor",
+    [
+        ("SOFR", "sofr", "rates"),
+        ("DGS5", "5y treasury", "yield_curve"),
+        ("DFII10", "10-year real yield", "real_rates"),
+        ("T10YIE", "10y breakeven", "inflation_expectations"),
+    ],
+)
+def test_new_catalog_series_metadata_and_aliases(series_id, alias, factor):
+    assert normalize_series(series_id.lower()) == series_id
+    assert normalize_series(alias) == series_id
+    assert SERIES[series_id]["factor"] == factor
+    assert SERIES[series_id]["frequency"] == "daily"
+    assert SERIES[series_id]["units"] == "percent"
+
+
+@pytest.mark.parametrize("series_id", ["SOFR", "DGS5", "DFII10", "T10YIE"])
+def test_new_series_use_generic_point_in_time_api_ingestion(monkeypatch, series_id):
+    def fake_read(request, timeout, label, attempts=3):
+        if label.startswith("FRED vintage dates"):
+            return json.dumps({"vintage_dates": ["2024-01-03"]})
+        return json.dumps({
+            "observations": [
+                {"date": "2024-01-02", f"{series_id}_20240103": "4.25"}
+            ]
+        })
+
+    monkeypatch.setattr(sources, "_read", fake_read)
+    frame = sources.fetch_fred(
+        [series_id], "2024-01-01", "2024-01-31",
+        transport="api", api_key="test-key",
+    )
+    assert frame["series"].tolist() == [series_id]
+    assert frame["value"].tolist() == [4.25]
+    assert frame.iloc[0]["release_date"].strftime("%Y-%m-%d") == "2024-01-03"
+    assert frame.iloc[0]["availability_source"] == "FRED/ALFRED vintage interval"
 
 
 def test_api_transport_parses_observations_and_drops_missing_values(monkeypatch):
@@ -66,7 +106,7 @@ def test_auto_prefers_api_when_key_is_in_the_environment(monkeypatch):
     monkeypatch.setenv("FRED_API_KEY", "b" * 32)
     calls = []
 
-    def fake_api(series, start, end, key, timeout):
+    def fake_api(series, start, end, key, timeout, *, vintage_batch_size):
         calls.append(("api", key))
         return pd.DataFrame(
             {
@@ -85,6 +125,29 @@ def test_auto_prefers_api_when_key_is_in_the_environment(monkeypatch):
     frame = sources.fetch_fred(["DFF"], "2024-01-01", transport="auto")
     assert calls == [("api", "b" * 32)]
     assert frame.iloc[0]["source"] == "FRED API"
+
+
+def test_api_uses_configured_vintage_batch_size(monkeypatch):
+    requested_batches = []
+    vintages = [f"2024-01-{day:02d}" for day in range(1, 6)]
+
+    monkeypatch.setattr(sources, "_fetch_vintage_dates", lambda *args: vintages)
+
+    def fake_batch(series, start, end, batch, key, timeout):
+        requested_batches.append(list(batch))
+        return [
+            {"date": "2024-01-01", "value": 4.0, "realtime_start": vintage}
+            for vintage in batch
+        ]
+
+    monkeypatch.setattr(sources, "_fetch_vintage_batch", fake_batch)
+    result = sources._fetch_api(
+        "DGS5", "2024-01-01", "2024-01-31", "test-key", 1,
+        vintage_batch_size=2,
+    )
+
+    assert [len(batch) for batch in requested_batches] == [2, 2, 1]
+    assert len(result) == 5
 
 
 def test_api_transport_explains_a_missing_key(monkeypatch):

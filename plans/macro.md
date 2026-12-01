@@ -15,13 +15,18 @@ missing work returns as a typed gap to the coordinator.
 | Effective Fed funds | `DFF` | Daily | Percent |
 | 2-year Treasury | `DGS2` | Daily | Percent |
 | 10-year Treasury | `DGS10` | Daily | Percent |
+| 5-year Treasury | `DGS5` | Daily | Percent |
+| Secured Overnight Financing Rate | `SOFR` | Daily | Percent |
+| 10-year real Treasury yield | `DFII10` | Daily | Percent |
+| 10-year breakeven inflation | `T10YIE` | Daily | Percent |
 | CPI | `CPIAUCSL` | Monthly | Index, 1982–1984 = 100 |
 | Real GDP | `GDPC1` | Quarterly | Billions of chained 2017 dollars, SAAR |
 | Unemployment | `UNRATE` | Monthly | Percent |
 
 `DFF` is used instead of monthly `FEDFUNDS` so Fed-policy event questions can
 use daily observations. `GDPC1` is real rather than nominal GDP. The canonical
-curve is `DGS10 - DGS2`.
+curve is `DGS10 - DGS2`. `T10YIE` is market-implied inflation compensation and
+must not be described as a guaranteed inflation forecast.
 
 ## Snapshot
 

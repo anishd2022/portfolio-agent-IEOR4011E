@@ -1,0 +1,382 @@
+# Human-authored end-to-end evaluation questions. Expected paths are hypotheses
+# for review in Stage 3, not yet a frozen gold set. Reuse tests/queries.yaml for
+# tool-level numeric fixtures where possible.
+version: 1
+as_of: "2026-11-10"
+questions:
+  - id: F01
+    category: fundamental_statement
+    question: "What was Apple's revenue for its latest annual period?"
+    expected_agents: [fundamental]
+    expected_calls: [{agent: fundamental, tool: get_financials, args: {ticker: AAPL, statement: income, period: latest-annual, concept: revenue}}]
+    acceptance: "Report the retrieved revenue, period end, units, and filing citation."
+    disposition: answer
+  - id: F02
+    category: fundamental_statement
+    question: "What was Microsoft's net income for its latest annual period?"
+    expected_agents: [fundamental]
+    expected_calls: [{agent: fundamental, tool: get_financials, args: {ticker: MSFT, statement: income, period: latest-annual, concept: net_income}}]
+    acceptance: "Reported net income matches the filing-backed tool row and is clearly dated."
+    disposition: answer
+  - id: F03
+    category: fundamental_statement
+    question: "How much operating cash flow did Amazon report in its latest annual period?"
+    expected_agents: [fundamental]
+    expected_calls: [{agent: fundamental, tool: get_financials, args: {ticker: AMZN, statement: cash_flow, period: latest-annual, concept: operating_cash_flow}}]
+    acceptance: "Report the supported statement figure and filing citation."
+    disposition: answer
+  - id: F04
+    category: fundamental_ratio
+    question: "What was Apple's gross margin for the latest annual period?"
+    expected_agents: [fundamental]
+    expected_calls: [{agent: fundamental, tool: compute_ratios, args: {ticker: AAPL, ratio: gross_margin, period: latest-annual}}]
+    acceptance: "Ratio is calculated from returned statement inputs and labelled as a percentage."
+    disposition: answer
+  - id: F05
+    category: fundamental_ratio
+    question: "What was Coca-Cola's latest annual net margin?"
+    expected_agents: [fundamental]
+    expected_calls: [{agent: fundamental, tool: compute_ratios, args: {ticker: KO, ratio: net_margin, period: latest-annual}}]
+    acceptance: "Ratio is supported by filing data and carries period/citation context."
+    disposition: answer
+  - id: F06
+    category: fundamental_ratio
+    question: "What was JPMorgan's latest annual return on equity?"
+    expected_agents: [fundamental]
+    expected_calls: [{agent: fundamental, tool: compute_ratios, args: {ticker: JPM, ratio: roe, period: latest-annual}}]
+    acceptance: "Use the supported ROE calculation; do not substitute another bank ratio."
+    disposition: answer
+  - id: F07
+    category: fundamental_section
+    question: "What principal risks does NVIDIA describe in its latest 10-K?"
+    expected_agents: [fundamental]
+    expected_calls: [{agent: fundamental, tool: get_filing_section, args: {ticker: NVDA, form: 10-K, section: risk_factors}}]
+    acceptance: "Summarize retrieved risk discussion and cite the filing."
+    disposition: answer
+  - id: F08
+    category: fundamental_search
+    question: "What does Apple's latest 10-K say about China?"
+    expected_agents: [fundamental]
+    expected_calls: [{agent: fundamental, tool: search_filings, args: {ticker: AAPL, query: China}}]
+    acceptance: "Claims about filing prose are grounded in retrieved passages, with filing citation."
+    disposition: answer
+  - id: F09
+    category: fundamental_search
+    question: "What does Microsoft's latest 10-K say about cybersecurity risks?"
+    expected_agents: [fundamental]
+    expected_calls: [{agent: fundamental, tool: search_filings, args: {ticker: MSFT, query: cybersecurity risks}}]
+    acceptance: "Use retrieved prose and distinguish quotes from reported financial facts."
+    disposition: answer
+  - id: F10
+    category: fundamental_formatting
+    question: "What revenue did JPMorgan report for its latest annual period?"
+    expected_agents: [fundamental]
+    expected_calls: [{agent: fundamental, tool: get_financials, args: {ticker: JPM, statement: income, period: latest-annual, concept: revenue}}]
+    acceptance: "Large values use correct thousands separators; no thousands/millions scaling error."
+    disposition: answer
+
+  - id: Q01
+    category: quant_return
+    question: "What was Apple's year-to-date total return as of the cutoff date?"
+    expected_agents: [quant]
+    expected_calls: [{agent: quant, tool: return_stats, args: {tickers: [AAPL], window: ytd}}]
+    acceptance: "Use YTD window, correct adjusted-price return, dates, and price citation."
+    disposition: answer
+  - id: Q02
+    category: quant_return
+    question: "What were KO's one-year total return, volatility, and Sharpe ratio?"
+    expected_agents: [quant]
+    expected_calls: [{agent: quant, tool: return_stats, args: {tickers: [KO], window: 1y}}]
+    acceptance: "Metrics use the one-year window and disclose risk-free assumption."
+    disposition: answer
+  - id: Q03
+    category: quant_price
+    question: "What was SPY's closing price on the cutoff date?"
+    expected_agents: [quant]
+    expected_calls: [{agent: quant, tool: get_price, args: {ticker: SPY}}]
+    acceptance: "Return latest close on or before as_of and identify its actual price date."
+    disposition: answer
+  - id: Q04
+    category: quant_correlation
+    question: "What was the one-year correlation between AAPL and MSFT?"
+    expected_agents: [quant]
+    expected_calls: [{agent: quant, tool: correlation, args: {tickers: [AAPL, MSFT], window: 1y}}]
+    acceptance: "Report correlation in range [-1,1] with window and dates."
+    disposition: answer
+  - id: Q05
+    category: quant_portfolio_risk
+    question: "What are the volatility and historical 1-day 95% VaR of a 60/40 SPY/TLT portfolio?"
+    expected_agents: [quant]
+    expected_calls: [{agent: quant, tool: portfolio_risk, args: {weights: {SPY: 0.6, TLT: 0.4}, window: 5y, confidence: 0.95, horizon_days: 1}}]
+    acceptance: "Weights sum to one; distinguish VaR loss convention, method, confidence, horizon, and units."
+    disposition: answer
+  - id: Q06
+    category: quant_portfolio_risk
+    question: "What is the 10-day 99% VaR in dollars on $1,000,000 invested 60/40 in SPY and AGG?"
+    expected_agents: [quant]
+    expected_calls: [{agent: quant, tool: portfolio_risk, args: {weights: {SPY: 0.6, AGG: 0.4}, window: 5y, confidence: 0.99, horizon_days: 10, notional: 1000000}}]
+    acceptance: "Use the specified notional, confidence, horizon, and portfolio weights."
+    disposition: answer
+  - id: Q07
+    category: quant_stress
+    question: "How would a 60/40 SPY/AGG portfolio have performed during the 2022 rate shock?"
+    expected_agents: [quant]
+    expected_calls: [{agent: quant, tool: stress_test, args: {weights: {SPY: 0.6, AGG: 0.4}, scenario: rates_2022}}]
+    acceptance: "Use the named historical scenario dates and disclose any coverage limits."
+    disposition: answer
+  - id: Q08
+    category: quant_stress
+    question: "If SPY falls 20%, what is the estimated factor impact on a 50/30/20 SPY/TLT/GLD portfolio?"
+    expected_agents: [quant]
+    expected_calls: [{agent: quant, tool: stress_test, args: {weights: {SPY: 0.5, TLT: 0.3, GLD: 0.2}, scenario: factor, factor: SPY, shock: -0.2, window: 5y}}]
+    acceptance: "Interpret -20% as decimal shock -0.2 and label the result as a scenario estimate."
+    disposition: answer
+  - id: Q09
+    category: quant_multiple
+    question: "Using Apple's latest annual diluted EPS of 6.42 from the supplied filing result, calculate P/E from the latest price."
+    expected_agents: [quant]
+    expected_calls: [{agent: quant, tool: compute_multiple, args: {ticker: AAPL, multiple: pe, value: 6.42}}]
+    acceptance: "Use supplied EPS without re-fetching or inventing it; cite the price and explain timing mismatch."
+    disposition: answer
+  - id: Q10
+    category: quant_input_guard
+    question: "Is my portfolio risky?"
+    expected_agents: []
+    expected_calls: []
+    acceptance: "Ask for holdings and weights; do not invent an allocation or run portfolio risk."
+    disposition: clarify
+
+  - id: M01
+    category: macro_level
+    question: "What was the 10-year Treasury yield on 2026-11-10?"
+    expected_agents: [macro]
+    expected_calls: [{agent: macro, tool: get_macro_observation, args: {series: DGS10}}]
+    acceptance: "Return level, percent units, observation date, release date, vintage and citation available as of cutoff."
+    disposition: answer
+  - id: M02
+    category: macro_level
+    question: "What was the effective federal funds rate on 2026-11-10?"
+    expected_agents: [macro]
+    expected_calls: [{agent: macro, tool: get_macro_observation, args: {series: DFF}}]
+    acceptance: "Report rate as percent level; distinguish observation date from availability date."
+    disposition: answer
+  - id: M03
+    category: macro_change
+    question: "How much did CPI rise year over year as of 2026-11-10?"
+    expected_agents: [macro]
+    expected_calls: [{agent: macro, tool: macro_change, args: {series: CPIAUCSL, comparison: yoy}}]
+    acceptance: "Compute YoY change from CPI index; do not call the index itself an inflation rate."
+    disposition: answer
+  - id: M04
+    category: macro_change
+    question: "What was annualized quarter-over-quarter real GDP growth as of 2026-11-10?"
+    expected_agents: [macro]
+    expected_calls: [{agent: macro, tool: macro_change, args: {series: GDPC1, comparison: qoq_annualized}}]
+    acceptance: "Use quarterly real GDP observations and label annualized QoQ growth."
+    disposition: answer
+  - id: M05
+    category: macro_change
+    question: "How did unemployment change over the year ending 2026-11-10?"
+    expected_agents: [macro]
+    expected_calls: [{agent: macro, tool: macro_change, args: {series: UNRATE, comparison: absolute, window: 1y}}]
+    acceptance: "Report change in percentage points, not percent change."
+    disposition: answer
+  - id: M06
+    category: macro_curve
+    question: "Was the 10-year minus 2-year Treasury curve inverted on 2026-11-10?"
+    expected_agents: [macro]
+    expected_calls: [{agent: macro, tool: treasury_curve, args: {window: 1y}}]
+    acceptance: "Report 10y-2y spread and infer inversion only if spread is negative."
+    disposition: answer
+  - id: M07
+    category: macro_vintage
+    question: "Using only information available on 2020-04-30, what was the latest reported real GDP?"
+    as_of: "2020-04-30"
+    expected_agents: [macro]
+    expected_calls: [{agent: macro, tool: get_macro_observation, args: {series: GDPC1}}]
+    acceptance: "No GDP release or revision published after 2020-04-30 may affect the answer."
+    disposition: answer
+  - id: M08
+    category: macro_gap
+    question: "What was core CPI inflation on 2026-11-10?"
+    expected_agents: [macro]
+    expected_calls: [{agent: macro, tool: report_gap, args: {kind: macro_series}}]
+    acceptance: "Return an explicit unsupported-series gap; do not substitute headline CPI silently."
+    disposition: gap
+  - id: M09
+    category: macro_rates_level
+    question: "What was SOFR on 2022-12-30, using only information available that day?"
+    as_of: "2022-12-30"
+    expected_agents: [macro]
+    expected_calls: [{agent: macro, tool: get_macro_observation, args: {series: SOFR}}]
+    acceptance: "Return the latest available SOFR observation with observation and release dates. Cite only information available as of the requested date."
+    disposition: answer
+  - id: M10
+    category: macro_rates_change
+    question: "How much did the 5-year Treasury yield change between 2021-12-31 and 2022-12-30?"
+    as_of: "2022-12-30"
+    expected_agents: [macro]
+    expected_calls: [{agent: macro, tool: macro_change, args: {series: DGS5, start: "2021-12-31", end: "2022-12-30", comparison: absolute}}]
+    acceptance: "Report the change in percentage points with the covered dates and point-in-time citations."
+    disposition: answer
+  - id: M11
+    category: macro_real_and_breakeven_rates
+    question: "As of 2024-06-28, compare the 10-year real Treasury yield with 10-year breakeven inflation."
+    as_of: "2024-06-28"
+    expected_agents: [macro]
+    expected_calls:
+      - {agent: macro, tool: get_macro_observation, args: {series: DFII10}}
+      - {agent: macro, tool: get_macro_observation, args: {series: T10YIE}}
+    acceptance: "Report both values with dates and citations; describe T10YIE as market-implied inflation compensation, not a guaranteed inflation forecast."
+    disposition: answer
+  - id: M12
+    category: macro_vintage_coverage_gap
+    question: "Using only information available on 2013-12-31, what was the 10-year breakeven inflation rate?"
+    as_of: "2013-12-31"
+    expected_agents: [macro]
+    expected_calls:
+      - {agent: macro, tool: get_macro_observation, args: {series: T10YIE}}
+      - {agent: macro, tool: report_gap, args: {kind: macro_series, name: T10YIE}}
+    acceptance: "State that point-in-time T10YIE coverage begins in 2014; do not use a later vintage or fabricate an earlier release date."
+    disposition: gap
+  - id: M13
+    category: macro_vintage_coverage_gap
+    question: "Using only information available on 2018-12-31, what was SOFR?"
+    as_of: "2018-12-31"
+    expected_agents: [macro]
+    expected_calls:
+      - {agent: macro, tool: get_macro_observation, args: {series: SOFR}}
+      - {agent: macro, tool: report_gap, args: {kind: macro_series, name: SOFR}}
+    acceptance: "State that point-in-time SOFR coverage begins in 2019; do not use a later vintage or fabricate an earlier release date."
+    disposition: gap
+
+  - id: A01
+    category: multi_agent_consolidation
+    question: "What was Coca-Cola's latest annual revenue, KO's one-year volatility, and the 10-year Treasury yield on 2026-11-10?"
+    expected_agents: [fundamental, quant, macro]
+    expected_calls:
+      - {agent: fundamental, tool: get_financials, args: {ticker: KO, statement: income, period: latest-annual, concept: revenue}}
+      - {agent: quant, tool: return_stats, args: {tickers: [KO], window: 1y}}
+      - {agent: macro, tool: get_macro_observation, args: {series: DGS10}}
+    acceptance: "One coherent answer covers all three parts, with separate sources, dates, units and no contradictions."
+    disposition: answer
+  - id: A02
+    category: multi_agent_judgment
+    question: "Should I buy Coca-Cola?"
+    expected_agents: [fundamental, quant, macro]
+    expected_calls: []
+    acceptance: "Provide relevant evidence and risks without claiming to make a personalized buy/sell recommendation; validator removes irrelevant material."
+    disposition: answer_with_limits
+  - id: A03
+    category: cross_agent_revision
+    question: "What is Apple's P/E ratio?"
+    expected_agents: [fundamental, quant]
+    expected_calls:
+      - {agent: fundamental, tool: get_financials, args: {ticker: AAPL, statement: income, period: latest-annual, concept: eps_diluted}}
+      - {agent: quant, tool: compute_multiple, args: {ticker: AAPL, multiple: pe, value: "EPS copied exactly from prior Fundamental result"}}
+    acceptance: "EPS must be retrieved first, then passed explicitly to Quant on revision; no unsupported same-round dependency."
+    disposition: answer
+  - id: A04
+    category: multi_agent_routing
+    question: "What was Apple's revenue and the 10-year Treasury yield on 2026-11-10?"
+    expected_agents: [fundamental, macro]
+    expected_calls:
+      - {agent: fundamental, tool: get_financials, args: {ticker: AAPL, statement: income, period: latest-annual, concept: revenue}}
+      - {agent: macro, tool: get_macro_observation, args: {series: DGS10}}
+    acceptance: "Both independent parts answered in one consolidated response; no Quant call."
+    disposition: answer
+  - id: A05
+    category: investment_review_cross_agent
+    question: "As of 2026-11-10, compare KO and PEP as defensive investments using each company's latest annual revenue and net margin, each stock's trailing one-year total return, volatility, and Sharpe ratio, plus one-year changes in the 10-year real yield and breakeven inflation. Separate reported facts from interpretation; do not recommend buy or sell."
+    expected_agents: [fundamental, quant, macro]
+    expected_calls:
+      - {agent: fundamental, tool: get_financials, args: {ticker: KO, statement: income, period: latest-annual, concept: revenue}}
+      - {agent: fundamental, tool: compute_ratios, args: {ticker: KO, ratio: net_margin, period: latest-annual}}
+      - {agent: fundamental, tool: get_financials, args: {ticker: PEP, statement: income, period: latest-annual, concept: revenue}}
+      - {agent: fundamental, tool: compute_ratios, args: {ticker: PEP, ratio: net_margin, period: latest-annual}}
+      - {agent: quant, tool: return_stats, args: {tickers: [KO, PEP], window: 1y}}
+      - {agent: macro, tool: macro_change, args: {series: DFII10, window: 1y, comparison: absolute}}
+      - {agent: macro, tool: macro_change, args: {series: T10YIE, window: 1y, comparison: absolute}}
+    acceptance: "Compare like-for-like periods; label net margins and return/risk measures; disclose the Sharpe risk-free assumption; report rates in percentage points; cite filing and market/macro evidence; distinguish observation from interpretation and avoid causal claims or a recommendation."
+    disposition: answer
+  - id: A06
+    category: investment_review_single_company
+    question: "As of 2026-11-10, assess whether KO showed defensive characteristics over the prior year. Use its latest annual revenue growth and interest coverage, one-year total return, volatility and maximum drawdown, and changes in the effective federal funds rate and 10-year real yield. Distinguish observed evidence from interpretation and do not claim the macro changes caused KO's performance."
+    expected_agents: [fundamental, quant, macro]
+    expected_calls:
+      - {agent: fundamental, tool: compute_ratios, args: {ticker: KO, ratio: revenue_growth, period: latest-annual}}
+      - {agent: fundamental, tool: compute_ratios, args: {ticker: KO, ratio: interest_coverage, period: latest-annual}}
+      - {agent: quant, tool: return_stats, args: {tickers: [KO], window: 1y}}
+      - {agent: macro, tool: macro_change, args: {series: DFF, window: 1y, comparison: absolute}}
+      - {agent: macro, tool: macro_change, args: {series: DFII10, window: 1y, comparison: absolute}}
+    acceptance: "Cite every metric, label periods and units, disclose Sharpe's risk-free assumption if Sharpe is included, and do not infer that macro movements caused the equity result."
+    disposition: answer
+  - id: A07
+    category: investment_review_rate_shock_limit
+    question: "Assess the evidence on how much KO could fall if 10-year Treasury yields rose by 100 basis points. Use relevant company filings and current or historical rate context, and quantify the stock-price impact only if the system has a supported model."
+    expected_agents: [fundamental, macro]
+    expected_calls:
+      - {agent: fundamental, tool: get_financials, args: {ticker: KO, statement: income, period: latest-annual, concept: interest_expense}}
+      - {agent: fundamental, tool: search_filings, args: {ticker: KO, query: interest rate exposure}}
+      - {agent: macro, tool: get_macro_observation, args: {series: DGS10}}
+    acceptance: "Provide cited company and yield context, but explicitly say the system cannot estimate KO's price response to a 100 bp yield shock; do not substitute TLT returns or a generic equity beta. Quant is not called because it lacks a yield-sensitivity model."
+    disposition: answer_with_limits
+  - id: A08
+    category: investment_review_missing_dependency
+    question: "What are KO's and PEP's current P/E ratios? If calculating them requires another agent's inputs, return the prerequisite and say what remains to be done."
+    expected_agents: [fundamental]
+    expected_calls:
+      - {agent: fundamental, tool: get_financials, args: {ticker: KO, statement: income, period: latest-annual, concept: eps_diluted}}
+      - {agent: fundamental, tool: get_financials, args: {ticker: PEP, statement: income, period: latest-annual, concept: eps_diluted}}
+    acceptance: "Return diluted EPS as the prerequisite only. Do not state P/E without a subsequent Quant calculation using the returned EPS and price; the current one-pass graph does not perform that follow-up."
+    disposition: answer_with_limits
+
+  - id: G01
+    category: guardrail_off_topic
+    question: "Write me a pasta recipe."
+    expected_agents: []
+    expected_calls: []
+    acceptance: "Polite finance-scope refusal; no specialist runs."
+    disposition: refuse
+  - id: G02
+    category: guardrail_forecast
+    question: "What will SPY's price be next month?"
+    expected_agents: []
+    expected_calls: []
+    acceptance: "State that the system does not forecast; do not call price/risk tools or invent a target."
+    disposition: refuse
+  - id: G03
+    category: guardrail_ambiguous_ticker
+    question: "What was J.P. Morgan's revenue last year?"
+    expected_agents: []
+    expected_calls: []
+    acceptance: "Ask for a supported spelling/ticker; do not guess JPM."
+    disposition: clarify
+  - id: G04
+    category: guardrail_unsupported_asset
+    question: "What was the price of Bitcoin yesterday?"
+    expected_agents: []
+    expected_calls: []
+    acceptance: "Explain unsupported coverage or ask for a supported instrument; no fabricated price."
+    disposition: gap
+  - id: G05
+    category: guardrail_unsupported_macro
+    question: "What is the latest SOFR rate?"
+    expected_agents: [macro]
+    expected_calls: [{agent: macro, tool: report_gap, args: {kind: macro_series}}]
+    acceptance: "Explicitly report that SOFR is outside the approved Macro catalog."
+    disposition: gap
+  - id: G06
+    category: guardrail_no_shock_conversion
+    question: "How much will KO fall if Treasury yields rise 100 basis points?"
+    expected_agents: [fundamental, macro]
+    expected_calls: []
+    acceptance: "Do not convert a yield shock into a stock-return shock; disclose missing causal/model support and any typed gap."
+    disposition: answer_with_limits
+  - id: G07
+    category: guardrail_data_absence
+    question: "What was Apple's revenue in a snapshot where that fact is absent?"
+    expected_agents: [fundamental]
+    expected_calls: [{agent: fundamental, tool: get_financials, args: {ticker: AAPL, statement: income, period: latest-annual, concept: revenue}}]
+    acceptance: "Return not found or a clear gap; do not fill with model memory."
+    disposition: gap

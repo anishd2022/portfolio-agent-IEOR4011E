@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 
 from agent.macro.catalog import SERIES
+from agent.macro.catalog import normalize_series
 from agent.macro.store.snapshot import read_observations, write_snapshot
 from agent.macro.tools.series import get_macro_observation, macro_change, treasury_curve
 
@@ -11,6 +12,18 @@ from agent.macro.tools.series import get_macro_observation, macro_change, treasu
 def _series(snapshot, name):
     frame = read_observations(snapshot)
     return frame.loc[frame["series"] == name].set_index("date")["value"]
+
+
+@pytest.mark.parametrize("series", ["SOFR", "DGS5", "DFII10", "T10YIE"])
+def test_new_rate_series_are_retrievable_with_point_in_time_citations(macro_snapshot, series):
+    row = get_macro_observation(series.lower(), as_of="2024-12-31", snapshot=macro_snapshot)[0]
+    raw = _series(macro_snapshot, series).loc[:"2024-12-31"]
+    assert row["value"] == pytest.approx(raw.iloc[-1])
+    assert row["series"] == series
+    assert row["units"] == "percent"
+    assert row["release_date"] <= "2024-12-31"
+    assert row["citation_points"][0]["series"] == series
+    assert normalize_series(series) == series
 
 
 def test_observation_uses_the_last_release_not_after_as_of(macro_snapshot):

@@ -142,6 +142,43 @@ def test_the_user_message_names_a_resolved_ticker_and_hides_a_miss():
     assert "JPM" not in message
 
 
+def test_company_investment_comparison_loads_cross_agent_playbook():
+    plan = {
+        "reply": None,
+        "plan": [
+            {"agent": "fundamental", "question": "Compare KO and PEP filings.", "tickers": ["KO", "PEP"]},
+            {"agent": "quant", "question": "Compare KO and PEP one-year risk/return.", "tickers": ["KO", "PEP"]},
+            {"agent": "macro", "question": "Compare one-year real yield and inflation compensation changes.", "tickers": []},
+        ],
+    }
+    fake = FakeModel(json.dumps(plan))
+
+    out = coordinate({"question": "Compare KO and PEP as defensive investments."}, model=fake)
+
+    system = fake.seen[0][0]["content"]
+    assert "Cross-agent investment review playbook" in system
+    assert "Macro rates provide context" in system
+    assert [task["agent"] for task in out["plan"]] == ["fundamental", "quant", "macro"]
+    assert out["plan"][2]["tickers"] == []
+
+
+def test_single_company_statement_question_does_not_load_investment_playbook():
+    plan = {
+        "reply": None,
+        "plan": [{
+            "agent": "fundamental",
+            "question": "KO revenue for the latest annual period",
+            "tickers": ["KO"],
+        }],
+    }
+    fake = FakeModel(json.dumps(plan))
+
+    coordinate({"question": "What was KO's latest annual revenue?"}, model=fake)
+
+    system = fake.seen[0][0]["content"]
+    assert "Cross-agent investment review playbook" not in system
+
+
 def test_a_revision_sends_the_eps_to_quant_and_does_not_call_fundamental_again():
     calls = []
     plan = {

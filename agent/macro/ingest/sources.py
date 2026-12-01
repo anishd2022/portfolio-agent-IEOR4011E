@@ -27,7 +27,10 @@ FRED_API_URL = "https://api.stlouisfed.org/fred/series/observations"
 FRED_VINTAGE_URL = "https://api.stlouisfed.org/fred/series/vintagedates"
 FRED_GRAPH_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 TRANSPORTS = ("auto", "api", "csv")
-VINTAGE_BATCH_SIZE = 250
+# Keep output_type=3 response payloads bounded. Large batches of daily
+# vintages (e.g., DFF/SOFR) can otherwise produce multi-megabyte responses and
+# stall or time out on otherwise healthy connections.
+DEFAULT_VINTAGE_BATCH_SIZE = 25
 
 
 def fetch_fred(
@@ -38,6 +41,7 @@ def fetch_fred(
     *,
     transport: str = "auto",
     api_key: str | None = None,
+    vintage_batch_size: int = DEFAULT_VINTAGE_BATCH_SIZE,
 ) -> pd.DataFrame:
     """Fetch approved FRED series for snapshot construction.
 
@@ -55,6 +59,8 @@ def fetch_fred(
             "ignored .env file or export it in the shell."
         )
     selected = "api" if mode == "api" or (mode == "auto" and key) else "csv"
+    if not isinstance(vintage_batch_size, int) or vintage_batch_size < 1:
+        raise ValueError("vintage_batch_size must be a positive integer")
 
     retrieved_at = datetime.now(timezone.utc)
     availability_cutoff = end or retrieved_at.date().isoformat()
@@ -62,7 +68,10 @@ def fetch_fred(
     for requested in series_ids:
         series = normalize_series(requested)
         if selected == "api":
-            frame = _fetch_api(series, start, availability_cutoff, key, timeout)
+            frame = _fetch_api(
+                series, start, availability_cutoff, key, timeout,
+                vintage_batch_size=vintage_batch_size,
+            )
             source = "FRED API"
             availability_source = "FRED/ALFRED vintage interval"
         else:
@@ -116,21 +125,68 @@ def load_fred_api_key(env_file: Path | str | None = None) -> str:
     return ""
 
 
-def _fetch_api(series: str, start: str, end: str | None, key: str, timeout: int) -> pd.DataFrame:
-    vintages = _fetch_vintage_dates(series, start, end, key, timeout)
+def _fetch_api(
+    series: str,
+    start: str,
+    end: str | None,
+    key: str,
+    timeout: int,
+    *,
+    vintage_batch_size: int = DEFAULT_VINTAGE_BATCH_SIZE,
+) -> pd.DataFrame:
+    return fetch_fred_vintage_window(
+        series,
+        observation_start=start,
+        observation_end=end,
+        vintage_start=start,
+        vintage_end=end,
+        key=key,
+        timeout=timeout,
+        vintage_batch_size=vintage_batch_size,
+    )
+
+
+def fetch_fred_vintage_window(
+    series: str,
+    *,
+    observation_start: str,
+    observation_end: str,
+    vintage_start: str,
+    vintage_end: str,
+    key: str | None = None,
+    timeout: int = 30,
+    vintage_batch_size: int = DEFAULT_VINTAGE_BATCH_SIZE,
+) -> pd.DataFrame:
+    """Fetch full observation history as known during one bounded vintage window.
+
+    Chunking vintage time while preserving the full observation range is
+    necessary to retain later revisions to older observations.
+    """
+
+    if vintage_batch_size < 1:
+        raise ValueError("vintage_batch_size must be a positive integer")
+    api_key = (key if key is not None else load_fred_api_key()).strip()
+    if not api_key:
+        raise RuntimeError("FRED_API_KEY is required for point-in-time API ingestion")
+    series = normalize_series(series)
+    vintages = _fetch_vintage_dates(series, vintage_start, vintage_end, api_key, timeout)
     records = []
-    for offset in range(0, len(vintages), VINTAGE_BATCH_SIZE):
-        batch = vintages[offset : offset + VINTAGE_BATCH_SIZE]
-        records.extend(_fetch_vintage_batch(series, start, end, batch, key, timeout))
+    for offset in range(0, len(vintages), vintage_batch_size):
+        batch = vintages[offset : offset + vintage_batch_size]
+        records.extend(
+            _fetch_vintage_batch(
+                series, observation_start, observation_end, batch, api_key, timeout
+            )
+        )
     if not records:
-        raise RuntimeError(f"FRED API series {series} returned no vintage observations")
+        return pd.DataFrame(columns=["date", "value", "realtime_start", "realtime_end"])
     frame = _clean(pd.DataFrame(records)).drop_duplicates(["date", "realtime_start"], keep="last")
     frame["realtime_start"] = pd.to_datetime(frame["realtime_start"], errors="coerce")
     frame = frame.dropna(subset=["realtime_start"])
     frame = frame.sort_values(["date", "realtime_start"]).reset_index(drop=True)
     next_start = frame.groupby("date")["realtime_start"].shift(-1)
     frame["realtime_end"] = next_start - pd.Timedelta(days=1)
-    frame["realtime_end"] = frame["realtime_end"].fillna(pd.Timestamp(end))
+    frame["realtime_end"] = frame["realtime_end"].fillna(pd.Timestamp(vintage_end))
     return frame
 
 

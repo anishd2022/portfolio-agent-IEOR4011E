@@ -7,6 +7,10 @@ Approved series:
 - DFF: effective federal funds rate.
 - DGS2: 2-year Treasury constant-maturity yield.
 - DGS10: 10-year Treasury constant-maturity yield.
+- DGS5: 5-year Treasury constant-maturity yield.
+- SOFR: Secured Overnight Financing Rate.
+- DFII10: 10-year Treasury inflation-indexed (real) yield.
+- T10YIE: 10-year breakeven inflation rate; market-implied inflation compensation, not a guaranteed forecast.
 - CPIAUCSL: seasonally adjusted CPI index.
 - GDPC1: real GDP, quarterly at a seasonally adjusted annual rate.
 - UNRATE: seasonally adjusted unemployment rate.

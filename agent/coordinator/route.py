@@ -18,6 +18,7 @@ from agent.coordinator.resolve import resolve, soft_names
 
 AGENTS = ("fundamental", "macro", "quant")
 _PROMPT = Path(__file__).resolve().parent / "prompt.md"
+_INVESTMENT_REVIEW_PLAYBOOK = Path(__file__).resolve().parent / "investment_review_playbook.md"
 _UNREADABLE = "The route could not be read."
 _UNROUTED = "The question could not be routed."
 
@@ -67,13 +68,39 @@ def route(
     model = model or _live()
     turn = model.complete(
         [
-            {"role": "system", "content": _PROMPT.read_text(encoding="utf-8")},
+            {"role": "system", "content": _system_prompt(question, found.symbols)},
             {"role": "user", "content": message},
         ],
         [],
     )
     reply, tasks = _parse(turn.text, allowed)
     return Route(reply, tuple(tasks), as_of)
+
+
+def _system_prompt(question: str, symbols: set[str]) -> str:
+    prompt = _PROMPT.read_text(encoding="utf-8")
+    if _uses_investment_review(question, symbols):
+        prompt += "\n\n" + _INVESTMENT_REVIEW_PLAYBOOK.read_text(encoding="utf-8")
+    return prompt
+
+
+def _uses_investment_review(question: str, symbols: set[str]) -> bool:
+    """Load the playbook for issuer comparisons and multi-dimensional reviews."""
+
+    if not symbols:
+        return False
+    text = question.lower()
+    review_terms = (
+        "investment", "investor", "defensive", "risk-return", "risk return",
+        "risk and return", "resilien", "rate-sensitive", "rate sensitive",
+        "assess", "evaluate", "100bp", "100 bp", "100 basis points", "bps",
+        "rate shock", "rates rise", "yields rise",
+        "buy or sell", "should i buy", "should i sell",
+    )
+    comparison_terms = ("compare", "versus", " vs ", "which is better", "which is more")
+    return any(term in text for term in review_terms) or (
+        len(symbols) > 1 and any(term in text for term in comparison_terms)
+    )
 
 
 def remember(history, question: str, reply: str | None, agents) -> list[dict]:

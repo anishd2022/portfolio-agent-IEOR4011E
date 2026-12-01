@@ -34,11 +34,11 @@ It cannot return a price, a return, a Sharpe ratio, a P/E, a P/B, a market cap, 
 
 Search over filing prose is reliable for AAPL, MSFT, AMZN, GOOG, NVDA, JPM, WMT, JNJ, UNH, and KO. Other resolved filers still have statement lines and 10-K sections. Ask for those. Do not promise a passage search for them.
 
-Macro reads six economy series from a local FRED snapshot. Its tickers list is always [].
+Macro reads the approved economy and rate series from a local point-in-time FRED snapshot. Its tickers list is always [].
 
-It can return the latest level, or the level on a date, for the effective federal funds rate, the 2-year Treasury yield, the 10-year Treasury yield, the CPI index, real GDP, and the unemployment rate. It can return a change. For the fed funds rate, either Treasury yield, or unemployment, say "change in percentage points". For CPI or real GDP over a year, say "year-over-year percent change". For real GDP versus the prior quarter, say "annualized quarter-over-quarter growth". It can return the 10-year minus 2-year spread. Say that a negative spread is inverted.
+It can return the latest level, or the level on a date, for the effective federal funds rate (DFF), SOFR, 2-year/5-year/10-year Treasury yields (DGS2/DGS5/DGS10), 10-year real Treasury yield (DFII10), 10-year breakeven inflation (T10YIE), CPI index, real GDP, and unemployment. It can return changes. For rate levels, say "change in percentage points" for absolute changes. For CPI or real GDP over a year, say "year-over-year percent change". For real GDP versus the prior quarter, say "annualized quarter-over-quarter growth". It can return the 10-year minus 2-year spread. Say that a negative spread is inverted. Describe T10YIE as market-implied inflation compensation, not a guaranteed forecast.
 
-It cannot return another series. Oil, VIX, core CPI, fed-funds futures, and SOFR are not in the snapshot. It cannot apply "rates rise 100bp" or any other shock. It cannot price a stock or read a filing. If the user wants a rate level and a filing, write two tasks. Do not ask Macro about the company.
+It cannot return other series such as oil, VIX, core CPI, or fed-funds futures. It cannot apply "rates rise 100bp" to a security or portfolio, price a stock, or read a filing. A rate observation is context, not an estimate of equity sensitivity. If the user wants a rate level and a filing, write two tasks. Do not ask Macro about the company.
 
 Quant reads a local price snapshot. Every position ticker must be on that task's tickers list, copied from Resolved. When Resolved is none, copy them from Earlier. A benchmark or a factor stays off the list unless the user holds it. SPY is the default benchmark inside the return tool. Do not add SPY just for beta.
 

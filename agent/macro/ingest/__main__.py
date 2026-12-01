@@ -4,8 +4,13 @@
     python -m agent.macro.ingest --transport api
     python -m agent.macro.ingest --start 2006-01-01 --end 2026-11-10
     python -m agent.macro.ingest --series DGS10 --snapshot /tmp/macro
+    python -m agent.macro.ingest --transport api --series SOFR --start 2025-01-01 \\
+        --vintage-batch-size 25 --snapshot /tmp/macro-sofr
 
 The end date is inclusive. The agent itself never runs this network job.
+For historical API ingests, smaller --vintage-batch-size values bound each
+ALFRED output_type=3 response. The default is 25; use small date ranges and a
+temporary --snapshot path while validating large or daily series.
 """
 
 from __future__ import annotations
@@ -16,14 +21,25 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from agent.macro.catalog import SERIES
-from agent.macro.ingest.sources import TRANSPORTS, fetch_fred, load_fred_api_key
+from agent.macro.ingest.sources import (
+    DEFAULT_VINTAGE_BATCH_SIZE,
+    TRANSPORTS,
+    fetch_fred,
+    load_fred_api_key,
+)
 from agent.macro.store.snapshot import snapshot_dir, write_snapshot
 
 DEFAULT_START = "2006-01-01"
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Write the Macro FRED snapshot.")
+    parser = argparse.ArgumentParser(
+        description=(
+            "Write the Macro FRED snapshot. For API vintage history, use smaller "
+            "--vintage-batch-size values and ingest to a temporary --snapshot "
+            "directory first; large daily-series vintage responses may be slow."
+        )
+    )
     parser.add_argument("--series", action="append", help="repeatable; default is the approved catalog")
     parser.add_argument("--start", default=DEFAULT_START)
     parser.add_argument("--end", default=None, help="inclusive; default is today")
@@ -35,6 +51,12 @@ def main(argv: list[str] | None = None) -> None:
         help="auto uses the API when FRED_API_KEY is set, otherwise CSV",
     )
     parser.add_argument("--timeout", type=int, default=30, help="seconds per network attempt")
+    parser.add_argument(
+        "--vintage-batch-size",
+        type=int,
+        default=DEFAULT_VINTAGE_BATCH_SIZE,
+        help="ALFRED vintage dates per API request; lower values reduce response size",
+    )
     args = parser.parse_args(argv)
 
     names = args.series or list(SERIES)
@@ -50,6 +72,7 @@ def main(argv: list[str] | None = None) -> None:
         end,
         timeout=args.timeout,
         transport=args.transport,
+        vintage_batch_size=args.vintage_batch_size,
     )
     coverage = {
         series: {

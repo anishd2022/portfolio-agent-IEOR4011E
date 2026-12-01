@@ -1,8 +1,11 @@
 """Macro handle copies tool evidence and removes invented numbers."""
 
+import json
+
 from agent.contract import Gap, Request
 from agent.loop import ModelTurn, ScriptedModel, ToolCall
 from agent.macro.handle import handle
+from agent.macro.store.snapshot import read_manifest
 from agent.macro.tools.series import get_macro_observation
 
 AS_OF = "2024-12-31"
@@ -64,4 +67,25 @@ def test_macro_does_not_call_other_subagents(macro_snapshot):
     )
     assert result.rows == ()
     assert result.citations == ()
+
+
+def test_handle_includes_snapshot_vintage_boundaries_in_model_context(macro_snapshot):
+    manifest = read_manifest(macro_snapshot)
+    manifest["point_in_time"] = {
+        "series_coverage": {
+            "SOFR": {"vintage_start": "2019-01-01", "vintage_end": "2026-12-01"}
+        }
+    }
+    (macro_snapshot / "manifest.json").write_text(json.dumps(manifest))
+    model = ScriptedModel([ModelTurn(text="No point-in-time SOFR is available for 2018.")])
+
+    handle(
+        Request("What was SOFR using only information available in 2018?", (), "2018-12-31"),
+        snapshot=macro_snapshot,
+        model=model,
+    )
+
+    system = model.seen[0][0]["content"]
+    assert "SOFR: 2019-01-01 through 2026-12-01" in system
+    assert "Do not use a later vintage" in system
 

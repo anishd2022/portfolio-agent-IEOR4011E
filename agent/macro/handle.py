@@ -12,6 +12,7 @@ from pathlib import Path
 from agent.contract import Citation, Gap, Request, Result
 from agent.loop import Tool, live_model, run_tool_loop
 from agent.macro.catalog import SERIES
+from agent.macro.store.snapshot import read_manifest
 from agent.macro.tools.report_gap import report_gap
 from agent.macro.tools.series import (
     COMPARISONS,
@@ -25,7 +26,7 @@ _PROMPT = Path(__file__).resolve().parent / "prompt.md"
 
 def handle(request: Request, snapshot: Path | str | None = None, *, model=None) -> Result:
     outcome = run_tool_loop(
-        _PROMPT.read_text(),
+        _system_prompt(snapshot),
         _user(request),
         tools(request.as_of, snapshot),
         model if model is not None else live_model(),
@@ -46,6 +47,32 @@ def handle(request: Request, snapshot: Path | str | None = None, *, model=None) 
         tuple(_citations(rows)),
         tuple(_unique(gaps)),
     )
+
+
+def _system_prompt(snapshot=None) -> str:
+    """Add snapshot-specific PIT bounds so the model can explain coverage gaps."""
+
+    prompt = _PROMPT.read_text()
+    try:
+        manifest = read_manifest(snapshot)
+    except (FileNotFoundError, OSError, ValueError):
+        return prompt
+    coverage = manifest.get("point_in_time", {}).get("series_coverage", {})
+    if not coverage:
+        return prompt
+    lines = [
+        "\n\nPoint-in-time vintage coverage in this snapshot (read from its manifest):"
+    ]
+    for series, window in sorted(coverage.items()):
+        lines.append(
+            f"- {series}: {window['vintage_start']} through {window['vintage_end']}"
+        )
+    lines.append(
+        "If a requested as_of date is outside a listed series window, report a "
+        "macro_series gap and state the relevant coverage boundary. Do not use a "
+        "later vintage or imply that values are known before the listed start."
+    )
+    return prompt + "\n".join(lines)
 
 
 def tools(as_of, snapshot=None) -> list[Tool]:

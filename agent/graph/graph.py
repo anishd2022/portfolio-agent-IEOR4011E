@@ -23,6 +23,7 @@ from typing import Callable
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from agent import telemetry
 from agent.coordinator.route import collapse_plan, remember
 from agent.graph import coordinator as coordinator_module
 from agent.graph.compiler import make_compiler
@@ -50,9 +51,9 @@ def build_graph(
     compiler = compiler or make_compiler()
 
     graph = StateGraph(PipelineState)
-    graph.add_node("coordinator", coordinate)
-    graph.add_node("validator", validate)
-    graph.add_node("compiler", compiler)
+    graph.add_node("coordinator", telemetry.tagged("coordinator", coordinate))
+    graph.add_node("validator", telemetry.tagged("validator", validate))
+    graph.add_node("compiler", telemetry.tagged("compiler", compiler))
     graph.add_node("record", record_turn)
     for name in AGENTS:
         graph.add_node(name, make_agent_node(name, handlers[name]))

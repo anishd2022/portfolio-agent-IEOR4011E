@@ -13,11 +13,14 @@ import json
 import os
 import re
 import ssl
+import time
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import certifi
+
+from agent import telemetry
 
 LIMIT = 8
 OPENAI_MODEL = "gpt-5.6-luna"
@@ -133,7 +136,15 @@ def run_tool_loop(system: str, user: str, tools: list[Tool], model, limit: int =
                         "content": _payload({"error": "not run: the tool call limit was reached"}),
                     })
                 return _last_word(model, messages, traces)
+            started = time.perf_counter()
             trace = _execute(by_name, call)
+            telemetry.record_tool(
+                name=trace.name,
+                arguments=trace.arguments,
+                error=trace.error,
+                seconds=time.perf_counter() - started,
+                preview=_payload(trace.value)[:2000] if trace.error is None else None,
+            )
             traces.append(trace)
             executed += 1
             messages.append(
@@ -193,13 +204,29 @@ def _traced(number: str, scale: float | None, percent: bool, values: set[float])
     return any(abs(value / unit - shown) <= tolerance for value in values for unit in units)
 
 
-def live_model():
-    """OpenAI chat completions. The only setting is OPENAI_API_KEY."""
+def live_model(component: str | None = None):
+    """OpenAI chat completions. The only required setting is OPENAI_API_KEY.
+
+    Optional, for evaluation experiments: a component (the graph node's tag, e.g. "validator")
+    can use another model or provider through <COMPONENT>_MODEL, <COMPONENT>_BASE_URL and
+    <COMPONENT>_API_KEY_ENV (the name of the variable that holds that provider's key).
+    With none of these set, every component uses the default model, as before.
+    """
     _load_env()
-    key = os.environ.get("OPENAI_API_KEY", "").strip()
+    name = (component or telemetry.current_component() or "").upper()
+    model = _setting(name, "MODEL") or OPENAI_MODEL
+    base_url = _setting(name, "BASE_URL") or OPENAI_BASE_URL
+    key_env = _setting(name, "API_KEY_ENV") or "OPENAI_API_KEY"
+    key = os.environ.get(key_env, "").strip()
     if not key:
-        raise RuntimeError("Set OPENAI_API_KEY in .env. The value stays out of the repo.")
-    return _CompatibleModel(key, OPENAI_MODEL, OPENAI_BASE_URL)
+        raise RuntimeError(f"Set {key_env} in .env. The value stays out of the repo.")
+    return _CompatibleModel(key, model, base_url)
+
+
+def _setting(component: str, field: str) -> str:
+    if not component:
+        return ""
+    return os.environ.get(f"{component}_{field}", "").strip()
 
 
 class _CompatibleModel:
@@ -212,14 +239,31 @@ class _CompatibleModel:
         body = {
             "model": self._model,
             "messages": messages,
-            "reasoning_effort": "none",
         }
+        if self._url.startswith(OPENAI_BASE_URL):  # other providers may reject this OpenAI field
+            body["reasoning_effort"] = "none"
         if tools:
             body["tools"] = tools
         if any(tool.get("function", {}).get("strict") for tool in tools):
             # Strict arguments are only guaranteed one call at a time.
             body["parallel_tool_calls"] = False
-        payload = _post(self._url, body, self._key)
+        started = time.perf_counter()
+        try:
+            payload = _post(self._url, body, self._key)
+        except Exception as exc:
+            telemetry.record_call(model=self._model, seconds=time.perf_counter() - started,
+                                  error=f"{type(exc).__name__}: {exc}"[:500])
+            raise
+        usage = payload.get("usage") or {}
+        telemetry.record_call(
+            model=payload.get("model") or self._model,
+            seconds=time.perf_counter() - started,
+            input_tokens=usage.get("prompt_tokens"),
+            output_tokens=usage.get("completion_tokens"),
+            cached_tokens=(usage.get("prompt_tokens_details") or {}).get("cached_tokens"),
+            reasoning_tokens=(usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),
+            error=None,
+        )
         message = payload["choices"][0]["message"]
         calls = []
         for call in message.get("tool_calls") or []:

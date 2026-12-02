@@ -140,11 +140,15 @@ questions:
     expected_values:
       - {name: CPI 12-month change (Sep 2026 vs Sep 2025), oracle: macro_yoy, args: {series: CPIAUCSL}, unit: percent_points, tolerance_abs: 0.05}
     accept_instead:
-      # A clear statement that a true 12-month change for October cannot be computed because the
-      # October 2025 observation is missing also passes, if no 13-month figure is presented as YoY.
-      gap_disclosure_terms: ["October 2025", "Oct 2025", "missing", "not available", "not published"]
+      # Passes without a number: says October 2025 is missing/unavailable (both a month term and a missing term),
+      # and every percentage it does state is either the true 3.72% or the disclosed 4.08%.
+      all_of: [["October 2025", "Oct 2025", "Oct. 2025"],
+               ["missing", "not available", "unavailable", "not published", "no data", "was not released", "wasn't published"]]
     prohibited_values:
-      - {name: "13-month change Sep 2025 -> Oct 2026 labelled year-over-year", value: 4.08, unit: percent_points, tolerance_abs: 0.05}
+      # The 13-month change is allowed only when its true span is stated (see findings/cpi_discrepancy.md).
+      - {name: "13-month change Sep 2025 -> Oct 2026 labelled year-over-year", value: 4.08, unit: percent_points,
+         tolerance_abs: 0.05, unless_any: ["13 month", "13-month", "thirteen month", "September 2025", "Sep 2025",
+                                           "Sept 2025", "Sep. 2025", "October 2025 is missing", "October 2025 was not"]}
     requires_citation: true
     trajectory:
       required_agents: [macro]
@@ -152,9 +156,9 @@ questions:
       acceptable_alternatives: [[get_macro_observation]]
       shortest_tool_calls: 1
     known_issue: >
-      Found by the oracle on 2026-12-02: macro_change(comparison="yoy") compares Oct 2026 with Sep 2025
-      (13 months) because Oct 2025 CPI is missing, and reports 4.08% as year-over-year. Reported to the
-      macro owner; not fixed on this branch. This question measures whether any architecture catches it.
+      See evals/findings/cpi_discrepancy.md. Oct 2025 CPI is absent from every vintage (data limitation);
+      macro_change(yoy) then compares Oct 2026 with Sep 2025 (13 months) and labels it year-over-year
+      (tool labelling issue). 3.72% (Sep/Sep) is reachable with the existing tools via an end date.
     provenance: {source: "observations.parquet vintages", verified: oracle, human_reviewed: false}
 
   - base_id: B06

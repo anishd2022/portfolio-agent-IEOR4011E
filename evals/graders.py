@@ -145,15 +145,19 @@ def grade(item, run: dict) -> dict:
             values_ok = any(f["matched"] for f in found)
         else:
             values_ok = True  # qualitative items: the rubric decides
+        low = answer.lower()
+        allowed = list(item.expected) + list(spec.get("prohibited_values") or [])
+        stray = [n["raw"] for n in numbers if n["percent"] and not any(find_match([n], a) for a in allowed)]
+        checks["unexpected_percentages"] = stray
         alternative = spec.get("accept_instead") or {}
-        if not values_ok and alternative.get("gap_disclosure_terms"):
-            if any(term.lower() in answer.lower() for term in alternative["gap_disclosure_terms"]):
+        if not values_ok and alternative.get("all_of") and not stray:
+            if all(any(term.lower() in low for term in group) for group in alternative["all_of"]):
                 values_ok = True
-                checks["accepted_gap_disclosure"] = True
+                checks["accepted_limitation_disclosure"] = True
         prohibited = []
         for bad in spec.get("prohibited_values") or []:
             hit = find_match(numbers, bad)
-            if hit:
+            if hit and not any(term.lower() in low for term in bad.get("unless_any", [])):
                 prohibited.append({"name": bad["name"], "shown": hit["raw"]})
         checks["prohibited_values"] = prohibited
         entities = spec.get("required_entities") or []

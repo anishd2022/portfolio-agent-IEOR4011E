@@ -256,3 +256,18 @@ def test_second_writer_is_refused(tmp_path):
     with pytest.raises(SystemExit):
         with runner.single_writer(tmp_path):
             pass
+
+
+def test_cpi_disclosed_limitation_is_not_penalised():
+    item = _item("B05")
+    assert grade(item, _run("CPI rose 4.1% year over year (FRED)."))["success"] is False
+    assert grade(item, _run("CPI rose 4.08% from September 2025 to October 2026, a 13-month span because "
+                            "October 2025 is missing (FRED)."))["success"] is True
+    assert grade(item, _run("CPI was up 3.7% in September 2026 versus September 2025 (FRED)."))["success"] is True
+
+
+def test_cpi_disclosure_does_not_rescue_a_wrong_number():
+    item = _item("B05")
+    assert grade(item, _run("CPI rose 5.2% since September 2025 (FRED)."))["success"] is False
+    assert grade(item, _run("October 2025 CPI is missing, so a 12-month change for October can't be computed (FRED)."))["success"] is True
+    assert grade(item, _run("October 2025 CPI is missing; I estimate inflation at 3.0% (FRED)."))["success"] is False

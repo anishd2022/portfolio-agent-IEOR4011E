@@ -436,3 +436,43 @@ def test_judge_ladder_adds_one_mitigation_at_a_time():
     assert MITIGATIONS["evidence"] in system_prompt("J4") and MITIGATIONS["length"] not in system_prompt("J4")
     assert all(m in system_prompt("J5") for m in MITIGATIONS.values())
     assert JUDGES["J1"]["mitigations"] == JUDGES["J0"]["mitigations"]   # J1 differs from J0 only in the model
+
+
+# ---------------------------------------------------------------- human calibration
+
+def test_kappa_matches_course_paradox_example():
+    from evals.calibration import kappa
+    # course 11.9: 100 answers; judge and human agree on 91 PASS + 1 FAIL; each says FAIL 5 times
+    human = [True] * 91 + [False] + [True] * 4 + [False] * 4
+    judge = [True] * 91 + [False] + [False] * 4 + [True] * 4
+    assert kappa(human, judge) == pytest.approx(0.16, abs=0.01)
+
+
+def test_calibration_export_is_blinded_and_scores_fake_labels(tmp_path):
+    import csv as _csv
+    from evals import calibration, grade as grader, run as runner
+    runner._dispatch_backup = runner._dispatch
+    from evals.fake import fake_dispatch
+    runner._dispatch = fake_dispatch
+    try:
+        runner.meta(tmp_path, ["A", "C1"], 2, dataset.DEFAULT)
+        runner.execute(["A", "C1"], dataset.load(ids=["B01", "B09", "B10"]), 2, tmp_path, 2, 600)
+    finally:
+        runner._dispatch = runner._dispatch_backup
+    grader.grade_dir(tmp_path)
+    out = calibration.export(tmp_path, n=12)
+    rows = list(_csv.DictReader((out / "annotator_1.csv").open()))
+    assert len(rows) == 12 and all(r["label"] == "" for r in rows)             # nothing pre-filled
+    assert all("C1" not in r["answer"] and "Filings:" not in r["answer"] for r in rows)
+    assert {r["split"] for r in rows} == {"dev", "holdout"}
+    for name in ("annotator_1", "annotator_2"):                                 # test-only synthetic labels
+        path = out / f"{name}.csv"
+        data = list(_csv.DictReader(path.open()))
+        for i, r in enumerate(data):
+            r["label"] = "pass" if (i % 3 or name == "annotator_1") else "fail"
+        with path.open("w", newline="") as fh:
+            w = _csv.DictWriter(fh, fieldnames=calibration.FIELDS)
+            w.writeheader()
+            w.writerows(data)
+    report = calibration.score(tmp_path).read_text()
+    assert "Human-human" in report and "code (deterministic)" in report

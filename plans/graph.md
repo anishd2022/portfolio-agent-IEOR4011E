@@ -85,8 +85,7 @@ compile(state)    -> {"answer": ..., "answer_rows": [...], "citations": [...]}
 | Mo | `agent/quant/` only; the graph calls `quant.handle()` as it is | his own branches |
 
 `state.py`, `graph.py`, and `nodes.py` are the shared wiring. The current graph is the one in
-the first diagram. The validator was written on the `validator-node` branch for Sanskriti to review and
-own; it keeps the planned signature.
+the first diagram. The validator (PR #16) keeps the planned signature; Sanskriti owns it.
 
 ## Run it
 

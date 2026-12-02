@@ -10,6 +10,7 @@ import pytest
 
 from agent.quant.ingest.splice import with_returns
 from agent.quant.store.snapshot import write_snapshot
+from agent.macro.store.snapshot import write_snapshot as write_macro_snapshot
 
 AS_OF = "2024-12-31"
 
@@ -60,3 +61,18 @@ def snapshot(tmp_path_factory):
 def wide(snapshot):
     frame = pd.read_parquet(snapshot / "prices.parquet")
     return frame.pivot(index="date", columns="ticker", values="close")
+
+
+@pytest.fixture(scope="session")
+def rate_macro_snapshot(tmp_path_factory):
+    dates = pd.bdate_range("2018-01-01", "2024-12-31")
+    step = np.arange(len(dates), dtype=float)
+    values = 3.2 + 0.35 * np.sin(step / 31) + 0.2 * np.sin(step / 7) + step / 3000
+    frame = pd.DataFrame({
+        "series": "DGS10", "date": dates, "value": values,
+        "source": "FRED", "name": "10-Year Treasury Constant Maturity Rate",
+        "frequency": "Daily", "units": "percent",
+    })
+    path = tmp_path_factory.mktemp("rate-macro")
+    write_macro_snapshot(path, frame, {"extraction_date": "2025-01-02", "source": "fixture"})
+    return path

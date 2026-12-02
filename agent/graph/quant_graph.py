@@ -32,7 +32,7 @@ def run_quant(state: QuantState) -> dict:
     # previous Studio turn, so a new question must not keep them.
     question = state["question"]
     tickers = list(tickers_for(question))
-    as_of = date.today().isoformat()
+    as_of = state.get("as_of") or date.today().isoformat()
     result = handle(Request(question, tuple(tickers), as_of))
     return {
         "tickers": tickers,

@@ -98,6 +98,32 @@ def test_two_agents_get_different_questions_and_macro_gets_no_tickers():
     assert dict(calls)["macro"].tickers == ()
 
 
+def test_rate_shock_runs_macro_and_quant_in_the_existing_langgraph_pipeline():
+    calls = []
+    plan = {
+        "reply": None,
+        "plan": [
+            {"agent": "macro", "question": "Get dated DGS10 yield context around the requested shock.", "tickers": []},
+            {"agent": "quant", "question": "Estimate KO weekly sensitivity to a +100 bp DGS10 shock using rate_sensitivity; report model limits.", "tickers": ["KO"]},
+        ],
+    }
+    fake = FakeModel(json.dumps(plan))
+    graph = build_graph(
+        coordinate=lambda state: coordinate(state, model=fake),
+        handlers=_handlers(calls),
+    )
+
+    state = ask("How much will KO fall if Treasury yields rise 100 basis points?", as_of="2026-11-10", graph=graph)
+
+    assert {name for name, _ in calls} == {"macro", "quant"}
+    requests = {name: request for name, request in calls}
+    assert requests["macro"].tickers == ()
+    assert requests["quant"].tickers == ("KO",)
+    assert "100 bp" in requests["quant"].question
+    assert all(request.as_of == "2026-11-10" for _, request in calls)
+    assert set(state["results"]) == {"macro", "quant"}
+
+
 def test_an_unknown_agent_and_a_bad_ticker_are_dropped():
     raw = json.dumps({
         "reply": None,

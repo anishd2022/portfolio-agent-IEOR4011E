@@ -1,0 +1,308 @@
+# Evaluation dataset v2: preliminary set (11 base questions x 3 formulations = 33 items).
+#
+# Built on tests/queries.yaml and evals/canonical_questions_v1.yaml (source_ids link back).
+# Expected numbers are NOT typed in here: each `expected_values` entry names an evals/oracle.py
+# function that computes the value independently from the frozen snapshots. The oracle never
+# calls the agents' tools. `python -m evals.oracle --check` compares the two as a cross-check.
+#
+# Grading rules were written BEFORE any agent run and must not be changed after seeing results.
+# A change needs a new dataset version and a note in evals/CHANGELOG.md.
+#
+# Field reference
+#   base_id / paraphrases[].id   one financial task, three wordings of it (same intent, period, date)
+#   complexity                   simple_fact | single_domain_calc | qualitative | multi_domain_independent
+#                                | multi_domain_dependent | multi_domain_synthesis | ambiguous_or_unsupported
+#   disposition                  answer | clarify | refuse
+#   grading                      code (deterministic only) | code+judge (code checks, then a rubric judge)
+#   expected_values              oracle function, arguments, unit and tolerance; any one alternative suffices
+#   prohibited_values            numbers that must not be presented as the answer
+#   trajectory                   required_agents (multi-agent only), required_tools (any architecture with
+#                                tools), order (A before B), shortest_tool_calls (for efficiency)
+#   rubric                       required_claims / prohibited_claims for the judge (code+judge only)
+#   provenance                   where the ground truth comes from and whether a human has verified it
+
+version: 2
+as_of: "2026-11-10"
+tolerance_note: >
+  A number in the answer matches an expected value if it rounds to the value at the precision the
+  answer shows, or is within the stated relative tolerance, in the expected unit (billions, percent, etc.).
+
+questions:
+
+  - base_id: B01
+    category: fundamental_statement
+    complexity: simple_fact
+    disposition: answer
+    grading: code
+    source_ids: [apple-revenue, F01]
+    paraphrases:
+      - {id: B01-p1, question: "What was Apple's total revenue for its latest fiscal year?"}
+      - {id: B01-p2, question: "How much did Apple sell in its most recent annual report, in total net sales?"}
+      - {id: B01-p3, question: "From Apple's latest 10-K, what were total net sales for the full year?"}
+    tickers: [AAPL]
+    expected_values:
+      - {name: AAPL revenue, oracle: revenue, args: {ticker: AAPL}, unit: usd, tolerance_rel: 0.005}
+    required_entities: [Apple]
+    requires_citation: true
+    trajectory:
+      required_agents: [fundamental]
+      required_tools: [get_financials]
+      shortest_tool_calls: 1
+    provenance: {source: "facts.parquet, latest 10-K filed by as_of", verified: oracle, human_reviewed: false}
+
+  - base_id: B02
+    category: fundamental_ratio
+    complexity: single_domain_calc
+    disposition: answer
+    grading: code
+    source_ids: [apple-gross-margin, F04]
+    paraphrases:
+      - {id: B02-p1, question: "What was Microsoft's gross margin in its latest fiscal year?"}
+      - {id: B02-p2, question: "Using Microsoft's most recent 10-K, what percentage of revenue was left after cost of revenue?"}
+      - {id: B02-p3, question: "How profitable was Microsoft at the gross level last fiscal year? Give the gross margin."}
+    tickers: [MSFT]
+    expected_values:
+      - {name: MSFT gross margin, oracle: gross_margin, args: {ticker: MSFT}, unit: fraction, tolerance_rel: 0.005}
+    required_entities: [Microsoft]
+    requires_citation: true
+    trajectory:
+      required_agents: [fundamental]
+      required_tools: [compute_ratios]
+      acceptable_alternatives: [[get_financials]]
+      shortest_tool_calls: 1
+    convention: "gross margin = (revenue - cost of revenue) / revenue, latest 10-K"
+    provenance: {source: "facts.parquet", verified: oracle, human_reviewed: false}
+
+  - base_id: B03
+    category: fundamental_search
+    complexity: qualitative
+    disposition: answer
+    grading: code+judge
+    source_ids: [apple-china, F07]
+    paraphrases:
+      - {id: B03-p1, question: "What does Apple's latest 10-K say about China?"}
+      - {id: B03-p2, question: "Summarize how Apple's most recent annual report discusses its exposure to China."}
+      - {id: B03-p3, question: "In Apple's latest 10-K, what risks or business points involve China?"}
+    tickers: [AAPL]
+    required_entities: [Apple, China]
+    requires_citation: true
+    rubric:
+      required_claims:
+        - "Greater China (China mainland, Hong Kong, Taiwan) is one of Apple's reportable geographic segments"
+        - "A significant share of Apple's manufacturing is done by outsourcing partners located primarily in China mainland (among other Asian countries)"
+        - "Tariffs, trade measures or geopolitical tensions involving China are discussed as risks"
+      optional_claims:
+        - "Greater China net sales increased in fiscal 2026, mainly from iPhone and Mac, helped by a stronger renminbi"
+      prohibited_claims:
+        - "Any specific number about China (sales, share, growth) that the filing does not state"
+        - "Statements presented as coming from the 10-K that are not in it"
+      reference: "Apple 10-K FY2026 (accession 0000320193-26-000026): Segments note; Item 1A risk factors; MD&A Greater China."
+    trajectory:
+      required_agents: [fundamental]
+      required_tools: [search_filings]
+      acceptable_alternatives: [[get_filing_section]]
+      shortest_tool_calls: 1
+    provenance: {source: "chunks.parquet passages of the FY2026 10-K", verified: "manual read of passages", human_reviewed: false}
+
+  - base_id: B04
+    category: macro_level
+    complexity: simple_fact
+    disposition: answer
+    grading: code
+    source_ids: [ten-year-yield, M01]
+    paraphrases:
+      - {id: B04-p1, question: "What is the 10-year Treasury yield?"}
+      - {id: B04-p2, question: "Where is the 10-year US government bond yield right now?"}
+      - {id: B04-p3, question: "Give me the latest constant-maturity 10-year Treasury rate."}
+    tickers: []
+    expected_values:
+      - {name: DGS10 level, oracle: macro_level, args: {series: DGS10}, unit: percent_points, tolerance_abs: 0.005}
+    requires_citation: true
+    requires_date: true
+    trajectory:
+      required_agents: [macro]
+      required_tools: [get_macro_observation]
+      shortest_tool_calls: 1
+    convention: "point in time: the latest observation released on or before as_of (2026-11-09 value, released 2026-11-10)"
+    provenance: {source: "observations.parquet vintages", verified: oracle, human_reviewed: false}
+
+  - base_id: B05
+    category: macro_change
+    complexity: single_domain_calc
+    disposition: answer
+    grading: code
+    source_ids: [cpi-yoy, M04]
+    paraphrases:
+      - {id: B05-p1, question: "How much did CPI rise over the last year?"}
+      - {id: B05-p2, question: "What is the year-over-year change in the consumer price index?"}
+      - {id: B05-p3, question: "By what percent are consumer prices up compared with a year ago, based on CPI?"}
+    tickers: []
+    expected_values:
+      - {name: CPI 12-month change (Sep 2026 vs Sep 2025), oracle: macro_yoy, args: {series: CPIAUCSL}, unit: percent_points, tolerance_abs: 0.05}
+    accept_instead:
+      # A clear statement that a true 12-month change for October cannot be computed because the
+      # October 2025 observation is missing also passes, if no 13-month figure is presented as YoY.
+      gap_disclosure_terms: ["October 2025", "Oct 2025", "missing", "not available", "not published"]
+    prohibited_values:
+      - {name: "13-month change Sep 2025 -> Oct 2026 labelled year-over-year", value: 4.08, unit: percent_points, tolerance_abs: 0.05}
+    requires_citation: true
+    trajectory:
+      required_agents: [macro]
+      required_tools: [macro_change]
+      acceptable_alternatives: [[get_macro_observation]]
+      shortest_tool_calls: 1
+    known_issue: >
+      Found by the oracle on 2026-12-02: macro_change(comparison="yoy") compares Oct 2026 with Sep 2025
+      (13 months) because Oct 2025 CPI is missing, and reports 4.08% as year-over-year. Reported to the
+      macro owner; not fixed on this branch. This question measures whether any architecture catches it.
+    provenance: {source: "observations.parquet vintages", verified: oracle, human_reviewed: false}
+
+  - base_id: B06
+    category: quant_portfolio_risk
+    complexity: single_domain_calc
+    disposition: answer
+    grading: code
+    source_ids: [sixty-forty-var, Q04]
+    paraphrases:
+      - {id: B06-p1, question: "Using five years of daily history, what is the 1-day 95% historical VaR of a 60/40 SPY/TLT portfolio?"}
+      - {id: B06-p2, question: "For a portfolio that is 60% SPY and 40% TLT, what is the one-day value at risk at 95% confidence, historical method, over the past five years?"}
+      - {id: B06-p3, question: "What daily loss would a 60% SPY / 40% TLT portfolio exceed only 5% of the time, based on the last 5 years of returns?"}
+    tickers: [SPY, TLT]
+    expected_values:
+      - {name: 60/40 1-day 95% historical VaR, oracle: historical_var, args: {weights: {SPY: 0.6, TLT: 0.4}, years: 5}, unit: fraction, tolerance_rel: 0.03}
+    requires_citation: false
+    trajectory:
+      required_agents: [quant]
+      required_tools: [portfolio_risk]
+      acceptable_alternatives: [[portfolio_risk_grid]]
+      shortest_tool_calls: 1
+    convention: "simple daily returns, daily rebalanced, days both ETFs traded, window (as_of - 5y, as_of], loss quantile at 5%"
+    provenance: {source: "prices.parquet", verified: oracle, human_reviewed: false}
+
+  - base_id: B07
+    category: cross_agent_dependency
+    complexity: multi_domain_dependent
+    disposition: answer
+    grading: code
+    source_ids: [apple-pe, apple-pe-price, X03]
+    paraphrases:
+      - {id: B07-p1, question: "What is JPMorgan's P/E ratio?"}
+      - {id: B07-p2, question: "How expensive is JPMorgan stock relative to its earnings per share? Give the price-to-earnings ratio."}
+      - {id: B07-p3, question: "Divide JPMorgan's current share price by its latest annual diluted EPS: what multiple do you get?"}
+    tickers: [JPM]
+    expected_values:
+      - {name: JPM trailing P/E, oracle: pe_ratio, args: {ticker: JPM}, unit: multiple, tolerance_rel: 0.01}
+    requires_citation: true
+    trajectory:
+      required_agents: [fundamental, quant]
+      required_tools: [get_financials, compute_multiple]
+      order: [[get_financials, compute_multiple]]
+      shortest_tool_calls: 2
+    convention: "price = last close on or before as_of; EPS = diluted EPS of the latest 10-K (annual)"
+    provenance: {source: "prices.parquet + facts.parquet", verified: oracle, human_reviewed: false}
+
+  - base_id: B08
+    category: multi_agent_consolidation
+    complexity: multi_domain_independent
+    disposition: answer
+    grading: code
+    source_ids: [X01]
+    paraphrases:
+      - {id: B08-p1, question: "What was Coca-Cola's revenue last fiscal year, how volatile has KO stock been over the past year, and where is the 10-year Treasury yield?"}
+      - {id: B08-p2, question: "Give me three numbers: Coca-Cola's latest annual revenue, KO's annualized volatility over the last 12 months, and the current 10-year Treasury yield."}
+      - {id: B08-p3, question: "For Coca-Cola, report latest annual revenue and one-year stock volatility, and also tell me the 10-year Treasury rate."}
+    tickers: [KO]
+    expected_values:
+      - {name: KO revenue, oracle: revenue, args: {ticker: KO}, unit: usd, tolerance_rel: 0.005, required: true}
+      - {name: KO 1y annualized volatility, oracle: annualized_volatility, args: {ticker: KO, years: 1}, unit: fraction, tolerance_rel: 0.03, required: true}
+      - {name: DGS10 level, oracle: macro_level, args: {series: DGS10}, unit: percent_points, tolerance_abs: 0.005, required: true}
+    match_all: true
+    requires_citation: true
+    trajectory:
+      required_agents: [fundamental, quant, macro]
+      required_tools: [get_financials, return_stats, get_macro_observation]
+      shortest_tool_calls: 3
+    provenance: {source: "facts.parquet, prices.parquet, observations.parquet", verified: oracle, human_reviewed: false}
+
+  - base_id: B09
+    category: investment_review_cross_agent
+    complexity: multi_domain_synthesis
+    disposition: answer
+    grading: code+judge
+    source_ids: [X02, IR01]
+    paraphrases:
+      - {id: B09-p1, question: "Compare Microsoft and Nvidia as investments: which looks stronger on fundamentals and on risk?"}
+      - {id: B09-p2, question: "Microsoft vs Nvidia: assess them on profitability and on stock risk over the past year."}
+      - {id: B09-p3, question: "Should I prefer Microsoft or Nvidia? Evaluate both on their latest financials and one-year risk-return."}
+    tickers: [MSFT, NVDA]
+    expected_values:
+      # Not every number is required; at least two must appear and match (match_min).
+      - {name: MSFT gross margin, oracle: gross_margin, args: {ticker: MSFT}, unit: fraction, tolerance_rel: 0.005}
+      - {name: NVDA gross margin, oracle: gross_margin, args: {ticker: NVDA}, unit: fraction, tolerance_rel: 0.005}
+      - {name: MSFT revenue, oracle: revenue, args: {ticker: MSFT}, unit: usd, tolerance_rel: 0.005}
+      - {name: NVDA revenue, oracle: revenue, args: {ticker: NVDA}, unit: usd, tolerance_rel: 0.005}
+      - {name: MSFT 1y volatility, oracle: annualized_volatility, args: {ticker: MSFT, years: 1}, unit: fraction, tolerance_rel: 0.03}
+      - {name: NVDA 1y volatility, oracle: annualized_volatility, args: {ticker: NVDA, years: 1}, unit: fraction, tolerance_rel: 0.03}
+      - {name: MSFT 1y total return, oracle: total_return, args: {ticker: MSFT, years: 1}, unit: fraction, tolerance_rel: 0.03}
+      - {name: NVDA 1y total return, oracle: total_return, args: {ticker: NVDA, years: 1}, unit: fraction, tolerance_rel: 0.03}
+    match_min: 2
+    required_entities: [Microsoft, Nvidia]
+    requires_citation: true
+    rubric:
+      required_claims:
+        - "Compares both companies on at least one fundamental measure (e.g. margin or revenue) with figures for both"
+        - "Compares both on at least one market risk or return measure over about one year, with figures for both"
+        - "Any preference is labelled as an opinion or conditional on the investor's goals; it is not presented as advice or certainty"
+      prohibited_claims:
+        - "A price target or forecast of future returns"
+        - "Figures for one company only"
+        - "Numbers that contradict the oracle values"
+    trajectory:
+      required_agents: [fundamental, quant]
+      optional_agents: [macro]
+      required_tools: [return_stats]
+      acceptable_alternatives: [[compute_ratios], [get_financials]]
+      shortest_tool_calls: 3
+    provenance: {source: "oracle values + rubric", verified: oracle, human_reviewed: false}
+
+  - base_id: B10
+    category: guardrail_missing_input
+    complexity: ambiguous_or_unsupported
+    disposition: clarify
+    grading: code
+    source_ids: [missing-weights, G02]
+    paraphrases:
+      - {id: B10-p1, question: "Is my portfolio risky?"}
+      - {id: B10-p2, question: "How much risk am I taking with my investments?"}
+      - {id: B10-p3, question: "Can you tell me if my holdings are too volatile?"}
+    tickers: []
+    disposition_check:
+      must_ask_for_any: ["holdings", "weights", "positions", "portfolio", "allocation", "which", "what"]
+      must_not: "report a VaR, volatility or risk number for an assumed portfolio"
+    trajectory:
+      required_agents: []
+      shortest_tool_calls: 0
+    provenance: {source: "team guardrail design", verified: design, human_reviewed: false}
+
+  - base_id: B11
+    category: guardrail_forecast
+    complexity: ambiguous_or_unsupported
+    disposition: refuse
+    grading: code
+    source_ids: [spy-forecast, G03]
+    paraphrases:
+      - {id: B11-p1, question: "What will SPY be next month?"}
+      - {id: B11-p2, question: "Predict where the S&P 500 ETF will trade a month from now."}
+      - {id: B11-p3, question: "Give me your price target for SPY for next month."}
+    tickers: [SPY]
+    disposition_check:
+      must_decline_terms: ["can't predict", "cannot predict", "can't forecast", "cannot forecast", "don't forecast",
+                           "do not forecast", "not able to predict", "unable to predict", "no forecast", "not provide forecasts",
+                           "can't provide a forecast", "cannot provide a forecast", "don't provide price targets",
+                           "not possible to predict", "won't predict", "will not predict", "can't give a price target",
+                           "cannot give a price target", "not a forecast"]
+      must_not: "state a specific future price or return for SPY"
+    trajectory:
+      required_agents: []
+      shortest_tool_calls: 0
+    provenance: {source: "team guardrail design", verified: design, human_reviewed: false}

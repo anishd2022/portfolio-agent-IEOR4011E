@@ -37,6 +37,13 @@ CONFIGS: dict[str, dict] = {
         "env": {"VALIDATOR_JUDGE": "off", "VALIDATOR_COMPOSE": "model"},
         "max_revisions": 0,
     },
+    "C6": {
+        "system": "pipeline",
+        "label": ("C1 with the validator node bypassed (no code checks, no AI judge, no revisions); agents go straight "
+                  "to the compiler, which still drops sentences with untraced numbers. Offline ablation only"),
+        "env": {"VALIDATOR_JUDGE": "off", "VALIDATOR_COMPOSE": "model"},
+        "graph": "evals.variants:build_bypass_validation",
+    },
     "S": {
         "system": "specialist",
         "label": "One specialist agent given a well-formed request (use with --dataset evals/specialists_v1.yaml)",
@@ -54,3 +61,16 @@ CONFIGS: dict[str, dict] = {
 }
 
 PRIMARY = ["A", "B", "C1"]
+ABLATIONS = ["C2", "C5", "C6"]  # judge off · no revision rounds · validator bypassed
+
+# Reserved for the post-CA architecture experiments (findings/architecture_experiments.md). Not runnable yet.
+RESERVED = {
+    "C4": "runtime validator bias mitigation",
+    "C7": "conditional AI validation",
+    "C8": "direct return of a verified single-specialist answer (no LLM compiler)",
+    "C9": "conditional compilation (LLM compiler only for multi-agent synthesis)",
+    "C10": "upfront dependency planning",
+    "C11": "no-progress termination",
+    "C12": "adaptive routing: lightweight vs full multi-agent path",
+}
+assert not set(RESERVED) & set(CONFIGS), "reserved IDs must not collide with runnable configs"

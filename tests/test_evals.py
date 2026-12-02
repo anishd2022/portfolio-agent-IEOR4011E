@@ -362,3 +362,35 @@ def test_code_failure_overrides_judge_pass(tmp_path, monkeypatch):
     assert rows["B09-p1"]["grade"]["success"] is False                 # code: no numbers, no Nvidia
     assert rows["B09-p1"]["grade"]["success_with_judge"] is False      # judge cannot rescue it
     assert rows["B03-p1"]["grade"]["judge"]["provisional"] is True
+
+
+# ---------------------------------------------------------------- validator evaluation
+
+def test_validator_cases_are_balanced_and_labelled():
+    from evals.validator_cases import CASES
+    assert len(CASES) == 36
+    assert sum(c["label"] == "invalid" for c in CASES) == 18
+    assert all(c["defect"] for c in CASES if c["label"] == "invalid")
+    assert all(c["expected"] in ("pass", "note") for c in CASES if c["label"] == "valid")
+
+
+def test_deterministic_validator_scores(monkeypatch):
+    from evals import validator_eval as ve
+    from evals.validator_cases import CASES
+    rows = [ve.run_case(c, "deterministic") for c in CASES]
+    s = ve.scores(rows)
+    assert s["fp"] == 0                                        # no valid case is sent back
+    code_cases = [r for r in rows if r["detectable_by"] == "code"]
+    assert all(r["flagged"] for r in code_cases)               # every code-targeted defect is caught
+    assert s["tp"] + s["fn"] == 18 and s["tn"] + s["fp"] == 18
+
+
+def test_ai_and_combined_modes_with_scripted_judge():
+    from evals import validator_eval as ve
+    from evals.validator_cases import CASES
+    always_fail = lambda question, plan, results: {"pass": False, "problems": [{"agent": next(iter(results)), "problem": "x"}]}
+    rows = [ve.run_case(c, "ai", always_fail) for c in CASES]
+    assert ve.scores(rows)["recall"] == 1.0 and ve.scores(rows)["false_rejection_rate"] == 1.0
+    combined = [ve.run_case(c, "combined", lambda *a: {"pass": True}) for c in CASES]
+    det = [ve.run_case(c, "deterministic") for c in CASES]
+    assert [r["flagged"] for r in combined] == [r["flagged"] for r in det]  # a passing judge adds nothing

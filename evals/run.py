@@ -89,7 +89,11 @@ def _dispatch(config: dict, item) -> dict:
     if system == "single_agent":
         return systems.run_single_agent(item.question, item.as_of)
     if system == "pipeline":
-        return systems.run_pipeline(item.question, item.as_of)
+        graph = None
+        if config.get("graph"):  # an offline variant: a fresh graph from evals/variants.py for every trial
+            from evals.variants import resolve
+            graph = resolve(config["graph"])()
+        return systems.run_pipeline(item.question, item.as_of, graph=graph)
     if system == "specialist":
         if not item.spec.get("agent"):
             raise ValueError(f"{item.id} has no `agent`; use evals/specialists_v1.yaml with config S")

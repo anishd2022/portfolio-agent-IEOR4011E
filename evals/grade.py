@@ -15,7 +15,9 @@ from evals import dataset
 from evals.graders import grade
 
 
-def grade_dir(run_dir: Path) -> Path:
+def grade_dir(run_dir: Path, judge_id: str = "J0") -> Path:
+    from evals.judge import load_judgments
+    judgments = load_judgments(run_dir, judge_id)
     meta = json.loads((run_dir / "meta.json").read_text())
     items = {item.id: item for item in dataset.load(Path(meta["dataset"]) if Path(meta["dataset"]).is_absolute()
                                                     else dataset.ROOT_DIR / meta["dataset"])}
@@ -43,6 +45,15 @@ def grade_dir(run_dir: Path) -> Path:
                 "over_timeout": run.get("over_timeout", False), "attempts": run.get("attempts", 1),
                 "answer": run["answer"], "grade": grade(item, run),
             }
+            g = row["grade"]
+            if item.spec.get("grading") == "code+judge":
+                j = judgments.get(run["run_id"])
+                g["judge"] = None if j is None else {k: j.get(k) for k in ("judge_id", "model", "pass", "error",
+                                                                         "required_met", "prohibited_made", "provisional")}
+                if j is None or j.get("error") or j.get("pass") is None:
+                    g["success_with_judge"] = None          # not judged yet: never counted as a pass
+                else:
+                    g["success_with_judge"] = bool(g["success"]) and bool(j["pass"])  # code checks stay authoritative
             out.write(json.dumps(row, default=str) + "\n")
     return out_path
 
@@ -50,8 +61,9 @@ def grade_dir(run_dir: Path) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("run_dir", type=Path)
+    parser.add_argument("--judge-id", default="J0", help="which judge's verdicts to merge for rubric items")
     args = parser.parse_args()
-    print(f"graded -> {grade_dir(args.run_dir)}")
+    print(f"graded -> {grade_dir(args.run_dir, args.judge_id)}")
 
 
 if __name__ == "__main__":

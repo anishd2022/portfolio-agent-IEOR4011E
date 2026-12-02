@@ -187,6 +187,28 @@ def build(run_dir: Path) -> Path:
                       [[b["value_of_avoiding_error_usd"], _fmt(b["net_benefit_per_query_usd"])] for b in be]) if be
                else "Pending: needs prices in evals/prices.yaml.", ""]
 
+    # rubric items with the offline judge (provisional)
+    rubric = [r for r in rows if r["grading"] == "code+judge"]
+    if rubric:
+        judged = [dict(r, grade=dict(r["grade"], success=r["grade"]["success_with_judge"]))
+                  for r in rubric if r["grade"].get("success_with_judge") is not None]
+        jg = metrics.per_item(judged) if judged else {}
+        jp = metrics.pass_table(jg) if jg else {}
+        r_rows = []
+        for c in configs:
+            mine = [r for r in rubric if r["config"] == c and r["grade"]["operational"]]
+            if not mine:
+                continue
+            n_judged = sum(1 for r in mine if r["grade"].get("success_with_judge") is not None)
+            r_rows.append([c, len(mine), n_judged,
+                           _fmt(metrics.success_rate(metrics.per_item(mine), c), True),
+                           _fmt(metrics.success_rate(jg, c), True) if n_judged else "pending",
+                           _fmt(jp.get(c, {}).get("pass^3"), True) if n_judged else "pending"])
+        md += ["## Rubric items (B03, B09): PROVISIONAL",
+               "Code checks only vs code checks plus the offline LLM judge (J0). Judge verdicts are provisional until "
+               "calibrated against human labels (agreement > 80%, kappa > 0.6). Unjudged answers are never counted as passes.",
+               _table(["Config", "Runs", "Judged", "Code checks only", "Code + judge (provisional)", "pass^3 (provisional)"], r_rows), ""]
+
     md += ["## Pending (not run yet)", "\n".join(f"- Table {p}" for p in PENDING), ""]
     _plots(run_dir, configs, passes, costs, groups, all_groups)
     md += ["Plots: `plots/` (pass@k vs pass^k, success vs tokens and latency, success by complexity)."]

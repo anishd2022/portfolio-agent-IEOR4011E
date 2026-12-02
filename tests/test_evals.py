@@ -319,3 +319,46 @@ def test_component_success_in_pipeline():
     text = f"MSFT returned {100 * rets['MSFT 1y total return']:.1f}%; NVDA fell {abs(100 * rets['NVDA 1y total return']):.1f}%."
     assert component_success(b09, "quant", text)                       # one figure per company is enough
     assert not component_success(b09, "quant", text.split(";")[0])     # one company only
+
+
+# ---------------------------------------------------------------- offline judge
+
+def test_judge_is_blinded_and_reference_guided():
+    from evals.judge import blind, judge_message
+    item = _item("B09")
+    msg = judge_message(item, "Filings: MSFT margin 67.9%.\n\nMarket data: [quant] NVDA fell 15%.")
+    assert "Filings:" not in msg and "[quant]" not in msg and "C1" not in msg and "pipeline" not in msg.lower()
+    assert "MSFT gross margin: 67.94%" in msg and "Required claims:" in msg
+    assert blind("Economy: 10y 4.88%") == "10y 4.88%"
+
+
+def test_judge_parse_never_passes_on_errors():
+    from evals.judge import parse
+    assert "error" in parse("not json", 3, 2)
+    assert "error" in parse('{"required": [{"claim": 1, "met": true}]}', 3, 0)   # skipped claims
+    ok = parse('{"reasoning": "r", "required": [{"claim": 1, "met": true}, {"claim": 2, "met": true}], '
+               '"prohibited": [{"claim": 1, "made": true}]}', 2, 1)
+    assert ok["pass"] is False                                                     # a prohibited claim fails it
+
+
+def test_code_failure_overrides_judge_pass(tmp_path, monkeypatch):
+    from evals import grade as grader
+    from evals import run as runner
+    from evals.judge import judge_dir
+    from agent.loop import ModelTurn
+
+    monkeypatch.setattr(runner, "_dispatch", lambda config, item: {"answer": "Apple sells in China.", "detail": {}})
+    items = list(dataset.load(ids=["B09-p1", "B03-p1"]))
+    runner.meta(tmp_path, ["A"], 1, dataset.DEFAULT)
+    runner.execute(["A"], items, 1, tmp_path, 1, 600)
+
+    class Yes:  # a judge that passes everything
+        def complete(self, messages, tools):
+            return ModelTurn(text='{"reasoning": "x", "required": [{"claim": 1, "met": true}, {"claim": 2, "met": true},'
+                                  ' {"claim": 3, "met": true}], "prohibited": []}')
+
+    judge_dir(tmp_path, "J0", 1, Yes())
+    rows = {json.loads(l)["item_id"]: json.loads(l) for l in grader.grade_dir(tmp_path).read_text().splitlines()}
+    assert rows["B09-p1"]["grade"]["success"] is False                 # code: no numbers, no Nvidia
+    assert rows["B09-p1"]["grade"]["success_with_judge"] is False      # judge cannot rescue it
+    assert rows["B03-p1"]["grade"]["judge"]["provisional"] is True

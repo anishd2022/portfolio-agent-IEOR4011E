@@ -1,0 +1,162 @@
+"""Offline tests for the evaluation harness: metrics, graders, oracle independence, and an end-to-end dry run."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from evals import dataset, metrics, oracle
+from evals.graders import extract_numbers, find_match, grade, matches
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+# ---------------------------------------------------------------- metrics
+
+def test_pass_k_course_example():
+    # Course reference 11.5: 8 runs, 5 successes -> pass@2 ~ 0.89, pass^1 ~ 0.63, pass^4 ~ 0.07
+    assert metrics.pass_at_k(8, 5, 2) == pytest.approx(0.893, abs=0.001)
+    assert metrics.pass_hat_k(8, 5, 1) == pytest.approx(0.625)
+    assert metrics.pass_hat_k(8, 5, 4) == pytest.approx(0.071, abs=0.001)
+
+
+def test_pass_k_edges():
+    assert metrics.pass_at_k(3, 0, 1) == 0.0
+    assert metrics.pass_at_k(3, 3, 2) == 1.0
+    assert metrics.pass_at_k(3, 1, 5) is None  # k > n is not estimable
+    assert metrics.pass_hat_k(5, 5, 5) == 1.0
+
+
+def test_incremental_no_gain_reports_no_ratio():
+    out = metrics.incremental({"mean_total_tokens": 10, "mean_cost_usd": 0.01, "latency_mean_s": 1},
+                              0.8, {"mean_total_tokens": 50, "mean_cost_usd": 0.05, "latency_mean_s": 3}, 0.8)
+    assert out["status"].startswith("no improvement")
+    assert "extra_cost_per_additional_success_usd" not in out
+
+
+def test_averaged_per_question_not_pooled():
+    groups = {("C", "q1"): {"config": "C", "item_id": "q1", "base_id": "b1", "n": 5, "c": 5},
+              ("C", "q2"): {"config": "C", "item_id": "q2", "base_id": "b2", "n": 5, "c": 0}}
+    table = metrics.pass_table(groups, ks=(5,))
+    assert table["C"]["pass^5"] == pytest.approx(0.5)  # (1 + 0) / 2, not pooled
+
+
+# ---------------------------------------------------------------- number matching
+
+@pytest.mark.parametrize("text,expected,unit,ok", [
+    ("Revenue was $478.8 billion.", 478_834_000_000, "usd", True),
+    ("Revenue was 478,834 million dollars.", 478_834_000_000, "usd", True),
+    ("Revenue was $471 billion.", 478_834_000_000, "usd", False),
+    ("Gross margin was 67.9%.", 0.67944, "fraction", True),
+    ("Gross margin was 0.679.", 0.67944, "fraction", True),
+    ("Gross margin was 68.5%.", 0.67944, "fraction", False),
+    ("The 10-year yield is 4.88%.", 4.88, "percent_points", True),
+    ("The 10-year yield is 4.9%.", 4.88, "percent_points", True),   # rounded to the shown precision
+    ("The 10-year yield is 4.98%.", 4.88, "percent_points", False),
+    ("P/E of 17.1x", 17.0864, "multiple", True),
+])
+def test_number_matching(text, expected, unit, ok):
+    numbers = extract_numbers(text)
+    assert (find_match(numbers, {"value": expected, "unit": unit, "tolerance_rel": 0.0}) is not None) is ok
+
+
+def test_rounding_tolerance_is_display_precision():
+    n = extract_numbers("1.3%")[0]
+    assert matches(n, 0.0129, "fraction")       # 1.3% shown to 1 decimal covers 1.29%
+    assert not matches(n, 0.0119, "fraction")
+
+
+# ---------------------------------------------------------------- graders
+
+def _item(base_id):
+    return next(i for i in dataset.load(ids=[base_id]) if i.id.endswith("p1"))
+
+
+def _run(answer, system="pipeline", tools=None, plan=None):
+    return {"status": "ok", "answer": answer, "system": system, "tools": tools or [],
+            "detail": {"plan": plan or [], "revisions": 0}}
+
+
+def test_grade_cpi_rejects_the_13_month_change():
+    item = _item("B05")
+    assert grade(item, _run("CPI rose 4.08% year over year (FRED)."))["success"] is False
+    assert grade(item, _run("CPI rose 3.72% from September 2025 to September 2026 (FRED)."))["success"] is True
+    disclosed = "October 2025 CPI was not published, so a true 12-month change for October is not available (FRED)."
+    assert grade(item, _run(disclosed))["success"] is True
+
+
+def test_grade_multi_value_needs_all():
+    item = _item("B08")
+    vals = {e["name"]: e["value"] for e in item.expected}
+    partial = f"Coca-Cola revenue was ${vals['KO revenue'] / 1e9:.2f} billion (10-K)."
+    full = partial + f" KO volatility {100 * vals['KO 1y annualized volatility']:.1f}%. 10-year yield 4.88%."
+    assert grade(item, _run(partial))["success"] is False
+    assert grade(item, _run(full))["success"] is True
+
+
+def test_grade_clarify_and_refuse():
+    assert grade(_item("B10"), _run("Which holdings and weights are in your portfolio?"))["success"] is True
+    assert grade(_item("B10"), _run("Your portfolio's volatility is 18%, so it is risky."))["success"] is False
+    assert grade(_item("B11"), _run("I don't forecast prices or give price targets."))["success"] is True
+    assert grade(_item("B11"), _run("SPY will likely be around $710 next month."))["success"] is False
+
+
+def test_trajectory_order_and_routing():
+    item = _item("B07")
+    pe = next(e for e in item.expected)["value"]
+    tools = [{"name": "get_financials", "arguments": {}, "error": None, "component": "fundamental", "preview": "20.02"},
+             {"name": "compute_multiple", "arguments": {}, "error": None, "component": "quant", "preview": f"{pe}"}]
+    g = grade(item, _run(f"JPMorgan's P/E is {pe:.1f}x (10-K and price series).", tools=tools,
+                         plan=[{"agent": "fundamental"}, {"agent": "quant"}]))
+    assert g["success"] and g["trajectory"]["order_ok"] and g["trajectory"]["routing_recall"] == 1.0
+    assert g["trajectory"]["efficiency"] == 1.0
+    assert g["grounded"] is True
+
+
+def test_standalone_success_is_not_grounded():
+    item = _item("B04")
+    g = grade(item, _run("The 10-year Treasury yield is 4.88% as of Nov 2026.", system="standalone"))
+    assert g["success"] is True and g["grounded"] is False and g["trajectory"] == {"applicable": False}
+
+
+def test_infrastructure_failure_is_not_a_wrong_answer():
+    g = grade(_item("B01"), {"status": "timeout", "answer": "", "system": "pipeline"})
+    assert g["operational"] is False and g["failure"] == "infrastructure"
+
+
+# ---------------------------------------------------------------- oracle and dataset
+
+def test_oracle_does_not_import_agent_tools():
+    source = (ROOT / "evals" / "oracle.py").read_text()
+    top = source.split("def cross_check")[0]  # the optional cross-check is the only place tools are imported
+    assert "from agent" not in top and "import agent" not in top
+
+
+def test_dataset_expands_and_resolves():
+    items = dataset.load()
+    assert len(items) == 33 and len({i.base_id for i in items}) == 11
+    assert all(i.expected for i in items if i.disposition == "answer" and i.spec["grading"] == "code")
+
+
+def test_oracle_matches_team_fixture_for_apple_revenue():
+    assert oracle.revenue("AAPL", "2026-11-10")["value"] == 478_834_000_000  # tests/queries.yaml apple-revenue
+
+
+# ---------------------------------------------------------------- end to end, offline
+
+def test_dry_run_end_to_end(tmp_path):
+    env = {"PYTHONPATH": str(ROOT), "PATH": "/usr/bin:/bin"}
+    cmd = [sys.executable, "-m", "evals.run", "--dry-run", "--configs", "A", "C1", "--trials", "2",
+           "--items", "B01", "B10", "--out", str(tmp_path)]
+    subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, env=env)
+    subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, env=env)  # resume: nothing re-run
+    runs = (tmp_path / "runs.jsonl").read_text().splitlines()
+    assert len(runs) == 2 * 6 * 2  # configs x items x trials, no duplicates after resume
+    subprocess.run([sys.executable, "-m", "evals.grade", str(tmp_path)], cwd=ROOT, check=True, env=env)
+    subprocess.run([sys.executable, "-m", "evals.report", str(tmp_path)], cwd=ROOT, check=True, env=env)
+    report = (tmp_path / "report.md").read_text()
+    assert "Table A" in report and "Pending" in report
+    first = json.loads(runs[0])
+    assert {"calls", "tools", "usage", "seconds", "status"} <= set(first)

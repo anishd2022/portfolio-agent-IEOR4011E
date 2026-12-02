@@ -1,0 +1,40 @@
+{
+ "created": "2026-12-02T19:31:33.094089+00:00",
+ "git_commit": "a24b367210a9873b32c58ad4a1d66adfbb80a718",
+ "git_dirty": true,
+ "dataset": "evals/dataset_v2.yaml",
+ "dataset_hash": "4af54fe6a388",
+ "snapshots": {
+  "fundamentals": "6adf4b3c63e8",
+  "macro": "a8d14c3826ec",
+  "quant": "fd564b310f8e"
+ },
+ "prompts": {
+  "coordinator": "650bc70ad911",
+  "playbook": "3c347deda4c1",
+  "fundamental": "34c10bf9fcab",
+  "macro": "c345e3d0996a",
+  "quant": "20c8a81ab298",
+  "validator": "60ed4deee7f8",
+  "compiler": "5cdacf5e26b3",
+  "standalone": "91788755dd99",
+  "standalone_data": "0dd705e94ab0",
+  "single_agent": "68575eda9775"
+ },
+ "default_model": "gpt-5.6-luna",
+ "model_overrides": {
+  "ORYX_SDK_STORAGE_BASE_URL": "https://oryx-cdn.microsoft.io"
+ },
+ "configs": {
+  "A2": {
+   "system": "standalone_data",
+   "label": "LLM with the question's raw data in its prompt (no tools; perfect retrieval from the oracle spec, raw facts/closes/observations only, never the computed answer)",
+   "env": {}
+  }
+ },
+ "trials": 3,
+ "retries": 2,
+ "dry_run": false,
+ "seed": null,
+ "notes": "Model temperature/seed are not set by the system; reasoning_effort=none for OpenAI."
+}

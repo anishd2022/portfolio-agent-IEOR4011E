@@ -476,3 +476,21 @@ def test_calibration_export_is_blinded_and_scores_fake_labels(tmp_path):
             w.writerows(data)
     report = calibration.score(tmp_path).read_text()
     assert "Human-human" in report and "code (deterministic)" in report
+
+
+def test_token_budget_stops_new_runs(tmp_path, monkeypatch):
+    from evals import run as runner
+    from evals.fake import fake_dispatch
+    monkeypatch.setattr(runner, "_dispatch", fake_dispatch)
+    runner.meta(tmp_path, ["C1"], 3, dataset.DEFAULT)
+    runner.execute(["C1"], dataset.load(ids=["B01"]), 3, tmp_path, 1, 600, runner.Budget(max_tokens=50_000))
+    saved = (tmp_path / "runs.jsonl").read_text().splitlines()
+    assert 1 <= len(saved) < 9                      # stopped early (each fake pipeline run is ~46k tokens)
+    runner.execute(["C1"], dataset.load(ids=["B01"]), 3, tmp_path, 1, 600)   # resume without a cap finishes the rest
+    assert len((tmp_path / "runs.jsonl").read_text().splitlines()) == 9
+
+
+def test_cost_budget_requires_prices():
+    from evals import run as runner
+    with pytest.raises(SystemExit):
+        runner.Budget(max_cost=5.0)                  # prices.yaml is empty: refuse rather than guess

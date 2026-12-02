@@ -23,7 +23,7 @@ import threading
 import time
 import traceback
 import uuid
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -239,9 +239,40 @@ def config_env(config_id: str):
 
 # ---------------------------------------------------------------- main
 
-def execute(configs, items, trials, out_dir: Path, concurrency: int, timeout: float) -> Path:
+class Budget:
+    """Spend limits for one invocation: stop starting new runs once tokens or dollars reach the cap.
+    Runs already in flight finish and are saved (their tokens count). Dollars need prices in evals/prices.yaml."""
+
+    def __init__(self, max_tokens: int | None = None, max_cost: float | None = None):
+        self.max_tokens, self.max_cost = max_tokens, max_cost
+        self.tokens, self.cost, self.cost_known = 0, 0.0, True
+        if max_cost is not None and cost([{"model": loop.OPENAI_MODEL, "input_tokens": 1, "output_tokens": 1}]) is None:
+            raise SystemExit("--max-cost needs prices in evals/prices.yaml; use --max-tokens instead, or fill the prices.")
+
+    def add(self, record: dict) -> None:
+        u = record.get("usage_all_attempts") or record["usage"]
+        self.tokens += u.get("total_tokens") or 0
+        c = u.get("cost_usd")
+        if c is None:
+            self.cost_known = False
+        else:
+            self.cost += c
+
+    def exhausted(self) -> str | None:
+        if self.max_tokens is not None and self.tokens >= self.max_tokens:
+            return f"token budget reached ({self.tokens:,} >= {self.max_tokens:,})"
+        if self.max_cost is not None and self.cost >= self.max_cost:
+            return f"cost budget reached (${self.cost:.2f} >= ${self.max_cost:.2f})"
+        return None
+
+
+def execute(configs, items, trials, out_dir: Path, concurrency: int, timeout: float, budget: Budget | None = None) -> Path:
     """Runs are never abandoned mid-flight (a running thread cannot be killed safely, and its tokens
-    would go unrecorded). A run longer than `timeout` seconds is kept and flagged over_timeout."""
+    would go unrecorded). A run longer than `timeout` seconds is kept and flagged over_timeout.
+    New runs are submitted only while the budget allows; at most `concurrency` are in flight."""
+    from concurrent.futures import FIRST_COMPLETED, wait
+
+    budget = budget or Budget()
     out_dir.mkdir(parents=True, exist_ok=True)
     runs_path = out_dir / "runs.jsonl"
     with single_writer(out_dir):
@@ -251,16 +282,30 @@ def execute(configs, items, trials, out_dir: Path, concurrency: int, timeout: fl
             print(f"[{config_id}] {len(todo)} runs to do ({len(items) * trials - len(todo)} already done)", flush=True)
             if not todo:
                 continue
+            stop = None
             with config_env(config_id), ThreadPoolExecutor(max_workers=concurrency) as pool:
-                futures = {pool.submit(run_one, config_id, item, t): (item, t) for item, t in todo}
-                for i, future in enumerate(as_completed(futures), 1):
-                    item, t = futures[future]
-                    record = future.result()
-                    record["over_timeout"] = record["seconds"] > timeout
-                    with _write_lock, runs_path.open("a") as f:
-                        f.write(json.dumps(record, default=str) + "\n")
-                    print(f"  [{config_id}] {i}/{len(futures)} {item.id} t{t}: {record['status']} "
-                          f"{record['seconds']:.1f}s tokens={record['usage_all_attempts']['total_tokens']}", flush=True)
+                pending, queue, done_n = {}, list(todo), 0
+                while queue or pending:
+                    while queue and len(pending) < concurrency and not (stop := budget.exhausted()):
+                        item, t = queue.pop(0)
+                        pending[pool.submit(run_one, config_id, item, t)] = (item, t)
+                    if not pending:
+                        break
+                    finished_now, _ = wait(pending, return_when=FIRST_COMPLETED)
+                    for future in finished_now:
+                        item, t = pending.pop(future)
+                        record = future.result()
+                        record["over_timeout"] = record["seconds"] > timeout
+                        budget.add(record)
+                        done_n += 1
+                        with _write_lock, runs_path.open("a") as f:
+                            f.write(json.dumps(record, default=str) + "\n")
+                        print(f"  [{config_id}] {done_n}/{len(todo)} {item.id} t{t}: {record['status']} "
+                              f"{record['seconds']:.1f}s tokens={record['usage_all_attempts']['total_tokens']}", flush=True)
+            if stop:
+                print(f"STOPPED: {stop}. {len(queue)} runs of {config_id} not started. Re-run the same command to resume.",
+                      flush=True)
+                break
     return runs_path
 
 
@@ -297,6 +342,8 @@ def main() -> None:
     parser.add_argument("--pilot", action="store_true", help="5 items x 1 trial, then project the cost of a full run")
     parser.add_argument("--project-trials", type=int, default=5, help="trials assumed in the pilot projection")
     parser.add_argument("--dry-run", action="store_true", help="scripted fake answers, no API calls: checks the harness only")
+    parser.add_argument("--max-tokens", type=int, default=None, help="stop starting new runs after this many tokens (this invocation)")
+    parser.add_argument("--max-cost", type=float, default=None, help="stop starting new runs after this many dollars (needs prices.yaml)")
     args = parser.parse_args()
 
     loop._load_env()
@@ -314,7 +361,8 @@ def main() -> None:
     trials = 1 if args.pilot else args.trials
     out_dir.mkdir(parents=True, exist_ok=True)
     meta(out_dir, args.configs, trials, args.dataset)
-    runs_path = execute(args.configs, items, trials, out_dir, args.concurrency, args.timeout)
+    budget = Budget(args.max_tokens, args.max_cost)
+    runs_path = execute(args.configs, items, trials, out_dir, args.concurrency, args.timeout, budget)
     print(f"\nSaved to {runs_path}")
     if args.pilot:
         print(projection(runs_path, args.configs, len(dataset.load(args.dataset, resolve=False)), args.project_trials))

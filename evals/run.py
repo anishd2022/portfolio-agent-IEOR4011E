@@ -9,7 +9,8 @@ Each run is one JSON line in <out>/runs.jsonl with the answer, the system's inte
 every model call (tokens, latency, component) and every tool call. <out>/meta.json pins the code
 commit, dataset hash, data snapshot hashes, prompt hashes and models. Every trial starts from fresh
 state. A run that raises (API error, timeout) is retried up to RETRIES times; if it still fails it is
-saved with status "error" or "timeout" and counted as operationally incomplete, not as a wrong answer.
+saved with status "error" and counted as operationally incomplete, not as a wrong answer; its tokens
+are kept in usage_all_attempts. Resuming re-runs failed trials; the newest record per trial is graded.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ import threading
 import time
 import traceback
 import uuid
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,12 +45,14 @@ _write_lock = threading.Lock()
 # ---------------------------------------------------------------- one run
 
 def run_one(config_id: str, item, trial: int) -> dict:
+    """One trial. Failed attempts are retried; their model calls stay in the record so cost is complete."""
     config = CONFIGS[config_id]
     record = {
         "run_id": uuid.uuid4().hex[:12], "config": config_id, "system": config["system"],
         "item_id": item.id, "base_id": item.base_id, "trial": trial, "question": item.question,
-        "as_of": item.as_of, "attempts": 0, "status": None, "error": None,
+        "as_of": item.as_of, "attempts": 0, "status": None, "error": None, "failed_attempts": [],
     }
+    all_calls: list[dict] = []
     for attempt in range(1, RETRIES + 2):
         record["attempts"] = attempt
         started_at = datetime.now(timezone.utc).isoformat()
@@ -63,11 +66,16 @@ def run_one(config_id: str, item, trial: int) -> dict:
                 error = f"{type(exc).__name__}: {exc}"[:2000]
                 record["traceback"] = traceback.format_exc()[-4000:]
         seconds = time.perf_counter() - start
+        all_calls.extend(run.calls)
+        if status != "ok":
+            record["failed_attempts"].append({"attempt": attempt, "error": error, "seconds": seconds,
+                                              "calls": run.calls, "tool_calls": len(run.tools)})
         record.update({
             "status": status, "error": error, "started_at": started_at, "seconds": seconds,
             "answer": out["answer"], "detail": out["detail"],
             "calls": run.calls, "tools": run.tools, "nodes": run.nodes,
-            "usage": usage(run.calls),
+            "usage": usage(run.calls),                 # the attempt that produced the answer
+            "usage_all_attempts": usage(all_calls),    # everything spent on this trial, incl. failed attempts
         })
         if status == "ok":
             break
@@ -81,7 +89,7 @@ def _dispatch(config: dict, item) -> dict:
     if system == "single_agent":
         return systems.run_single_agent(item.question, item.as_of)
     if system == "pipeline":
-        return systems.run_pipeline(item.question, item.as_of, max_revisions=config.get("max_revisions"))
+        return systems.run_pipeline(item.question, item.as_of)
     raise ValueError(f"unknown system {system}")
 
 
@@ -164,26 +172,55 @@ def _git(*args) -> str:
 
 
 def done_keys(path: Path) -> set[tuple]:
+    """Trials already finished successfully. Failed or errored trials are run again on resume;
+    the newer record supersedes the older one when grading (latest record per key wins)."""
     if not path.is_file():
         return set()
     keys = set()
     for line in path.read_text().splitlines():
         row = json.loads(line)
-        keys.add((row["config"], row["item_id"], row["trial"]))
+        if row.get("status") == "ok":
+            keys.add((row["config"], row["item_id"], row["trial"]))
     return keys
 
 
 @contextmanager
+def single_writer(out_dir: Path):
+    """Refuse to start if another runner is writing to the same folder."""
+    lock = out_dir / ".lock"
+    if lock.exists():
+        pid = lock.read_text().strip()
+        try:
+            os.kill(int(pid), 0)
+            raise SystemExit(f"Another run (pid {pid}) is writing to {out_dir}. Wait for it or use another --out.")
+        except (ValueError, ProcessLookupError, PermissionError):
+            pass  # stale lock from a stopped run
+    lock.write_text(str(os.getpid()))
+    try:
+        yield
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+@contextmanager
 def config_env(config_id: str):
+    """Apply one configuration process-wide: its environment and, for C5, the revision cap.
+    The runner executes configurations one at a time, so concurrent trials share the same settings."""
+    from agent.graph import validator as validator_module
+
     config = CONFIGS[config_id]
     missing = [k for k in config.get("requires_env", []) if not os.environ.get(k)]
     if missing:
         raise SystemExit(f"{config_id} needs {', '.join(missing)} in .env (see evals/configs.py).")
     saved = {k: os.environ.get(k) for k in config["env"]}
     os.environ.update(config["env"])
+    original_cap = validator_module.MAX_REVISIONS
+    if config.get("max_revisions") is not None:
+        validator_module.MAX_REVISIONS = config["max_revisions"]
     try:
         yield
     finally:
+        validator_module.MAX_REVISIONS = original_cap
         for k, v in saved.items():
             if v is None:
                 os.environ.pop(k, None)
@@ -194,29 +231,27 @@ def config_env(config_id: str):
 # ---------------------------------------------------------------- main
 
 def execute(configs, items, trials, out_dir: Path, concurrency: int, timeout: float) -> Path:
+    """Runs are never abandoned mid-flight (a running thread cannot be killed safely, and its tokens
+    would go unrecorded). A run longer than `timeout` seconds is kept and flagged over_timeout."""
     out_dir.mkdir(parents=True, exist_ok=True)
     runs_path = out_dir / "runs.jsonl"
-    finished = done_keys(runs_path)
-    for config_id in configs:  # one configuration at a time: configs change process-wide settings
-        todo = [(item, t) for item in items for t in range(1, trials + 1) if (config_id, item.id, t) not in finished]
-        print(f"[{config_id}] {len(todo)} runs to do ({len(items) * trials - len(todo)} already saved)", flush=True)
-        if not todo:
-            continue
-        with config_env(config_id), ThreadPoolExecutor(max_workers=concurrency) as pool:
-            futures = [(item, t, pool.submit(run_one, config_id, item, t)) for item, t in todo]
-            for i, (item, t, future) in enumerate(futures, 1):
-                try:
-                    record = future.result(timeout=timeout)
-                except FutureTimeout:
-                    record = {"run_id": uuid.uuid4().hex[:12], "config": config_id, "system": CONFIGS[config_id]["system"],
-                              "item_id": item.id, "base_id": item.base_id, "trial": t, "question": item.question,
-                              "as_of": item.as_of, "status": "timeout", "error": f"no result after {timeout}s",
-                              "answer": "", "detail": {}, "calls": [], "tools": [], "nodes": [],
-                              "usage": usage([]), "seconds": timeout, "attempts": 1}
-                with _write_lock, runs_path.open("a") as f:
-                    f.write(json.dumps(record, default=str) + "\n")
-                print(f"  [{config_id}] {i}/{len(futures)} {item.id} t{t}: {record['status']} "
-                      f"{record['seconds']:.1f}s tokens={record['usage']['total_tokens']}", flush=True)
+    with single_writer(out_dir):
+        finished = done_keys(runs_path)
+        for config_id in configs:  # one configuration at a time: configs change process-wide settings
+            todo = [(item, t) for item in items for t in range(1, trials + 1) if (config_id, item.id, t) not in finished]
+            print(f"[{config_id}] {len(todo)} runs to do ({len(items) * trials - len(todo)} already done)", flush=True)
+            if not todo:
+                continue
+            with config_env(config_id), ThreadPoolExecutor(max_workers=concurrency) as pool:
+                futures = {pool.submit(run_one, config_id, item, t): (item, t) for item, t in todo}
+                for i, future in enumerate(as_completed(futures), 1):
+                    item, t = futures[future]
+                    record = future.result()
+                    record["over_timeout"] = record["seconds"] > timeout
+                    with _write_lock, runs_path.open("a") as f:
+                        f.write(json.dumps(record, default=str) + "\n")
+                    print(f"  [{config_id}] {i}/{len(futures)} {item.id} t{t}: {record['status']} "
+                          f"{record['seconds']:.1f}s tokens={record['usage_all_attempts']['total_tokens']}", flush=True)
     return runs_path
 
 
@@ -249,7 +284,7 @@ def main() -> None:
     parser.add_argument("--dataset", type=Path, default=dataset.DEFAULT)
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--concurrency", type=int, default=2)
-    parser.add_argument("--timeout", type=float, default=600.0, help="seconds per run before it is saved as a timeout")
+    parser.add_argument("--timeout", type=float, default=600.0, help="runs longer than this are flagged over_timeout (never dropped)")
     parser.add_argument("--pilot", action="store_true", help="5 items x 1 trial, then project the cost of a full run")
     parser.add_argument("--project-trials", type=int, default=5, help="trials assumed in the pilot projection")
     parser.add_argument("--dry-run", action="store_true", help="scripted fake answers, no API calls: checks the harness only")

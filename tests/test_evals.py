@@ -160,3 +160,99 @@ def test_dry_run_end_to_end(tmp_path):
     assert "Table A" in report and "Pending" in report
     first = json.loads(runs[0])
     assert {"calls", "tools", "usage", "seconds", "status"} <= set(first)
+
+
+# ---------------------------------------------------------------- infrastructure audit
+
+def _fake_items(n=6):
+    return [i for i in dataset.load(ids=["B01", "B04"])][:n]
+
+
+def test_concurrent_runs_keep_their_own_telemetry(monkeypatch):
+    import threading
+    import time as _time
+    from agent import telemetry
+    from evals import run as runner
+
+    def dispatch(config, item):
+        for _ in range(3):
+            telemetry.record_call(model="m", seconds=0.0, input_tokens=1, output_tokens=1, item=item.id,
+                                  thread=threading.get_ident())
+            _time.sleep(0.01)
+        return {"answer": item.id, "detail": {}}
+
+    monkeypatch.setattr(runner, "_dispatch", dispatch)
+    from concurrent.futures import ThreadPoolExecutor
+    items = _fake_items()
+    with ThreadPoolExecutor(4) as pool:
+        records = list(pool.map(lambda it: runner.run_one("A", it, 1), items))
+    for record in records:
+        assert len(record["calls"]) == 3
+        assert {c["item"] for c in record["calls"]} == {record["item_id"]}
+
+
+def test_failed_attempts_count_toward_spend(monkeypatch):
+    from agent import telemetry
+    from evals import run as runner
+    state = {"n": 0}
+
+    def dispatch(config, item):
+        state["n"] += 1
+        telemetry.record_call(model="m", seconds=0.0, input_tokens=100, output_tokens=10)
+        if state["n"] == 1:
+            raise RuntimeError("HTTP 500")
+        return {"answer": "ok", "detail": {}}
+
+    monkeypatch.setattr(runner, "_dispatch", dispatch)
+    record = runner.run_one("A", _fake_items(1)[0], 1)
+    assert record["status"] == "ok" and record["attempts"] == 2
+    assert record["usage"]["input_tokens"] == 100              # the answering attempt
+    assert record["usage_all_attempts"]["input_tokens"] == 200  # including the failed attempt
+    assert len(record["failed_attempts"]) == 1
+
+
+def test_resume_reruns_failures_and_grading_keeps_latest(tmp_path, monkeypatch):
+    from evals import grade as grader
+    from evals import run as runner
+    state = {"fail": True}
+
+    def dispatch(config, item):
+        if state["fail"]:
+            raise RuntimeError("rate limited")
+        return {"answer": "Apple revenue was $478.8 billion (10-K).", "detail": {}}
+
+    monkeypatch.setattr(runner, "_dispatch", dispatch)
+    monkeypatch.setattr(runner, "RETRIES", 0)
+    items = [i for i in dataset.load(ids=["B01-p1"])]
+    runner.meta(tmp_path, ["A"], 1, dataset.DEFAULT)
+    runner.execute(["A"], items, 1, tmp_path, 1, 600)
+    state["fail"] = False
+    runner.execute(["A"], items, 1, tmp_path, 1, 600)   # resume: the failed trial runs again
+    runner.execute(["A"], items, 1, tmp_path, 1, 600)   # nothing left to do
+    lines = (tmp_path / "runs.jsonl").read_text().splitlines()
+    assert [json.loads(l)["status"] for l in lines] == ["error", "ok"]
+    graded = [json.loads(l) for l in grader.grade_dir(tmp_path).read_text().splitlines()]
+    assert len(graded) == 1 and graded[0]["grade"]["success"] is True
+
+
+def test_config_env_applies_and_restores_c5(monkeypatch):
+    from agent.graph import validator as validator_module
+    from evals import run as runner
+    monkeypatch.setenv("VALIDATOR_JUDGE", "off")  # a leftover shell value must not leak into C1
+    before = validator_module.MAX_REVISIONS
+    with runner.config_env("C5"):
+        assert validator_module.MAX_REVISIONS == 0
+    assert validator_module.MAX_REVISIONS == before
+    with runner.config_env("C1"):
+        import os
+        assert os.environ["VALIDATOR_JUDGE"] == "on"
+    assert os.environ["VALIDATOR_JUDGE"] == "off"
+
+
+def test_second_writer_is_refused(tmp_path):
+    import os
+    from evals import run as runner
+    (tmp_path / ".lock").write_text(str(os.getpid()))  # this live process "holds" the folder
+    with pytest.raises(SystemExit):
+        with runner.single_writer(tmp_path):
+            pass

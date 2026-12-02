@@ -205,7 +205,7 @@ def build(run_dir: Path) -> Path:
                            _fmt(metrics.success_rate(jg, c), True) if n_judged else "pending",
                            _fmt(jp.get(c, {}).get("pass^3"), True) if n_judged else "pending"])
         md += ["## Rubric items (B03, B09): PROVISIONAL",
-               "Code checks only vs code checks plus the offline LLM judge (J0). Judge verdicts are provisional until "
+               "Code checks only vs code checks plus the offline LLM judge (J5, combined mitigations). Judge verdicts are provisional until "
                "calibrated against human labels (agreement > 80%, kappa > 0.6). Unjudged answers are never counted as passes.",
                _table(["Config", "Runs", "Judged", "Code checks only", "Code + judge (provisional)", "pass^3 (provisional)"], r_rows), ""]
 

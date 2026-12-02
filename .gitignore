@@ -14,3 +14,5 @@ data/quant/live/
 
 # evaluation runner lock files
 evals/results/*/.lock
+evals/results/*dryrun*/
+evals/results/dryrun*

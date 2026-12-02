@@ -15,7 +15,7 @@ from evals import dataset
 from evals.graders import grade
 
 
-def grade_dir(run_dir: Path, judge_id: str = "J0") -> Path:
+def grade_dir(run_dir: Path, judge_id: str = "J5") -> Path:
     from evals.judge import load_judgments
     judgments = load_judgments(run_dir, judge_id)
     meta = json.loads((run_dir / "meta.json").read_text())
@@ -61,7 +61,7 @@ def grade_dir(run_dir: Path, judge_id: str = "J0") -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("run_dir", type=Path)
-    parser.add_argument("--judge-id", default="J0", help="which judge's verdicts to merge for rubric items")
+    parser.add_argument("--judge-id", default="J5", help="which judge's verdicts to merge for rubric items")
     args = parser.parse_args()
     print(f"graded -> {grade_dir(args.run_dir, args.judge_id)}")
 

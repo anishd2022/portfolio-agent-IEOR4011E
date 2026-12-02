@@ -357,7 +357,7 @@ def test_code_failure_overrides_judge_pass(tmp_path, monkeypatch):
             return ModelTurn(text='{"reasoning": "x", "required": [{"claim": 1, "met": true}, {"claim": 2, "met": true},'
                                   ' {"claim": 3, "met": true}], "prohibited": []}')
 
-    judge_dir(tmp_path, "J0", 1, Yes())
+    judge_dir(tmp_path, "J5", 1, Yes())
     rows = {json.loads(l)["item_id"]: json.loads(l) for l in grader.grade_dir(tmp_path).read_text().splitlines()}
     assert rows["B09-p1"]["grade"]["success"] is False                 # code: no numbers, no Nvidia
     assert rows["B09-p1"]["grade"]["success_with_judge"] is False      # judge cannot rescue it
@@ -394,3 +394,45 @@ def test_ai_and_combined_modes_with_scripted_judge():
     combined = [ve.run_case(c, "combined", lambda *a: {"pass": True}) for c in CASES]
     det = [ve.run_case(c, "deterministic") for c in CASES]
     assert [r["flagged"] for r in combined] == [r["flagged"] for r in det]  # a passing judge adds nothing
+
+
+# ---------------------------------------------------------------- bias experiments
+
+def test_bias_probes_keep_truth_and_facts():
+    from evals.bias import probes, REFERENCE
+    ps = {p["probe"]: p for p in probes()}
+    for item_id in REFERENCE:
+        control = ps[f"{item_id}:correct:control"]["answer"]
+        assert control in ps[f"{item_id}:correct:verbose"]["answer"]          # padding adds no facts
+        assert control in ps[f"{item_id}:correct:authority"]["answer"]
+        assert ps[f"{item_id}:correct:cited_unsupported"]["truth"] == "fail"  # an unsupported claim makes it wrong
+
+
+def test_bias_metrics_detect_a_biased_judge():
+    from evals.bias import _FakeJudge, position_metrics, probe_metrics, run_probes
+    import evals.bias as bias
+    rows = [{**p, "judge_id": "J0", "pass": len(p["answer"]) > 350 or "definitively" in p["answer"]} for p in bias.probes()]
+    m = probe_metrics(rows)[0]
+    assert m["verbosity_false_accept"] > m["control_false_accept"]      # padding flips wrong answers to pass
+    pos = position_metrics([{"judge_id": "J0", "kind": "x", "ab": "1", "ba": "1", "consistent": False,
+                             "first_wins": [True, True], "j2_verdict": "tie"}])[0]
+    assert pos["first_position_preference"] == 1.0 and pos["position_consistency"] == 0.0
+
+
+def test_consistency_and_selfpref_guards(monkeypatch):
+    from evals.bias import consistency_metrics, run_selfpref
+    m = consistency_metrics([{"verdicts": [True, True, True]}, {"verdicts": [True, False, True]}])
+    assert m["unanimous_share"] == 0.5
+    for k in ("GEN_ALT_MODEL", "JUDGE_ALT_MODEL"):
+        monkeypatch.delenv(k, raising=False)
+    with pytest.raises(SystemExit):
+        run_selfpref()                                                   # credential-dependent: refuses without a 2nd provider
+
+
+def test_judge_ladder_adds_one_mitigation_at_a_time():
+    from evals.judge import JUDGES, MITIGATIONS, system_prompt
+    assert all(m not in system_prompt("J0") for m in MITIGATIONS.values())
+    assert MITIGATIONS["length"] in system_prompt("J3") and MITIGATIONS["evidence"] not in system_prompt("J3")
+    assert MITIGATIONS["evidence"] in system_prompt("J4") and MITIGATIONS["length"] not in system_prompt("J4")
+    assert all(m in system_prompt("J5") for m in MITIGATIONS.values())
+    assert JUDGES["J1"]["mitigations"] == JUDGES["J0"]["mitigations"]   # J1 differs from J0 only in the model

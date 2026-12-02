@@ -194,7 +194,7 @@ def _citations(rows: list[dict], snapshot: Path | str | None = None) -> list[Cit
             id=str(accession),
             form=form,
             period_end=str(row.get("period_end") or ""),
-            concept=str(row.get("concept") or row.get("item") or ""),
+            concept=str(row.get("concept") or row.get("ratio") or row.get("item") or ""),
             label=_filing_label(ticker, form, fiscal.get(str(accession))),
         )
         key = (citation.id, citation.concept, citation.period_end)

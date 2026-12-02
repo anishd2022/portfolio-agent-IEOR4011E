@@ -29,7 +29,9 @@ RATIOS = (
     "roa",
 )
 
-RESULT_COLUMNS = ("ticker", "ratio", "value", "found", "period_end")
+RESULT_COLUMNS = ("ticker", "ratio", "value", "found", "period_end", "form", "filing_date", "accession")
+# Ratios built only from balance sheet lines cite that statement; the rest cite the income statement.
+_BALANCE_RATIOS = ("current_ratio", "debt_to_equity")
 
 
 def compute_ratios(
@@ -91,6 +93,7 @@ def compute_ratios(
         "roa": _divide(net_income, assets),
     }
     period_end = income.iloc[0]["period_end"] if not income.empty else pd.NA
+    sources = {"income": _source(income), "balance": _source(balance)}
     frame = pd.DataFrame(
         [
             {
@@ -99,6 +102,7 @@ def compute_ratios(
                 "value": value if value is not None else pd.NA,
                 "found": value is not None,
                 "period_end": period_end,
+                **(sources["balance" if name in _BALANCE_RATIOS else "income"] if value is not None else _NO_SOURCE),
             }
             for name, value in values.items()
         ],
@@ -135,6 +139,18 @@ def _previous_period(
     if not quarter.startswith("q"):
         return None
     return f"fy{year}{quarter}"
+
+
+_NO_SOURCE = {"form": pd.NA, "filing_date": pd.NA, "accession": pd.NA}
+
+
+def _source(frame: pd.DataFrame) -> dict:
+    """The filing the statement lines came from, so a ratio can be cited like a line."""
+    found = frame.loc[frame["found"].astype(bool)] if not frame.empty else frame
+    if found.empty:
+        return dict(_NO_SOURCE)
+    row = found.iloc[0]
+    return {"form": row["form"], "filing_date": row["filing_date"], "accession": row["accession"]}
 
 
 def _amount(frame: pd.DataFrame, concept: str) -> float | None:

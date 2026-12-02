@@ -113,3 +113,33 @@ def _assert_line(frame, concept, value, tag, accession, filed):
     assert row["accession"] == accession
     assert row["filing_date"] == filed
     assert not pd.isna(row["value"])
+
+
+def test_total_debt_reads_the_total_each_company_reported():
+    # MSFT 10-K FY26 debt note: "Total debt 40,294" (current 9,227 + long-term 31,067).
+    expected = {
+        "MSFT": (40294000000, "LongTermDebt"),
+        "UNH": (77681000000, "DebtLongtermAndShorttermCombinedAmount"),
+        "KO": (43941000000, "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities"),
+    }
+    for ticker, (value, tag) in expected.items():
+        balance = get_financials(ticker, "balance_sheet", "latest-annual", as_of="2026-11-21")
+        debt = balance.loc[balance["concept"] == "total_debt"].iloc[0]
+        assert debt["found"] and debt["value"] == value and debt["tag"] == tag, ticker
+    # Only current and noncurrent parts are reported; they are not added up.
+    caterpillar = get_financials("CAT", "balance_sheet", "latest-annual", as_of="2026-11-21")
+    assert not caterpillar.loc[caterpillar["concept"] == "total_debt"].iloc[0]["found"]
+
+
+def test_prior_annual_is_the_fiscal_year_before_latest_annual():
+    # Fiscal years end in June (MSFT), February (HD), November (DE), and September (AAPL).
+    expected = {
+        "MSFT": ("2025-06-30", 281724000000),
+        "HD": ("2025-02-02", 159514000000),
+        "DE": ("2024-10-27", 51716000000),
+        "AAPL": ("2025-09-27", 416161000000),
+    }
+    for ticker, (period_end, revenue) in expected.items():
+        income = get_financials(ticker, "income", "prior-annual", as_of="2026-11-21")
+        line = income.loc[income["concept"] == "revenue"].iloc[0]
+        assert (line["period_end"], line["value"]) == (period_end, revenue), ticker

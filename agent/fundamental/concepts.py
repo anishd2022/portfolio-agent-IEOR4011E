@@ -38,9 +38,14 @@ CONCEPT_TAGS: dict[str, tuple[str, ...]] = {
         "CashAndCashEquivalentsAtCarryingValue",
         "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
     ),
+    # Only a total the company reported. A company that reports only current and noncurrent parts
+    # (CAT, COST, DE, PFE, PG) stays not found; the parts are not added up here.
+    # LongTermDebt includes current maturities but not commercial paper or other short-term borrowings.
     "total_debt": (
         "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
         "LongTermDebtAndCapitalLeaseObligations",
+        "DebtLongtermAndShorttermCombinedAmount",
+        "LongTermDebt",
     ),
     "current_assets": ("AssetsCurrent",),
     "current_liabilities": ("LiabilitiesCurrent",),

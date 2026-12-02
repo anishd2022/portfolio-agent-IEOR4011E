@@ -87,16 +87,34 @@ def scores(rows: list[dict]) -> dict:
             "false_rejection_rate": fp / (fp + tn) if fp + tn else None}
 
 
-def evaluate(mode: str, repeats: int = 1, judge=None) -> Path:
+def evaluate(mode: str, repeats: int = 1, judge=None, budget=None) -> Path:
+    """With a budget, stop before a case once a limit is reached; a case whose judge call was refused is dropped
+    (the validator would otherwise read the refusal as 'judge error' and not flag). Partial results are saved with
+    complete: false and are not reported as scores."""
+    from evals.budget import BudgetExceeded
     OUT.mkdir(parents=True, exist_ok=True)
-    rows = []
+    rows, stopped = [], None
     for r in range(1, repeats + 1):
         for case in CASES:
-            row = run_case(case, mode, judge)
+            if budget and (stopped := budget.exhausted()):
+                break
+            try:
+                row = run_case(case, mode, judge)
+            except BudgetExceeded as exc:
+                stopped = str(exc)
+                break
+            if any("BudgetExceeded" in str(reason) for reason in row["reasons"]):
+                stopped = "budget reached during a judge call"
+                break
             row["repeat"] = r
             rows.append(row)
-    path = OUT / f"{mode}.json"
-    path.write_text(json.dumps({"mode": mode, "repeats": repeats, "rows": rows, "scores": scores(rows)}, indent=1))
+        if stopped:
+            break
+    path = OUT / (f"{mode}.json" if not stopped else f"{mode}.partial.json")
+    path.write_text(json.dumps({"mode": mode, "repeats": repeats, "complete": not stopped, "stopped": stopped,
+                                "rows": rows, "scores": scores(rows) if not stopped else None}, indent=1))
+    if stopped:
+        print(f"STOPPED: {stopped}. {len(rows)} case runs saved to {path.name}; re-run for complete scores.")
     return path
 
 
@@ -168,12 +186,16 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--report", action="store_true")
     parser.add_argument("--recovery", type=Path)
+    from evals.budget import add_arguments, from_args
+    add_arguments(parser)
     args = parser.parse_args()
     loop._load_env()
     if args.mode:
         if args.mode != "deterministic" and not os.environ.get("OPENAI_API_KEY"):
             raise SystemExit("ai and combined modes call the model: set OPENAI_API_KEY")
-        print(f"saved -> {evaluate(args.mode, args.repeats)}")
+        with from_args(args, f"validator {args.mode}").install() as budget:   # hard stop per judge call
+            print(f"saved -> {evaluate(args.mode, args.repeats, budget=budget)}")
+        print(budget.describe())
     if args.report or args.mode:
         print(f"report -> {report()}")
     if args.recovery:

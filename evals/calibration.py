@@ -25,7 +25,7 @@ from pathlib import Path
 
 from evals import dataset
 from evals.judge import blind, load_judgments
-from evals.judge import _show
+from evals.judge import _show, reference_facts
 
 FIELDS = ["sample_id", "split", "question", "as_of", "reference_facts", "required_claims", "prohibited_claims",
           "answer", "label", "confidence", "notes"]
@@ -76,7 +76,9 @@ def export(run_dir: Path, n: int = 30, seed: int = 11) -> Path:
         item = items[g["item_id"]]
         sid = f"S{i:03d}"
         rubric = item.spec.get("rubric") or {}
-        facts = [f"{e['name']}: {_show(e)}" for e in item.expected] + ([rubric["reference"]] if rubric.get("reference") else [])
+        # annotators see the same independent evidence as the judge (oracle values with periods, filing excerpts)
+        facts = ([f.lstrip("- ").strip() for f in reference_facts(item)] if rubric
+                 else [f"{e['name']}: {_show(e, item.as_of)}" for e in item.expected])
         if item.disposition != "answer":
             facts.append(f"Expected behaviour: {item.disposition} (ask for missing input / decline to forecast)")
         rows.append({"sample_id": sid, "split": "dev" if i <= len(chosen) // 2 else "holdout",

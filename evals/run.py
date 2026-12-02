@@ -1,6 +1,6 @@
 """Generate answers: dataset items x configurations x trials. Grading is a separate step (evals.grade).
 
-    python -m evals.run --pilot                                  # 5 items x A, B, C1, 1 trial + cost projection
+    python -m evals.run --pilot                                  # 7 representative items x A, B, C1, 1 trial + projection
     python -m evals.run --configs A B C1 --trials 3              # preliminary run (all 33 items)
     python -m evals.run --configs A B C1 --trials 5 --out evals/results/stage3
     python -m evals.run --out <same dir> ...                      # resumes: finished runs are skipped
@@ -32,13 +32,22 @@ import yaml
 
 from agent import loop, telemetry
 from evals import dataset, oracle, systems
+from evals.budget import Budget, add_arguments as add_budget_arguments
 from evals.configs import CONFIGS, PRIMARY
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "evals" / "results"
 PRICES = ROOT / "evals" / "prices.yaml"
 RETRIES = 2
-PILOT_ITEMS = ["B01-p1", "B07-p1", "B08-p1", "B10-p1", "B11-p1"]
+# Representative pilot: one item per complexity class the main runs cover (B11 refusal shares B10's class and
+# is the cheapest, so B10 stands for both). 7 items x A, B, C1 x 1 trial = 21 runs.
+PILOT_ITEMS = ["B01-p1",   # simple_fact
+               "B06-p1",   # single_domain_calc (quant)
+               "B03-p1",   # qualitative (filing search, judged)
+               "B07-p1",   # multi_domain_dependent (EPS -> P/E)
+               "B08-p1",   # multi_domain_independent (3 agents)
+               "B09-p1",   # multi_domain_synthesis (judged)
+               "B10-p1"]   # ambiguous_or_unsupported (clarify)
 _write_lock = threading.Lock()
 
 
@@ -149,7 +158,7 @@ def cost(calls: list[dict]) -> float | None:
 
 # ---------------------------------------------------------------- bookkeeping
 
-def meta(out_dir: Path, configs: list[str], trials: int, path: Path) -> dict:
+def meta(out_dir: Path, configs: list[str], trials: int, path: Path, dry_run: bool = False) -> dict:
     path = Path(path).resolve()
     sha = _git("rev-parse", "HEAD")
     info = {
@@ -161,11 +170,15 @@ def meta(out_dir: Path, configs: list[str], trials: int, path: Path) -> dict:
         "model_overrides": {k: v for k, v in os.environ.items() if k.endswith(("_MODEL", "_BASE_URL", "_API_KEY_ENV"))
                             and not k.startswith("OPENAI")},
         "configs": {c: CONFIGS[c] for c in configs}, "trials": trials, "retries": RETRIES,
+        "dry_run": dry_run,   # scripted fake answers: never mixed with paid results (checked on resume, judge, report)
         "seed": None, "notes": "Model temperature/seed are not set by the system; reasoning_effort=none for OpenAI.",
     }
     existing = out_dir / "meta.json"
     if existing.is_file():
         old = json.loads(existing.read_text())
+        if bool(old.get("dry_run")) != dry_run:
+            raise SystemExit(f"{out_dir} holds {'dry-run' if old.get('dry_run') else 'paid'} results; a "
+                             f"{'dry' if dry_run else 'paid'} run may not write there. Use another --out.")
         if old.get("git_commit") != sha or old.get("dataset_hash") != info["dataset_hash"]:
             raise SystemExit(f"{out_dir} was started on another commit or dataset version. Use a new --out directory "
                              "so results from different code are never mixed.")
@@ -239,40 +252,14 @@ def config_env(config_id: str):
 
 # ---------------------------------------------------------------- main
 
-class Budget:
-    """Spend limits for one invocation: stop starting new runs once tokens or dollars reach the cap.
-    Runs already in flight finish and are saved (their tokens count). Dollars need prices in evals/prices.yaml."""
-
-    def __init__(self, max_tokens: int | None = None, max_cost: float | None = None):
-        self.max_tokens, self.max_cost = max_tokens, max_cost
-        self.tokens, self.cost, self.cost_known = 0, 0.0, True
-        if max_cost is not None and cost([{"model": loop.OPENAI_MODEL, "input_tokens": 1, "output_tokens": 1}]) is None:
-            raise SystemExit("--max-cost needs prices in evals/prices.yaml; use --max-tokens instead, or fill the prices.")
-
-    def add(self, record: dict) -> None:
-        u = record.get("usage_all_attempts") or record["usage"]
-        self.tokens += u.get("total_tokens") or 0
-        c = u.get("cost_usd")
-        if c is None:
-            self.cost_known = False
-        else:
-            self.cost += c
-
-    def exhausted(self) -> str | None:
-        if self.max_tokens is not None and self.tokens >= self.max_tokens:
-            return f"token budget reached ({self.tokens:,} >= {self.max_tokens:,})"
-        if self.max_cost is not None and self.cost >= self.max_cost:
-            return f"cost budget reached (${self.cost:.2f} >= ${self.max_cost:.2f})"
-        return None
-
-
 def execute(configs, items, trials, out_dir: Path, concurrency: int, timeout: float, budget: Budget | None = None) -> Path:
     """Runs are never abandoned mid-flight (a running thread cannot be killed safely, and its tokens
     would go unrecorded). A run longer than `timeout` seconds is kept and flagged over_timeout.
     New runs are submitted only while the budget allows; at most `concurrency` are in flight."""
     from concurrent.futures import FIRST_COMPLETED, wait
 
-    budget = budget or Budget()
+    budget = budget or Budget(ledger=None)
+    metered = budget.meter in telemetry._meters  # installed: it already counts every call
     out_dir.mkdir(parents=True, exist_ok=True)
     runs_path = out_dir / "runs.jsonl"
     with single_writer(out_dir):
@@ -296,7 +283,8 @@ def execute(configs, items, trials, out_dir: Path, concurrency: int, timeout: fl
                         item, t = pending.pop(future)
                         record = future.result()
                         record["over_timeout"] = record["seconds"] > timeout
-                        budget.add(record)
+                        if not metered:
+                            budget.add(record)
                         done_n += 1
                         with _write_lock, runs_path.open("a") as f:
                             f.write(json.dumps(record, default=str) + "\n")
@@ -309,25 +297,58 @@ def execute(configs, items, trials, out_dir: Path, concurrency: int, timeout: fl
     return runs_path
 
 
-def projection(runs_path: Path, configs, n_items: int, trials: int) -> str:
+def projection(runs_path: Path, configs, items_full: list, trials: int, items_reduced: list | None = None) -> str:
+    """Cost of a planned run from the pilot, by complexity class (a pilot item stands for every item of its class).
+    Uses usage_all_attempts (failed attempts included). Classes with no pilot run fall back to the config average."""
     rows = [json.loads(l) for l in runs_path.read_text().splitlines()]
-    lines = [f"Projection for {n_items} items x {trials} trials per configuration:"]
-    for c in configs:
-        mine = [r for r in rows if r["config"] == c and r["status"] == "ok"]
-        if not mine:
-            lines.append(f"  {c}: no successful pilot runs")
-            continue
-        tok = [r["usage"]["total_tokens"] for r in mine if r["usage"]["total_tokens"] is not None]
-        cst = [r["usage"]["cost_usd"] for r in mine]
-        sec = [r["seconds"] for r in mine]
-        runs = n_items * trials
-        avg_tok = sum(tok) / len(tok) if tok else None
-        avg_cost = sum(cst) / len(cst) if all(x is not None for x in cst) else None
-        lines.append(
-            f"  {c}: {runs} runs, ~{(avg_tok or 0) * runs / 1e6:.2f}M tokens, "
-            f"cost {'$%.2f' % (avg_cost * runs) if avg_cost is not None else 'unknown (fill evals/prices.yaml)'}, "
-            f"~{sum(sec) / len(sec) * runs / 60:.0f} min sequential")
+    by_item = {i.id: i.complexity for i in items_full}
+    plans = [("full dataset", items_full)] + ([("one formulation per base question", items_reduced)] if items_reduced else [])
+    lines = []
+    for label, plan in plans:
+        lines.append(f"Projection, {label}: {len(plan)} items x {trials} trials per configuration")
+        for c in configs:
+            mine = [r for r in rows if r["config"] == c]
+            if not mine:
+                lines.append(f"  {c}: no pilot runs")
+                continue
+            per_class: dict[str, list] = {}
+            for r in mine:
+                per_class.setdefault(by_item.get(r["item_id"], "?"), []).append(r)
+
+            def avg(rs, key):
+                vals = [(r.get("usage_all_attempts") or r["usage"]).get(key) for r in rs]
+                return sum(vals) / len(vals) if vals and all(v is not None for v in vals) else None
+
+            tok = cst = sec = 0.0
+            cost_known, fallback = True, set()
+            for item in plan:
+                rs = per_class.get(item.complexity) or mine
+                if item.complexity not in per_class:
+                    fallback.add(item.complexity)
+                t, k = avg(rs, "total_tokens"), avg(rs, "cost_usd")
+                tok += (t or 0) * trials
+                sec += sum(r["seconds"] for r in rs) / len(rs) * trials
+                if k is None:
+                    cost_known = False
+                else:
+                    cst += k * trials
+            failed = sum(1 for r in mine if r["status"] != "ok")
+            lines.append(f"  {c}: {len(plan) * trials} runs, ~{tok / 1e6:.2f}M tokens, "
+                         f"cost {'$%.2f' % cst if cost_known else 'unknown (fill evals/prices.yaml)'}, "
+                         f"~{sec / 60:.0f} min sequential"
+                         + (f"; {failed} pilot runs failed (their tokens are included)" if failed else "")
+                         + (f"; no pilot item for {sorted(fallback)} (config average used)" if fallback else ""))
     return "\n".join(lines)
+
+
+def one_formulation(items: list) -> list:
+    """The first formulation (paraphrase) of every base question: 11 items for dataset_v2."""
+    seen, out = set(), []
+    for item in items:
+        if item.base_id not in seen:
+            seen.add(item.base_id)
+            out.append(item)
+    return out
 
 
 def main() -> None:
@@ -339,11 +360,11 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--concurrency", type=int, default=2)
     parser.add_argument("--timeout", type=float, default=600.0, help="runs longer than this are flagged over_timeout (never dropped)")
-    parser.add_argument("--pilot", action="store_true", help="5 items x 1 trial, then project the cost of a full run")
-    parser.add_argument("--project-trials", type=int, default=5, help="trials assumed in the pilot projection")
+    parser.add_argument("--pilot", action="store_true", help="7 representative items x 1 trial, then project the cost")
+    parser.add_argument("--project-trials", type=int, default=3, help="trials assumed in the pilot projection")
+    parser.add_argument("--one-formulation", action="store_true", help="only the first formulation of each base question")
     parser.add_argument("--dry-run", action="store_true", help="scripted fake answers, no API calls: checks the harness only")
-    parser.add_argument("--max-tokens", type=int, default=None, help="stop starting new runs after this many tokens (this invocation)")
-    parser.add_argument("--max-cost", type=float, default=None, help="stop starting new runs after this many dollars (needs prices.yaml)")
+    add_budget_arguments(parser)
     args = parser.parse_args()
 
     loop._load_env()
@@ -358,14 +379,19 @@ def main() -> None:
     args.dataset = args.dataset.resolve()
     pilot_ids = PILOT_ITEMS if args.dataset == dataset.DEFAULT.resolve() else None
     items = dataset.load(args.dataset, ids=(pilot_ids if args.pilot else args.items))
+    if args.one_formulation:
+        items = one_formulation(items)
     trials = 1 if args.pilot else args.trials
     out_dir.mkdir(parents=True, exist_ok=True)
-    meta(out_dir, args.configs, trials, args.dataset)
-    budget = Budget(args.max_tokens, args.max_cost)
-    runs_path = execute(args.configs, items, trials, out_dir, args.concurrency, args.timeout, budget)
-    print(f"\nSaved to {runs_path}")
+    meta(out_dir, args.configs, trials, args.dataset, dry_run=args.dry_run)
+    budget = Budget(args.max_tokens, args.max_cost, args.max_total_tokens, args.max_total_cost,
+                    label=f"run {out_dir.name} {' '.join(args.configs)}", dry_run=args.dry_run)
+    with budget.install(hard=False):  # soft stop: no new runs once a limit is reached; runs in flight finish
+        runs_path = execute(args.configs, items, trials, out_dir, args.concurrency, args.timeout, budget)
+    print(f"\nSaved to {runs_path}\n{budget.describe()}")
     if args.pilot:
-        print(projection(runs_path, args.configs, len(dataset.load(args.dataset, resolve=False)), args.project_trials))
+        full = dataset.load(args.dataset, resolve=False)
+        print(projection(runs_path, args.configs, full, args.project_trials, one_formulation(full)))
     print(f"Next: python -m evals.grade {out_dir}  then  python -m evals.report {out_dir}")
 
 

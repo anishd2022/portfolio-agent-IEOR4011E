@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from evals import dataset, metrics
-from evals.graders import extract_numbers, find_match, grade
+from evals.graders import _Doc, evaluate_value, grade
 
 AGENTS = ("fundamental", "macro", "quant")
 
@@ -39,11 +39,12 @@ def component_success(item, agent: str, text: str) -> bool:
     if entries == "item":  # single-agent item: the agent's text must meet the item's own rules
         return bool(grade(item, {"status": "ok", "answer": text, "system": "specialist", "tools": []})["success"])
     resolved = [dataset.resolve_value(e, item.as_of) for e in entries or []]
-    numbers = extract_numbers(text)
+    doc = _Doc(text)
     groups = defaultdict(list)
     for entry in resolved:
         groups[entry.get("group", entry["name"])].append(entry)
-    return all(any(find_match(numbers, e) for e in members) for members in groups.values())
+    # same context rules as the final answer: unit, sign, company, metric, period, no contradiction
+    return all(any(evaluate_value(doc, e, item.question)["matched"] for e in members) for members in groups.values())
 
 
 def in_pipeline(pipeline_dir: Path, config: str = "C1") -> tuple[list[dict], dict]:

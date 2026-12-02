@@ -32,8 +32,10 @@ CONFIGS: dict[str, dict] = {
     },
     "C5": {
         "system": "pipeline",
-        "label": ("C1 with no revision rounds and the AI judge off (offline ablation). Code checks still run once and "
-                  "the compiler still drops sentences whose numbers no tool returned"),
+        # Ablation of C2 (not of C1): C2 and C5 differ ONLY in the revision rounds, so C2 vs C5 isolates the
+        # revision loop. C1 vs C5 would mix the judge and the loop.
+        "label": ("C2 ablation: C2 with no revision rounds (judge off, code checks run once, compiler still drops "
+                  "sentences whose numbers no tool returned). C2 vs C5 = value of the revision loop"),
         "env": {"VALIDATOR_JUDGE": "off", "VALIDATOR_COMPOSE": "model"},
         "max_revisions": 0,
     },
@@ -61,7 +63,15 @@ CONFIGS: dict[str, dict] = {
 }
 
 PRIMARY = ["A", "B", "C1"]
-ABLATIONS = ["C2", "C5", "C6"]  # judge off · no revision rounds · validator bypassed
+ABLATIONS = ["C2", "C5", "C6"]  # judge off · C2 without revision rounds · validator bypassed
+
+# Which component each ablation pair isolates (new vs base: they differ only in that component).
+ABLATION_PAIRS = [
+    ("C1", "C2", "AI content judge"),
+    ("C2", "C5", "revision loop (C5 is an ablation of C2)"),
+    ("C5", "C6", "single-pass validator checks"),
+    ("C1", "C6", "whole validator node (checks + judge + revisions)"),
+]
 
 # Reserved for the post-CA architecture experiments (findings/architecture_experiments.md). Not runnable yet.
 RESERVED = {

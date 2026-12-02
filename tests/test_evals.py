@@ -50,7 +50,7 @@ def test_averaged_per_question_not_pooled():
     ("Revenue was 478,834 million dollars.", 478_834_000_000, "usd", True),
     ("Revenue was $471 billion.", 478_834_000_000, "usd", False),
     ("Gross margin was 67.9%.", 0.67944, "fraction", True),
-    ("Gross margin was 0.679.", 0.67944, "fraction", True),
+    ("Gross margin was 0.679.", 0.67944, "fraction", False),   # v2.1: a fraction needs an explicit %
     ("Gross margin was 68.5%.", 0.67944, "fraction", False),
     ("The 10-year yield is 4.88%.", 4.88, "percent_points", True),
     ("The 10-year yield is 4.9%.", 4.88, "percent_points", True),   # rounded to the shown precision
@@ -90,8 +90,8 @@ def test_grade_cpi_rejects_the_13_month_change():
 def test_grade_multi_value_needs_all():
     item = _item("B08")
     vals = {e["name"]: e["value"] for e in item.expected}
-    partial = f"Coca-Cola revenue was ${vals['KO revenue'] / 1e9:.2f} billion (10-K)."
-    full = partial + f" KO volatility {100 * vals['KO 1y annualized volatility']:.1f}%. 10-year yield 4.88%."
+    partial = f"Coca-Cola revenue for fiscal 2025 was ${vals['KO revenue'] / 1e9:.2f} billion (10-K)."
+    full = partial + f" KO volatility over the past year {100 * vals['KO 1y annualized volatility']:.1f}%. The latest 10-year yield is 4.88%."
     assert grade(item, _run(partial))["success"] is False
     assert grade(item, _run(full))["success"] is True
 
@@ -108,7 +108,7 @@ def test_trajectory_order_and_routing():
     pe = next(e for e in item.expected)["value"]
     tools = [{"name": "get_financials", "arguments": {}, "error": None, "component": "fundamental", "preview": "20.02"},
              {"name": "compute_multiple", "arguments": {}, "error": None, "component": "quant", "preview": f"{pe}"}]
-    g = grade(item, _run(f"JPMorgan's P/E is {pe:.1f}x (10-K and price series).", tools=tools,
+    g = grade(item, _run(f"JPMorgan's trailing P/E is {pe:.1f}x (10-K and price series).", tools=tools,
                          plan=[{"agent": "fundamental"}, {"agent": "quant"}]))
     assert g["success"] and g["trajectory"]["order_ok"] and g["trajectory"]["routing_recall"] == 1.0
     assert g["trajectory"]["efficiency"] == 1.0
@@ -219,7 +219,7 @@ def test_resume_reruns_failures_and_grading_keeps_latest(tmp_path, monkeypatch):
     def dispatch(config, item):
         if state["fail"]:
             raise RuntimeError("rate limited")
-        return {"answer": "Apple revenue was $478.8 billion (10-K).", "detail": {}}
+        return {"answer": "Apple's revenue for fiscal 2026 was $478.8 billion (10-K).", "detail": {}}
 
     monkeypatch.setattr(runner, "_dispatch", dispatch)
     monkeypatch.setattr(runner, "RETRIES", 0)
@@ -336,8 +336,9 @@ def test_judge_parse_never_passes_on_errors():
     from evals.judge import parse
     assert "error" in parse("not json", 3, 2)
     assert "error" in parse('{"required": [{"claim": 1, "met": true}]}', 3, 0)   # skipped claims
-    ok = parse('{"reasoning": "r", "required": [{"claim": 1, "met": true}, {"claim": 2, "met": true}], '
-               '"prohibited": [{"claim": 1, "made": true}]}', 2, 1)
+    ok = parse('{"reasoning": "r", "required": [{"claim": 1, "met": true, "quote": "sells"}, '
+               '{"claim": 2, "met": true, "quote": "China"}], "prohibited": [{"claim": 1, "made": true, "quote": "Apple"}]}',
+               2, 1, "Apple sells in China.")
     assert ok["pass"] is False                                                     # a prohibited claim fails it
 
 
@@ -354,8 +355,12 @@ def test_code_failure_overrides_judge_pass(tmp_path, monkeypatch):
 
     class Yes:  # a judge that passes everything
         def complete(self, messages, tools):
-            return ModelTurn(text='{"reasoning": "x", "required": [{"claim": 1, "met": true}, {"claim": 2, "met": true},'
-                                  ' {"claim": 3, "met": true}], "prohibited": []}')
+            n_bad = messages[-1]["content"].split("Prohibited claims:")[1].count("\n") and \
+                len([l for l in messages[-1]["content"].split("Prohibited claims:")[1].split("Answer to grade:")[0].splitlines()
+                     if l.strip()[:1].isdigit()])
+            return ModelTurn(text=json.dumps({"reasoning": "x",
+                                              "required": [{"claim": i, "met": True, "quote": "Apple sells"} for i in (1, 2, 3)],
+                                              "prohibited": [{"claim": i, "made": False, "quote": ""} for i in range(1, n_bad + 1)]}))
 
     judge_dir(tmp_path, "J5", 1, Yes())
     rows = {json.loads(l)["item_id"]: json.loads(l) for l in grader.grade_dir(tmp_path).read_text().splitlines()}

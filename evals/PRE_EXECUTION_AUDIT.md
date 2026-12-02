@@ -7,7 +7,10 @@ it was checked, so you can re-check it independently.
 |---|---|---|---|
 | Ground truth | ✅ 17 of 18 expected values equal the agents' tools exactly; the 18th is the explained CPI case | Independent pandas oracle vs tool outputs | `python -m evals.oracle --check` |
 | CPI values and periods | ✅ 3.72% = Sep 2026 / Sep 2025 (vintages valid on 2026-11-10); 4.08% = Oct 2026 / Sep 2025 (13 months); Oct 2025 absent from every vintage | Snapshot rows and release dates | `findings/cpi_discrepancy.md` |
-| Grading rules | ✅ Fixed before any run; changes logged | Unit tests on number matching (units, rounding, sign words), disposition, CPI disclosure, prohibited values | `evals/CHANGELOG.md`, `pytest tests/test_evals.py` |
+| Grading rules | ✅ v2.1 after independent review, before any run; changes logged | Unit, sign, company, metric, period, negation and contradiction checks; strict CPI; factual vs source compliance; adversarial right/wrong answer pairs | `evals/CHANGELOG.md`, `pytest tests/test_grading_adversarial.py` |
+| Judge parsing | ✅ strict | Exact schema, JSON booleans, every claim once, quotes verified in the answer; malformed = error, never a pass | `test_judge_strict_*` |
+| Trajectory arguments | ✅ | `required_args` per tool (tool defaults applied; date ranges equivalent to a window accepted) | `test_tool_arguments_*` |
+| Dry-run isolation | ✅ | meta `dry_run`; paid/dry folders refuse each other; dry judge only on dry folders; report banner | `test_dry_run_and_paid_results_never_mix` |
 | Baseline fairness | ✅ with documented differences | Same model, question, as_of, answer rules and policy; B has all 15 tools + the playbook + the specialists' prompts | See notes below |
 | Metric formulas | ✅ | pass@k / pass^k reproduce the course example (8 runs, 5 successes); kappa reproduces the course paradox (0.16); averaged per question, never pooled | tests `test_pass_k_course_example`, `test_kappa_matches_course_paradox_example` |
 | Token accounting | ✅ | Every paid model call goes through one function that records usage; filing search uses a local embedding model (no API); failed attempts kept in `usage_all_attempts`; judge cost recorded separately as evaluation cost | tests `test_failed_attempts_count_toward_spend`, `test_tool_calls_are_recorded_with_component` |
@@ -15,8 +18,9 @@ it was checked, so you can re-check it independently.
 | Duplicate / unnecessary calls | ⚠️ known, not bugs | Single-specialist question: coordinator + judge + compiler = 3 fixed calls; the judge is skipped when code fails; the compiler re-checks numbers the validator already checked | `findings/architecture_audit.md` |
 | Resume safety | ✅ | Finished trials are skipped; failed ones re-run; grading keeps the newest record; a lock refuses a second writer; a folder refuses a different commit or dataset | tests `test_resume_*`, `test_second_writer_is_refused` |
 | Concurrency safety | ✅ | Each run's telemetry is isolated (tested with 4 threads); configurations run one at a time because they change process-wide settings | `test_concurrent_runs_keep_their_own_telemetry` |
-| Ablation labels | ✅ | C2 = AI judge off only; C5 = no revision rounds (checks run once, compiler still drops untraced sentences); C6 = validator node bypassed (compiler's own check remains) | `evals/configs.py`, `test_config_env_applies_and_restores_c5` |
-| Budget controls | ✅ | `--pilot` projects tokens and cost; `--max-tokens` / `--max-cost` stop new runs (in-flight runs finish and are saved); dollar caps are refused until prices are filled | `test_token_budget_stops_new_runs` |
+| Ablation labels | ✅ | C2 = AI judge off only; C5 = ablation of C2 (no revision rounds); C6 = validator bypassed. Pairs: C1–C2 judge, C2–C5 revision loop, C5–C6 checks, C1–C6 whole validator | `evals/configs.py` `ABLATION_PAIRS` |
+| Budget controls | ✅ | Shared `evals/budget.py` on run, judge, validator, bias; per command and cumulative (ledger); overshoot ≤ concurrency × one run (run) or calls (others); usage-less calls counted separately; dollar caps refused until prices are filled | `test_budget_*`, `test_token_budget_stops_new_runs`, `test_judge_dir_stops_at_budget` |
+| Cost accounting | ✅ | Spend = all attempts + superseded records, all items; cost/success on actual spend; answer vs user latency; conditional vs end-to-end success | `test_cost_counts_failed_and_superseded_spend`, `test_end_to_end_*` |
 
 ## Baseline fairness notes
 
@@ -32,10 +36,11 @@ it was checked, so you can re-check it independently.
 
 | Command | Runs / items | Model calls (approx.) |
 |---|---|---|
-| pilot | 15 runs | ~60 |
-| prelim A, B, C1 x 3 | 297 runs | ~1,200 |
-| specialists S, A x 5 | 140 runs | ~280 |
-| judge J5 on prelim + specialists | ~64 answers | ~64 |
+| pilot (7 items x A, B, C1 x 1) | 21 runs | ~90 |
+| prelim-p1 (11 items x A, B, C1 x 3) | 99 runs | ~400 |
+| specialists-x1 (14 x S, A x 1) | 28 runs | ~60 |
+| judge J5 on pilot + prelim-p1 + specialists-x1 | 6 + 18 + 2 answers | ~26 |
+| later: full prelim A, B, C1 x 3 | 297 runs | ~1,200 |
 | validator --mode ai and combined, 3 repeats | 216 cases | ~220 |
 | bias probes J0/J3/J4/J5 x 3 | 168 judgments | 168 |
 | bias position + consistency + regrade J0/J3/J4 | ~360 judgments | ~360 |

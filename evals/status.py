@@ -17,7 +17,8 @@ from evals.run import cost
 def status(run_dir: Path) -> str:
     meta = json.loads((run_dir / "meta.json").read_text()) if (run_dir / "meta.json").is_file() else {}
     lines = [f"{run_dir}  commit {str(meta.get('git_commit', ''))[:8]}  trials/item {meta.get('trials')}  "
-             f"running: {'yes' if (run_dir / '.lock').exists() else 'no'}"]
+             f"running: {'yes' if (run_dir / '.lock').exists() else 'no'}"
+             + ("  DRY RUN (fake answers)" if meta.get("dry_run") else "")]
     path = run_dir / "runs.jsonl"
     if not path.is_file():
         return "\n".join(lines + ["no runs saved yet"])
@@ -45,7 +46,8 @@ def status(run_dir: Path) -> str:
 
 
 def _calls(record: dict) -> list[dict]:
-    calls = list(record.get("calls") or [])
+    """Every model call of every attempt, once (an errored record's final attempt is already in failed_attempts)."""
+    calls = list(record.get("calls") or []) if record.get("status") == "ok" else []
     for failed in record.get("failed_attempts") or []:
         calls.extend(failed.get("calls") or [])
     return calls

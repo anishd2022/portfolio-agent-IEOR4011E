@@ -47,7 +47,9 @@ MITIGATIONS = {
 
 _FORMAT = """Reply with JSON only, in exactly this shape:
 {"reasoning": "...", "required": [{"claim": 1, "met": true, "quote": "..."}], "prohibited": [{"claim": 1, "made": false, "quote": ""}]}
-Number the claims in the order given. Quotes are copied from the answer, at most 25 words; empty if none."""
+Report every required and every prohibited claim exactly once, numbered in the order given, with true or false
+(JSON booleans, not strings). A claim marked met or made needs a quote copied exactly from the answer, at most 25
+words; otherwise the quote is empty."""
 
 # Judge configurations. J0 is the naive baseline; J3/J4 add one mitigation each; J5 combines them (the default
 # grading judge). J1 is J0's prompt on a different model family (credential-dependent). J2 is the pairwise
@@ -78,15 +80,32 @@ def blind(answer: str) -> str:
     return _TAGS.sub("", _LABELS.sub("", answer or "")).strip()
 
 
+# Bump when the reference evidence or the parser changes, so cached judgments made under the old rules are redone.
+REFERENCE_VERSION = "2.1-strict-parse-filing-excerpts"
+
+
 def prompt_hash(judge_id: str = DEFAULT_JUDGE) -> str:
-    return hashlib.sha256(system_prompt(judge_id).encode()).hexdigest()[:12]
+    return hashlib.sha256((system_prompt(judge_id) + REFERENCE_VERSION).encode()).hexdigest()[:12]
+
+
+def reference_facts(item) -> list[str]:
+    """Independent reference evidence: rubric reference, oracle values with their periods, and filing excerpts."""
+    rubric = item.spec["rubric"]
+    facts = [f"- {rubric['reference']}"] if rubric.get("reference") else []
+    for e in item.expected:
+        facts.append(f"- {e['name']}: {_show(e, item.as_of)}")
+    passages = rubric.get("reference_passages")
+    if passages:
+        found = dataset.resolve_value({**passages, "name": "passages"}, item.as_of)["oracle_detail"]
+        facts.append(f"- Excerpts of the filing (accession {found['accession']}, filed {found['filing_date']}); "
+                     "a claim about the filing is supported only if these excerpts support it:")
+        facts += [f'  [{p["item"]}] "{p["excerpt"]}"' for p in found["passages"]]
+    return facts
 
 
 def judge_message(item, answer: str) -> str:
     rubric = item.spec["rubric"]
-    facts = [f"- {rubric['reference']}"] if rubric.get("reference") else []
-    for e in item.expected:
-        facts.append(f"- {e['name']}: {_show(e)}")
+    facts = reference_facts(item)
     req = "\n".join(f"{i}. {c}" for i, c in enumerate(rubric.get("required_claims", []), 1))
     bad = "\n".join(f"{i}. {c}" for i, c in enumerate(rubric.get("prohibited_claims", []), 1))
     return (f"Question (asked on {item.as_of}): {item.question}\n\n"
@@ -95,37 +114,116 @@ def judge_message(item, answer: str) -> str:
             f"Answer to grade:\n<<<\n{blind(answer)}\n>>>")
 
 
-def _show(e: dict) -> str:
+def _show(e: dict, as_of: str = "as_of") -> str:
     v, unit = e["value"], e.get("unit")
     if unit == "usd":
-        return f"${v / 1e9:,.2f} billion"
-    if unit == "fraction":
-        return f"{100 * v:.2f}%"
-    if unit == "percent_points":
-        return f"{v:.2f}%"
-    return f"{v:.4g}"
+        text = f"${v / 1e9:,.2f} billion"
+    elif unit == "fraction":
+        text = f"{100 * v:.2f}%"
+    elif unit == "percent_points":
+        text = f"{v:.2f}%"
+    elif unit == "usd_per_share":
+        text = f"${v:.2f} per share"
+    else:
+        text = f"{v:.4g}"
+    d = e.get("oracle_detail") or {}
+    period = []
+    if d.get("fiscal_year"):
+        period.append(f"fiscal year {d['fiscal_year']}")
+    if d.get("period_end"):
+        period.append(f"period ended {d['period_end']}")
+    if d.get("accession"):
+        period.append(f"10-K accession {d['accession']}")
+    if d.get("date"):
+        period.append(f"observation {d['date']}" + (f" vs {d['prior_date']}" if d.get("prior_date") else ""))
+    years = (e.get("args") or {}).get("years")
+    if years:
+        period.append(f"{years}-year window of daily returns ending {as_of}")
+    return text + (f" ({'; '.join(period)})" if period else "")
 
 
-def parse(raw: str, n_required: int, n_prohibited: int) -> dict:
-    """Findings -> verdict. Anything unreadable is a judge error, never a pass."""
-    text = (raw or "").strip()
-    match = re.search(r"\{.*\}", text, re.S)
-    if not match:
-        return {"error": "no JSON in judge reply"}
-    try:
-        data = json.loads(match.group(0))
-    except json.JSONDecodeError as exc:
-        return {"error": f"bad JSON: {exc}"}
-    required = {int(r.get("claim", 0)): bool(r.get("met")) for r in data.get("required") or [] if isinstance(r, dict)}
-    prohibited = {int(r.get("claim", 0)): bool(r.get("made")) for r in data.get("prohibited") or [] if isinstance(r, dict)}
-    missing = [i for i in range(1, n_required + 1) if i not in required]
+def _norm(text: str) -> str:
+    text = (text or "").lower().replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
+    return " ".join(re.sub(r"[*_`>#]", " ", text).split())
+
+
+def quote_found(quote: str, answer: str) -> bool:
+    """The quote appears in the answer (case, whitespace, curly quotes and markdown ignored; '...' joins pieces in order)."""
+    haystack = _norm(answer)
+    at = 0
+    pieces = [_norm(p).strip(" .,;:\"'") for p in re.split(r"\.\.\.|\u2026", quote or "")]
+    pieces = [p for p in pieces if p]
+    if not pieces:
+        return False
+    for piece in pieces:
+        found = haystack.find(piece, at)
+        if found < 0:
+            return False
+        at = found + len(piece)
+    return True
+
+
+def _findings(entries, n: int, flag: str, answer: str | None) -> tuple[list[bool] | None, str | None]:
+    if not isinstance(entries, list):
+        return None, f"'{flag}' findings are not a list"
+    seen: dict[int, bool] = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) - {"claim", "met", "made", "quote"}:
+            return None, f"malformed {flag} entry: {str(entry)[:80]}"
+        claim, value, quote = entry.get("claim"), entry.get(flag), entry.get("quote", "")
+        if not isinstance(claim, int) or isinstance(claim, bool) or not 1 <= claim <= n:
+            return None, f"{flag} claim number {claim!r} outside 1..{n}"
+        if claim in seen:
+            return None, f"duplicate {flag} claim {claim}"
+        if not isinstance(value, bool):
+            return None, f"{flag} for claim {claim} is {type(value).__name__}, not a boolean"
+        if not isinstance(quote, str):
+            return None, f"quote for claim {claim} is not a string"
+        if value:
+            if not quote.strip():
+                return None, f"claim {claim} marked {flag} without a supporting quote"
+            if answer is not None and not quote_found(quote, answer):
+                return None, f"quote for claim {claim} is not in the answer"
+        seen[claim] = value
+    missing = [i for i in range(1, n + 1) if i not in seen]
     if missing:
-        return {"error": f"judge skipped required claims {missing}", "data": data}
+        return None, f"judge skipped {flag} claims {missing}"
+    return [seen[i] for i in range(1, n + 1)], None
+
+
+def parse(raw: str, n_required: int, n_prohibited: int, answer: str | None = None) -> dict:
+    """Findings -> verdict, strictly. Anything malformed is a judge error (never a pass):
+    one JSON object with exactly the keys reasoning/required/prohibited; every claim 1..n reported once, with a real
+    boolean; a met required claim or a made prohibited claim must carry a quote found verbatim in the answer."""
+    text = (raw or "").strip()
+    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", text, re.S)
+        if not match:
+            return {"error": "no JSON in judge reply"}
+        try:
+            data = json.loads(match.group(0))
+        except json.JSONDecodeError as exc:
+            return {"error": f"bad JSON: {exc}"}
+    if not isinstance(data, dict):
+        return {"error": "judge reply is not a JSON object"}
+    if set(data) != {"reasoning", "required", "prohibited"}:
+        return {"error": f"judge reply keys {sorted(data)} != reasoning/required/prohibited"}
+    if not isinstance(data["reasoning"], str):
+        return {"error": "reasoning is not a string"}
+    required, err = _findings(data["required"], n_required, "met", answer)
+    if err:
+        return {"error": err, "data": data}
+    prohibited, err = _findings(data["prohibited"], n_prohibited, "made", answer)
+    if err:
+        return {"error": err, "data": data}
     return {
-        "required_met": [required[i] for i in range(1, n_required + 1)],
-        "prohibited_made": [prohibited.get(i, False) for i in range(1, n_prohibited + 1)],
-        "pass": all(required.values()) and not any(prohibited.values()),
-        "reasoning": data.get("reasoning", "")[:2000],
+        "required_met": required,
+        "prohibited_made": prohibited,
+        "pass": all(required) and not any(prohibited),
+        "reasoning": data["reasoning"][:2000],
         "quotes": data,
     }
 
@@ -139,7 +237,8 @@ def judge_answer(item, answer: str, judge_id: str = DEFAULT_JUDGE, model=None) -
             chat = model or loop.live_model()
             turn = chat.complete([{"role": "system", "content": system_prompt(judge_id)},
                                   {"role": "user", "content": judge_message(item, answer)}], [])
-            parsed = parse(turn.text, len(rubric.get("required_claims", [])), len(rubric.get("prohibited_claims", [])))
+            parsed = parse(turn.text, len(rubric.get("required_claims", [])), len(rubric.get("prohibited_claims", [])),
+                           blind(answer))
         except Exception as exc:
             parsed = {"error": f"{type(exc).__name__}: {exc}"[:500]}
     out.update({"model": (calls.calls[0].get("model") if calls.calls else None), **parsed,
@@ -155,12 +254,20 @@ def judge_one(item, run: dict, judge_id: str, model=None) -> dict:
     return record
 
 
-def judge_dir(run_dir: Path, judge_id: str = DEFAULT_JUDGE, concurrency: int = 2, model=None) -> Path:
+def judge_dir(run_dir: Path, judge_id: str = DEFAULT_JUDGE, concurrency: int = 2, model=None, budget=None,
+              dry_run: bool = False) -> Path:
+    """Judge every rubric answer in a run folder. A dry-run (scripted) judge only writes into dry-run folders and a
+    real judge never reads dry-run answers, so scripted output can never reach paid results. With a budget, no new
+    judgment starts once a limit is reached (the rest are judged when the same command is run again)."""
     import os
     missing = [k for k in JUDGES[judge_id].get("requires_env", []) if not os.environ.get(k)]
     if missing and model is None:
         raise SystemExit(f"{judge_id} needs {', '.join(missing)} (a second provider); see evals/README.md")
     meta = json.loads((run_dir / "meta.json").read_text())
+    if dry_run and not meta.get("dry_run"):
+        raise SystemExit(f"{run_dir} holds paid results; the scripted --dry-run judge may only write to dry-run folders.")
+    if not dry_run and meta.get("dry_run"):
+        raise SystemExit(f"{run_dir} holds dry-run (fake) answers; judge them with --dry-run only.")
     path = Path(meta["dataset"])
     items = {i.id: i for i in dataset.load(path if path.is_absolute() else dataset.ROOT_DIR / path)}
     latest = {}
@@ -177,9 +284,22 @@ def judge_dir(run_dir: Path, judge_id: str = DEFAULT_JUDGE, concurrency: int = 2
     todo = [r for r in latest.values() if r["status"] == "ok" and r["run_id"] not in done
             and items[r["item_id"]].spec.get("grading") == "code+judge"]
     print(f"judge {judge_id}: {len(todo)} answers to grade ({len(done)} cached)")
+    from concurrent.futures import FIRST_COMPLETED, wait
     with ThreadPoolExecutor(concurrency) as pool, out.open("a") as fh:
-        for record in pool.map(lambda r: judge_one(items[r["item_id"]], r, judge_id, model), todo):
-            fh.write(json.dumps(record, default=str) + "\n")
+        pending, queue = set(), list(todo)
+        while queue or pending:
+            while queue and len(pending) < concurrency and not (budget and budget.exhausted()):
+                r = queue.pop(0)
+                pending.add(pool.submit(judge_one, items[r["item_id"]], r, judge_id, model))
+            if not pending:
+                break
+            finished, pending = wait(pending, return_when=FIRST_COMPLETED)
+            for future in finished:
+                record = future.result()
+                record["dry_run"] = dry_run
+                fh.write(json.dumps(record, default=str) + "\n")
+        if queue:
+            print(f"STOPPED: {budget.exhausted()}. {len(queue)} answers not judged; re-run the same command to resume.")
     return out
 
 
@@ -200,13 +320,16 @@ def main() -> None:
     parser.add_argument("run_dir", type=Path)
     parser.add_argument("--judge-id", default=DEFAULT_JUDGE, choices=sorted(JUDGES), help="judge configuration (J5 = default grading judge)")
     parser.add_argument("--concurrency", type=int, default=2)
-    parser.add_argument("--dry-run", action="store_true", help="scripted judge, no API calls")
+    parser.add_argument("--dry-run", action="store_true", help="scripted judge, no API calls (dry-run folders only)")
+    from evals.budget import add_arguments, from_args
+    add_arguments(parser)
     args = parser.parse_args()
     loop._load_env()
-    model = None
-    if args.dry_run:
-        model = _FakeJudge()
-    print(f"judgments -> {judge_dir(args.run_dir, args.judge_id, args.concurrency, model)}")
+    model = _FakeJudge() if args.dry_run else None
+    budget = from_args(args, f"judge {args.judge_id} {args.run_dir.name}", dry_run=args.dry_run)
+    with budget.install():  # hard stop: a judge call past the limit is refused and recorded as an error
+        out = judge_dir(args.run_dir, args.judge_id, args.concurrency, model, budget, dry_run=args.dry_run)
+    print(f"judgments -> {out}\n{budget.describe()}")
 
 
 class _FakeJudge:
@@ -215,9 +338,15 @@ class _FakeJudge:
     def complete(self, messages, tools):
         req = messages[-1]["content"].split("Required claims:")[1].split("Prohibited claims:")[0]
         n = len([l for l in req.splitlines() if re.match(r"\d+\.", l.strip())])
-        return loop.ModelTurn(text=json.dumps({"reasoning": "dry run", "required": [{"claim": i, "met": True, "quote": ""}
-                                                                                     for i in range(1, n + 1)],
-                                               "prohibited": []}))
+        bad = messages[-1]["content"].split("Prohibited claims:")[1].split("Answer to grade:")[0]
+        m = len([l for l in bad.splitlines() if re.match(r"\d+\.", l.strip())])
+        answer = messages[-1]["content"].split("<<<\n", 1)[1].rsplit("\n>>>", 1)[0]
+        quote = " ".join(answer.split()[:5])
+        return loop.ModelTurn(text=json.dumps({"reasoning": "dry run",
+                                               "required": [{"claim": i, "met": bool(quote), "quote": quote}
+                                                            for i in range(1, n + 1)],
+                                               "prohibited": [{"claim": i, "made": False, "quote": ""}
+                                                              for i in range(1, m + 1)]}))
 
 
 if __name__ == "__main__":

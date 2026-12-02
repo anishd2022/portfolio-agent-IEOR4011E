@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -205,6 +206,36 @@ def macro_yoy(series: str, as_of: str) -> dict:
 
 
 # ----------------------------------------------------------------- CLI
+
+@lru_cache(maxsize=None)
+def _chunks() -> pd.DataFrame:
+    return pd.read_parquet(DATA / "fundamentals" / "chunks.parquet",
+                           columns=["chunk_id", "ticker", "form", "filing_date", "accession", "item", "text"])
+
+
+def filing_passages(ticker: str, contains: str, as_of: str, window: int = 350, limit: int = 10) -> dict:
+    """Excerpts of the latest 10-K (filed by as_of) around every mention of a term, read straight from the frozen
+    filing text (chunks.parquet). Independent reference evidence for the rubric judge; no agent tool is called."""
+    filing = latest_10k(ticker, as_of)
+    rows = _chunks()
+    rows = rows[(rows["accession"] == filing["accession"])]
+    out, seen = [], set()
+    for _, row in rows.sort_values("chunk_id", key=lambda c: c.str.split(":").str[-1].astype(int)).iterrows():
+        text = " ".join(str(row["text"]).split())
+        for m in re.finditer(re.escape(contains), text, re.I):
+            lo, hi = max(0, m.start() - window), min(len(text), m.end() + window)
+            excerpt = text[lo:hi]
+            key = excerpt[:120]
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append({"chunk_id": row["chunk_id"], "item": row["item"], "excerpt": excerpt})
+            break
+        if len(out) >= limit:
+            break
+    return {"value": None, "accession": filing["accession"], "filing_date": str(filing.get("filing_date", ""))[:10],
+            "passages": out}
+
 
 def cross_check(as_of: str = "2026-11-10") -> list[dict]:
     """Compare oracle values with the agents' own tools. A disagreement is a finding, not a fix:

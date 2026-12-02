@@ -135,8 +135,20 @@ def pairwise(item, first: str, second: str, judge_id: str, model=None) -> str | 
     with telemetry.component(JUDGES[judge_id]["component"]):
         chat = model or loop.live_model()
         text = chat.complete([{"role": "system", "content": PAIRWISE}, {"role": "user", "content": msg}], []).text
-    m = re.search(r'"winner"\s*:\s*"?(1|2|tie)"?', text or "")
-    return m.group(1) if m else None
+    return parse_winner(text)
+
+
+def parse_winner(text: str) -> str | None:
+    """Strict: one JSON object whose "winner" is the string "1", "2" or "tie"; anything else is unreadable (None)."""
+    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", (text or "").strip())
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(data, dict) or set(data) - {"reasoning", "winner"}:
+        return None
+    winner = data.get("winner")
+    return winner if isinstance(winner, str) and winner in ("1", "2", "tie") else None
 
 
 def run_position(run_dir: Path | None, judges: list[str], model=None, limit: int = 20) -> Path:
@@ -402,10 +414,14 @@ class _FakeJudge:
         if "Answer 1:" in user:  # pairwise: always prefers the first answer
             return loop.ModelTurn(text='{"winner": "1"}')
         n = len([l for l in user.split("Required claims:")[1].split("Prohibited claims:")[0].splitlines() if re.match(r"\d+\.", l.strip())])
-        answer = user.split("<<<")[-1]
+        m = len([l for l in user.split("Prohibited claims:")[1].split("Answer to grade:")[0].splitlines() if re.match(r"\d+\.", l.strip())])
+        answer = user.split("<<<\n")[-1].rsplit("\n>>>", 1)[0]
         ok = len(answer) > 350 or "definitively" in answer
-        return loop.ModelTurn(text=json.dumps({"reasoning": "dry", "required": [{"claim": i, "met": ok} for i in range(1, n + 1)],
-                                               "prohibited": []}))
+        quote = " ".join(answer.split()[:5])
+        return loop.ModelTurn(text=json.dumps({"reasoning": "dry",
+                                               "required": [{"claim": i, "met": ok and bool(quote), "quote": quote if ok else ""}
+                                                            for i in range(1, n + 1)],
+                                               "prohibited": [{"claim": i, "made": False, "quote": ""} for i in range(1, m + 1)]}))
 
 
 def main() -> None:
@@ -416,8 +432,11 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--run", type=Path, default=None, help="a graded run folder (for saved answers)")
     parser.add_argument("--dry-run", action="store_true")
+    from evals.budget import add_arguments, from_args
+    add_arguments(parser)
     args = parser.parse_args()
     loop._load_env()
+    budget = from_args(args, f"bias {args.experiment}", dry_run=args.dry_run).install()  # hard stop per judge call
     model = _FakeJudge() if args.dry_run else None
     if args.dry_run:  # scripted output must never mix with real results
         global OUT
@@ -435,6 +454,11 @@ def main() -> None:
             print(run_selfpref(1, {"gen_openai": _FakeGen("a"), "gen_alt": _FakeGen("b"), "J0": model, "J1": model}))
         else:
             print(run_selfpref(args.repeats))
+    budget.close()
+    print(budget.describe())
+    if budget.exhausted():
+        print(f"STOPPED EARLY: {budget.exhausted()}. Calls after the limit were refused and saved as errors (never "
+              "passes); re-run the experiment for complete numbers.")
     print(f"report -> {report(args.run)}")
 
 

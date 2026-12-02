@@ -1,6 +1,8 @@
 {
  "mode": "deterministic",
  "repeats": 1,
+ "complete": true,
+ "stopped": null,
  "rows": [
   {
    "id": "V01",

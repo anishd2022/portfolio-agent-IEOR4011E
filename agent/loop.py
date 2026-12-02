@@ -247,6 +247,7 @@ class _CompatibleModel:
         if any(tool.get("function", {}).get("strict") for tool in tools):
             # Strict arguments are only guaranteed one call at a time.
             body["parallel_tool_calls"] = False
+        telemetry.before_call()  # a budget guard may refuse the call (evals only; no guard in production)
         started = time.perf_counter()
         try:
             payload = _post(self._url, body, self._key)

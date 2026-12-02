@@ -30,9 +30,7 @@ def grade_dir(run_dir: Path, judge_id: str = "J5") -> Path:
         if key in latest:
             superseded.append(latest[key])
         latest[key] = run  # a resumed retry supersedes the earlier failed record
-    (run_dir / "superseded.json").write_text(json.dumps(
-        [{"config": r["config"], "item_id": r["item_id"], "trial": r["trial"], "status": r["status"],
-          "usage_all_attempts": r.get("usage_all_attempts", r["usage"])} for r in superseded], default=str))
+    write_superseded(run_dir, superseded)
     with out_path.open("w") as out:
         for run in latest.values():
             item = items[run["item_id"]]
@@ -43,6 +41,9 @@ def grade_dir(run_dir: Path, judge_id: str = "J5") -> Path:
                 "disposition": item.disposition, "status": run["status"], "seconds": run["seconds"],
                 "usage": run["usage"], "usage_all_attempts": run.get("usage_all_attempts", run["usage"]),
                 "over_timeout": run.get("over_timeout", False), "attempts": run.get("attempts", 1),
+                # what the user waited: every attempt of this run (failed ones included)
+                "seconds_all_attempts": sum(f.get("seconds") or 0 for f in run.get("failed_attempts") or [])
+                                        + (run["seconds"] if run["status"] == "ok" else 0),
                 "answer": run["answer"], "grade": grade(item, run),
             }
             g = row["grade"]
@@ -56,6 +57,19 @@ def grade_dir(run_dir: Path, judge_id: str = "J5") -> Path:
                     g["success_with_judge"] = bool(g["success"]) and bool(j["pass"])  # code checks stay authoritative
             out.write(json.dumps(row, default=str) + "\n")
     return out_path
+
+
+def write_superseded(run_dir: Path, superseded: list[dict]) -> None:
+    """Earlier records of a trial replaced on resume. Their spend is real and stays in the cost totals."""
+    (run_dir / "superseded.json").write_text(json.dumps(
+        [{"config": r["config"], "item_id": r["item_id"], "trial": r["trial"], "status": r["status"],
+          "seconds": r.get("seconds"), "usage_all_attempts": r.get("usage_all_attempts", r["usage"])}
+         for r in superseded], default=str))
+
+
+def load_superseded(run_dir: Path) -> list[dict]:
+    path = run_dir / "superseded.json"
+    return json.loads(path.read_text()) if path.is_file() else []
 
 
 def main() -> None:

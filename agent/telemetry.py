@@ -12,6 +12,10 @@ so every record says which part of the system made it. The same tag lets an
 environment variable pick a different model for one component (see agent.loop.live_model).
 
 Unavailable measurements are stored as None, never as 0.
+
+Nested collectors forward every record to the collector around them, so an outer measurement is complete.
+Process-wide meters (evals/budget.py) see every model call whether or not a collector is open, and a guard
+can refuse a model call before it is sent (budget exhausted).
 """
 
 from __future__ import annotations
@@ -27,22 +31,49 @@ _component: contextvars.ContextVar[str | None] = contextvars.ContextVar("compone
 _collector: contextvars.ContextVar["Collector | None"] = contextvars.ContextVar("collector", default=None)
 
 
+_meters: list = []   # callables(record) told about every model call
+_guards: list = []   # callables() that raise to refuse a model call before it is sent
+
+
 @dataclass
 class Collector:
     calls: list[dict] = field(default_factory=list)
     tools: list[dict] = field(default_factory=list)
     nodes: list[dict] = field(default_factory=list)
+    parent: "Collector | None" = field(default=None, repr=False)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def add(self, kind: str, record: dict) -> None:
         with self._lock:
             getattr(self, kind).append(record)
+        if self.parent is not None:
+            self.parent.add(kind, record)
+
+
+def add_meter(fn) -> None:
+    _meters.append(fn)
+
+
+def add_guard(fn) -> None:
+    _guards.append(fn)
+
+
+def remove(fn) -> None:
+    for registry in (_meters, _guards):
+        if fn in registry:
+            registry.remove(fn)
+
+
+def before_call() -> None:
+    """Called by the model client before each request; a guard may raise to stop it."""
+    for guard in list(_guards):
+        guard()
 
 
 @contextmanager
 def collect():
     """Record everything that happens inside this block (including LangGraph worker threads)."""
-    run = Collector()
+    run = Collector(parent=_collector.get())
     token = _collector.set(run)
     try:
         yield run
@@ -84,7 +115,10 @@ def tagged(name: str, function):
 
 
 def record_call(**fields) -> None:
-    _add("calls", {"component": current_component(), **fields})
+    record = {"component": current_component(), **fields}
+    _add("calls", record)
+    for meter in list(_meters):
+        meter(record)
 
 
 def record_tool(**fields) -> None:

@@ -12,7 +12,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from evals import metrics
-from evals.configs import CONFIGS
+from evals.configs import ABLATION_PAIRS, CONFIGS
+from evals.grade import load_superseded
 
 COMPLEXITY_ORDER = ["simple_fact", "single_domain_calc", "qualitative", "multi_domain_independent",
                     "multi_domain_dependent", "multi_domain_synthesis", "ambiguous_or_unsupported"]
@@ -37,31 +38,45 @@ def _table(headers, rows) -> str:
 def build(run_dir: Path) -> Path:
     rows = [json.loads(l) for l in (run_dir / "graded.jsonl").read_text().splitlines()]
     meta = json.loads((run_dir / "meta.json").read_text())
+    superseded = load_superseded(run_dir)
     configs = [c for c in CONFIGS if any(r["config"] == c for r in rows)]
     code_rows = [r for r in rows if r["grading"] == "code"]
-    groups = metrics.per_item(code_rows)
+    groups = metrics.per_item(code_rows)                       # conditional: operational runs only
+    e2e_groups = metrics.per_item(code_rows, end_to_end=True)  # end-to-end: infrastructure failures count
+    strict_groups = metrics.per_item(code_rows, field="strict_success")
     all_groups = metrics.per_item(rows)
     tables = run_dir / "tables"
     tables.mkdir(exist_ok=True)
-    md = [f"# Evaluation report: {run_dir.name}", "",
+    banner = (["> **DRY RUN: scripted fake answers and fake token counts. Nothing here is a result.**", ""]
+              if meta.get("dry_run") else [])
+    md = [f"# Evaluation report: {run_dir.name}", ""] + banner + [
           f"Commit `{meta['git_commit'][:10]}`{' (uncommitted changes)' if meta['git_dirty'] else ''} · dataset "
           f"`{meta['dataset_hash']}` · model `{meta['default_model']}` · trials per item: {meta['trials']} · "
           f"generated runs: {len(rows)}", "",
           "Success is the deterministic task-success label. Headline tables use the **code-graded** items only; "
           "rubric items (B03, B09) are shown separately with their code checks only, because their judge and "
-          "human grading are pending. Missing measurements are shown as n/a, never as 0.", ""]
+          "human grading are pending. Missing measurements are shown as n/a, never as 0.",
+          "Conditional success counts operational runs only; end-to-end success also counts infrastructure failures "
+          "(API errors, crashes) as failures. Strict success also requires source compliance (citation and, where "
+          "the item asks for it, the observation date). Costs count everything spent: failed attempts and superseded "
+          "runs included, on all items (qualitative ones too).", ""]
 
     # operational completion
     ops = []
     for c in configs:
         mine = [r for r in rows if r["config"] == c]
         ok = sum(1 for r in mine if r["status"] == "ok")
-        ops.append([c, CONFIGS[c]["label"], len(mine), ok, _fmt(ok / len(mine), pct=True) if mine else "n/a"])
-    md += ["## Operational completion", _table(["Config", "Architecture", "Runs", "Completed", "Rate"], ops), ""]
+        sup = sum(1 for x in superseded if x["config"] == c)
+        ops.append([c, CONFIGS[c]["label"], len(mine), ok, _fmt(ok / len(mine), pct=True) if mine else "n/a", sup])
+    md += ["## Operational completion",
+           _table(["Config", "Architecture", "Runs", "Completed", "Rate", "Superseded records (spend kept)"], ops), ""]
 
     # Table A
     passes = metrics.pass_table(groups)
-    costs = {c: metrics.cost_summary(code_rows, c) for c in configs}
+    costs = {c: metrics.cost_summary(rows, c, superseded) for c in configs}              # all items, all spend
+    code_costs = {c: metrics.cost_summary(code_rows, c, [x for x in superseded
+                                                         if x["item_id"] in {r["item_id"] for r in code_rows}])
+                  for c in configs}
     a_rows, a_csv = [], []
     for c in configs:
         answer_rows = [r for r in code_rows if r["config"] == c and r["disposition"] == "answer" and r["grade"]["operational"]]
@@ -70,23 +85,41 @@ def build(run_dir: Path) -> Path:
         wrong = (sum(1 for r in answer_rows if r["grade"]["failure"] in ("wrong_or_missing_value", "wrong_value_prohibited"))
                  / len(answer_rows)) if answer_rows else None
         grounded = [r["grade"]["grounded"] for r in answer_rows if r["grade"]["success"] and r["grade"]["grounded"] is not None]
-        p, k = passes.get(c, {}), costs[c]
+        source = [r["grade"].get("source_compliance") for r in answer_rows if r["grade"].get("source_compliance") is not None]
+        p, k, kc = passes.get(c, {}), costs[c], code_costs[c]
         rate = metrics.success_rate(groups, c)
+        e2e = metrics.success_rate(e2e_groups, c)
+        strict = metrics.success_rate(strict_groups, c)
         ci = metrics.bootstrap_ci(groups, c)
         row = [c, _fmt(rate, True) + (f" [{_fmt(ci[0], True)}, {_fmt(ci[1], True)}]" if ci else ""),
+               _fmt(e2e, True), _fmt(strict, True), _fmt((sum(source) / len(source)) if source else None, True),
                _fmt(num_acc, True), _fmt(wrong, True),
                _fmt((sum(grounded) / len(grounded)) if grounded else None, True),
                _fmt(p.get("pass@3"), True), _fmt(p.get("pass^3"), True), _fmt(p.get("pass@5"), True), _fmt(p.get("pass^5"), True),
-               _fmt(k.get("mean_total_tokens")), _fmt(k.get("latency_mean_s")), _fmt(k.get("mean_cost_usd")),
-               _fmt(k.get("cost_per_success_usd"))]
+               _fmt(k.get("mean_total_tokens")), _fmt(k.get("latency_mean_s")), _fmt(k.get("user_latency_mean_s")),
+               _fmt(k.get("mean_cost_usd")), _fmt(kc.get("cost_per_success_usd")), _fmt(kc.get("tokens_per_success"))]
         a_rows.append(row)
-        a_csv.append({"config": c, "success_rate": rate, "numerical_accuracy": num_acc, "wrong_value_rate": wrong,
-                      **{key: p.get(key) for key in p}, **k})
-    md += ["## Table A: primary comparison (code-graded items)",
-           "Task success with a 95% bootstrap interval over base questions. Grounded = share of successful answers whose "
-           "figures also appear in that run's tool outputs (n/a for the standalone LLM). pass@5/pass^5 need 5 trials.",
-           _table(["Config", "Task success [95% CI]", "Numerical accuracy", "Wrong-value rate", "Grounded successes",
-                   "pass@3", "pass^3", "pass@5", "pass^5", "Tokens/query", "Latency (s)", "Cost/query ($)", "Cost/success ($)"], a_rows), ""]
+        a_csv.append({"config": c, "success_conditional": rate, "success_end_to_end": e2e, "success_strict": strict,
+                      "numerical_accuracy": num_acc, "wrong_value_rate": wrong,
+                      **{key: p.get(key) for key in p}, **{f"all_items_{key}": v for key, v in k.items()},
+                      **{f"code_items_{key}": v for key, v in kc.items()}})
+    md += ["## Table A: primary comparison (code-graded items; costs on all items)",
+           "Success: conditional (operational runs) with a 95% bootstrap interval over base questions; end-to-end "
+           "(infrastructure failures count as failures); strict (also source-compliant). Grounded = share of "
+           "successful answers whose figures also appear in that run's tool outputs (n/a for the standalone LLM). "
+           "Tokens/query and cost/query: all items, all attempts and superseded runs. Latency: the attempt that "
+           "answered; user latency: all attempts. Cost/success and tokens/success: actual spend on code-graded "
+           "items / their successes. pass@5/pass^5 need 5 trials.",
+           _table(["Config", "Success (conditional) [95% CI]", "Success (end-to-end)", "Success (strict)",
+                   "Source compliance", "Numerical accuracy", "Wrong-value rate", "Grounded successes",
+                   "pass@3", "pass^3", "pass@5", "pass^5", "Tokens/query", "Latency (s)", "User latency (s)",
+                   "Cost/query ($)", "Cost/success ($)", "Tokens/success"], a_rows), ""]
+    spend = [[c, _fmt(costs[c].get("actual_tokens")), _fmt(costs[c].get("actual_cost_usd")), costs[c].get("runs"),
+              costs[c].get("runs", 0) - costs[c].get("operational_runs", 0), costs[c].get("superseded_records")]
+             for c in configs]
+    md += ["### Actual spend (generation only; judge spend is in judgments.jsonl and the spend ledger)",
+           _table(["Config", "Tokens", "Cost ($)", "Graded runs", "Failed runs (spend kept)", "Superseded records (spend kept)"],
+                  spend), ""]
     _csv(tables / "table_a_primary.csv", a_csv)
 
     # pass@k curve table
@@ -97,22 +130,29 @@ def build(run_dir: Path) -> Path:
                    for c in configs if c in passes]), ""]
 
     # Table B
-    pairs = [("A", "B"), ("A", "C1"), ("B", "C1"), ("C1", "C2"), ("C1", "C5"), ("C1", "C6")]
+    # (new, base, what the pair isolates). Ablations: each pair differs in exactly one component (evals/configs.py).
+    pairs = [("B", "A", "tools and data"), ("C1", "A", "multi-agent system vs no tools"),
+             ("C1", "B", "multi-agent orchestration vs one tool agent")] + ABLATION_PAIRS
     b_rows, b_csv = [], []
-    for base, new in pairs:
+    for new, base, isolates in pairs:
         if base in configs and new in configs:
             inc = metrics.incremental(costs[base], metrics.success_rate(groups, base), costs[new], metrics.success_rate(groups, new))
+            e2e_gain = metrics._diff(metrics.success_rate(e2e_groups, new), metrics.success_rate(e2e_groups, base))
             ci = metrics.bootstrap_ci(groups, new, other=base)
-            b_rows.append([f"{new} vs {base}", _fmt(inc.get("success_gain_pp"), digits=3) + " pp" +
+            b_rows.append([f"{new} vs {base}", isolates, _fmt(inc.get("success_gain_pp"), digits=3) + " pp" +
                            (f" [{100 * ci[0]:.1f}, {100 * ci[1]:.1f}]" if ci else ""),
+                           (_fmt(100 * e2e_gain, digits=3) + " pp") if e2e_gain is not None else "n/a",
                            _fmt(inc.get("token_multiplier")), _fmt(inc.get("extra_tokens")), _fmt(inc.get("extra_latency_s")),
                            _fmt(inc.get("extra_cost_usd")), _fmt(inc.get("extra_cost_per_additional_success_usd")), inc.get("status")])
-            b_csv.append({"comparison": f"{new} vs {base}", **inc})
+            b_csv.append({"comparison": f"{new} vs {base}", "isolates": isolates, "success_gain_end_to_end": e2e_gain, **inc})
     md += ["## Table B: incremental value",
-           "Gain in task success (percentage points, 95% bootstrap interval of the paired difference over base questions). "
-           "Per-success costs are only reported when the gain is positive.",
-           _table(["Comparison", "Success gain", "Token multiplier", "Extra tokens", "Extra latency (s)", "Extra cost ($)",
-                   "Extra cost per additional success ($)", "Status"], b_rows), ""]
+           "Gain in task success (conditional, percentage points, 95% bootstrap interval of the paired difference over "
+           "base questions) and the end-to-end gain. Extra tokens, latency (user latency) and cost per query use all "
+           "items and all spend. Per-success costs only when the gain is positive. Ablation pairs differ in one "
+           "component only: C1 vs C2 = AI judge; C2 vs C5 = revision loop (C5 is an ablation of C2, not of C1); "
+           "C5 vs C6 = single-pass checks; C1 vs C6 = the whole validator.",
+           _table(["Comparison", "Isolates", "Success gain", "End-to-end gain", "Token multiplier", "Extra tokens",
+                   "Extra latency (s)", "Extra cost ($)", "Extra cost per additional success ($)", "Status"], b_rows), ""]
     _csv(tables / "table_b_incremental.csv", b_csv)
 
     # Table C: by complexity (all items; rubric items flagged)
@@ -125,28 +165,45 @@ def build(run_dir: Path) -> Path:
     md += ["## Table C: task success by query complexity",
            "\\* rubric items: code checks only (numbers and companies); judge and human grading pending.",
            _table(["Complexity"] + configs, c_rows), ""]
+    cc_rows, cc_csv = [], []
+    for cx in COMPLEXITY_ORDER:
+        cells = [cx]
+        for c in configs:
+            k = metrics.cost_summary([r for r in rows if r["complexity"] == cx], c,
+                                     [x for x in superseded if x["config"] == c and
+                                      x["item_id"] in {r["item_id"] for r in rows if r["complexity"] == cx}])
+            cells.append(f"{_fmt(k.get('mean_total_tokens'))} tok · {_fmt(k.get('user_latency_mean_s'))} s · "
+                         f"${_fmt(k.get('mean_cost_usd'))}" if k else "n/a")
+            if k:
+                cc_csv.append({"complexity": cx, "config": c, **k})
+        cc_rows.append(cells)
+    md += ["## Computational cost by query complexity (all items, all spend)",
+           "Mean per query: tokens · user latency · cost ($; n/a until prices are filled).",
+           _table(["Complexity"] + configs, cc_rows), ""]
+    _csv(tables / "table_cost_by_complexity.csv", cc_csv)
 
     # Trajectory
     t_rows = []
     for c in configs:
         mine = [r for r in rows if r["config"] == c and r["grade"]["operational"] and r["grade"]["trajectory"].get("applicable")]
         if not mine:
-            t_rows.append([c] + ["n/a"] * 7)
+            t_rows.append([c] + ["n/a"] * 8)
             continue
         tr = [r["grade"]["trajectory"] for r in mine]
         avg = lambda key: metrics._avg(t.get(key) for t in tr)
         t_rows.append([c, _fmt(avg("tool_calls")), _fmt(avg("efficiency")), _fmt(avg("tool_use_accuracy"), True),
                        _fmt(metrics._avg(1.0 if t.get("required_tools_ok") else 0.0 for t in tr), True),
+                       _fmt(metrics._avg(None if t.get("tool_args_ok") is None else float(t["tool_args_ok"]) for t in tr), True),
                        _fmt(avg("redundant_calls")), _fmt(avg("routing_recall"), True), _fmt(avg("routing_precision"), True)])
     md += ["## Trajectory (tier 2)",
            "Path length = number of tool calls. Efficiency = shortest known valid path / actual path, 0 for failed runs. "
            "Tool-use accuracy = share of tool calls that returned without error. Routing applies to the pipeline only.",
-           _table(["Config", "Tool calls", "Efficiency", "Tool-use accuracy", "Required tools used", "Redundant calls",
-                   "Routing recall", "Routing precision"], t_rows), ""]
+           _table(["Config", "Tool calls", "Efficiency", "Tool-use accuracy", "Required tools used",
+                   "Required arguments right", "Redundant calls", "Routing recall", "Routing precision"], t_rows), ""]
 
     corrupt = Counter(r["config"] for r in rows if r["grade"].get("corrupt_success"))
     if corrupt:
-        md += ["Corrupt successes (right answer without the required tools): " +
+        md += ["Corrupt successes (right answer without the required tools or with wrong tool arguments): " +
                ", ".join(f"{c}: {n}" for c, n in corrupt.items()), ""]
 
     # Pipeline component cost
@@ -210,7 +267,7 @@ def build(run_dir: Path) -> Path:
                _table(["Config", "Runs", "Judged", "Code checks only", "Code + judge (provisional)", "pass^3 (provisional)"], r_rows), ""]
 
     md += ["## Pending (not run yet)", "\n".join(f"- Table {p}" for p in PENDING), ""]
-    _plots(run_dir, configs, passes, costs, groups, all_groups)
+    _plots(run_dir, configs, passes, costs, groups, all_groups, code_costs)
     md += ["Plots: `plots/` (pass@k vs pass^k; success vs tokens, latency and cost; success by complexity; "
            "tokens by component; tokens per successful answer). All built from saved files, no API calls."]
     path = run_dir / "report.md"
@@ -228,7 +285,7 @@ def _csv(path: Path, rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
-def _plots(run_dir, configs, passes, costs, groups, all_groups) -> None:
+def _plots(run_dir, configs, passes, costs, groups, all_groups, code_costs=None) -> None:
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -247,7 +304,7 @@ def _plots(run_dir, configs, passes, costs, groups, all_groups) -> None:
     ax.set_xlabel("k"); ax.set_ylabel("rate"); ax.set_ylim(0, 1.05); ax.legend(fontsize=7); ax.set_title("Capability (pass@k) vs reliability (pass^k)")
     fig.tight_layout(); fig.savefig(out / "pass_k.png", dpi=150); plt.close(fig)
     for key, label, name in (("mean_total_tokens", "Mean tokens per query", "success_vs_tokens"),
-                             ("latency_mean_s", "Mean latency per query (s)", "success_vs_latency"),
+                             ("user_latency_mean_s", "Mean user latency per query (s)", "success_vs_latency"),
                              ("mean_cost_usd", "Mean cost per query ($)", "success_vs_cost")):
         pts = [(costs[c].get(key), metrics.success_rate(groups, c), c) for c in configs]
         pts = [p for p in pts if p[0] is not None and p[1] is not None]
@@ -276,7 +333,8 @@ def _plots(run_dir, configs, passes, costs, groups, all_groups) -> None:
             bottom = [b + v for b, v in zip(bottom, vals)]
         ax.set_ylabel("Mean tokens per query"); ax.legend(fontsize=7); ax.set_title("Where the tokens go, by component")
         fig.tight_layout(); fig.savefig(out / "component_tokens.png", dpi=150); plt.close(fig)
-    per_success = [(c, costs[c].get("tokens_per_success"), costs[c].get("cost_per_success_usd")) for c in configs]
+    per = code_costs or costs
+    per_success = [(c, per[c].get("tokens_per_success"), per[c].get("cost_per_success_usd")) for c in configs]
     if any(t for _, t, _ in per_success):
         fig, ax = plt.subplots(figsize=(5, 4))
         ax.bar([c for c, _, _ in per_success], [t or 0 for _, t, _ in per_success])

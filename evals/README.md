@@ -13,17 +13,37 @@ same tools, by how much, at what extra token, latency and dollar cost, and for w
 git fetch origin && git checkout feature/comprehensive-evaluation && git pull
 pip install -r requirements.txt
 
-# 1. Free offline check: scripted answers, no API calls, no cost (about 20 s)
-python -m evals.run --dry-run --configs A B C1 --trials 2 --out evals/results/dryrun
-python -m evals.grade evals/results/dryrun && python -m evals.report evals/results/dryrun
+# 1. Free verification (no API calls, no cost): tests, oracle, dry runs through the whole chain.
+#    Dry-run folders are flagged in meta.json; paid commands refuse them and vice versa.
+python -m pytest -q
+python -m evals.oracle --check
+python -m evals.run --dry-run --configs A B C1 --trials 3 --one-formulation --out evals/results/dryrun-prelim
+python -m evals.judge evals/results/dryrun-prelim --dry-run
+python -m evals.grade evals/results/dryrun-prelim && python -m evals.report evals/results/dryrun-prelim
 
-# 2. Small paid pilot: 5 questions x A, B, C1 x 1 trial (15 runs), then a projected cost for 33 items x 5 trials
-python -m evals.run --pilot --out evals/results/pilot
+# 2. Small representative paid pilot: 7 items (one per complexity class: B01 simple, B06 quant calc,
+#    B03 qualitative, B07 dependent, B08 three-agent, B09 synthesis, B10 clarify) x A, B, C1 x 1 trial = 21 runs.
+#    Prints the projected tokens/cost for the reduced plan and the full plan at 3 trials, by complexity class.
+python -m evals.run --pilot --out evals/results/pilot --max-tokens 1500000 --max-total-tokens 20000000
+python -m evals.judge evals/results/pilot --max-tokens 100000      # B03 and B09 answers: 2 items x 3 configs = 6 calls
+python -m evals.grade evals/results/pilot && python -m evals.report evals/results/pilot
 
-# 3. Three-architecture comparison (preliminary): 33 items x A, B, C1 x 3 trials = 297 runs
-python -m evals.run --configs A B C1 --trials 3 --out evals/results/prelim
+# 3. Reduced preliminary comparison: one formulation of each of the 11 base questions x A, B, C1 x 3 trials = 99 runs.
+#    Set --max-tokens to ~1.5x the pilot's "one formulation" projection (the value below is a ceiling).
+python -m evals.run --configs A B C1 --trials 3 --one-formulation --out evals/results/prelim-p1 \
+    --max-tokens 6000000 --max-total-tokens 20000000
+python -m evals.judge evals/results/prelim-p1 --max-tokens 300000 --max-total-tokens 20000000
+python -m evals.grade evals/results/prelim-p1 && python -m evals.report evals/results/prelim-p1
 
-# 4. Individual specialists: 14 domain questions x specialist (S) and standalone LLM (A) x 5 trials = 140 runs
+# 4. Exploratory specialists: 14 questions x specialist (S) and standalone LLM (A) x 1 trial = 28 runs
+python -m evals.run --dataset evals/specialists_v1.yaml --configs S A --trials 1 --out evals/results/specialists-x1 \
+    --max-tokens 1000000 --max-total-tokens 20000000
+python -m evals.judge evals/results/specialists-x1 --max-tokens 100000 --max-total-tokens 20000000
+python -m evals.grade evals/results/specialists-x1
+python -m evals.specialists --standalone evals/results/specialists-x1 --pipeline evals/results/prelim-p1   # Table D
+
+# Later, full datasets (kept unchanged): 33 items x A, B, C1 x 3 = 297 runs; specialists x 5 = 140 runs
+python -m evals.run --configs A B C1 --trials 3 --out evals/results/prelim --max-tokens <1.5x projection>
 python -m evals.run --dataset evals/specialists_v1.yaml --configs S A --trials 5 --out evals/results/specialists
 
 # 5. Offline grading (free) and the rubric judge for the qualitative items (small cost, cached)
@@ -57,8 +77,12 @@ python -m evals.bias selfpref                                 # only with GEN_AL
 python -m evals.calibration export evals/results/prelim --n 30   # two blinded sheets + instructions
 python -m evals.calibration score evals/results/prelim           # after both annotators fill `label`
 
-# Spend limits on any run: --max-tokens N (always works) or --max-cost USD (needs prices.yaml)
-# Any paid command has a free plumbing check: add --dry-run (run, judge, bias)
+# Spend limits on every paid command (run, judge, validator_eval, bias), shared code in evals/budget.py:
+#   --max-tokens N / --max-cost USD                this command only (dollars need prices.yaml)
+#   --max-total-tokens N / --max-total-cost USD    this command plus everything in evals/results/spend_ledger.jsonl
+# evals.run stops starting new runs (in-flight runs finish: overshoot <= concurrency x one run); judge, validator
+# and bias refuse each call past the limit (overshoot <= concurrency calls). Calls without usage are counted
+# separately and not in the limit. Any paid command has a free plumbing check: add --dry-run (run, judge, bias)
 
 # Resume an interrupted run: repeat the exact same command (same --out). Finished trials are skipped,
 # failed ones are retried. A teammate can resume with their own key.

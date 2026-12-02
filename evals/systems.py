@@ -3,6 +3,7 @@
     run_system(config, question, as_of) -> {"answer": str, "detail": {...}}
 
 A  standalone    one model call, no tools, no data
+A2 standalone_data  one model call, no tools, the question's raw data pasted into the prompt
 S  specialist    one specialist agent given a well-formed request (component evaluation)
 B  single_agent  one tool-calling agent holding the union of the three specialists' tools
 C* pipeline      the LangGraph pipeline (coordinator, three specialists, validator, compiler)
@@ -46,6 +47,15 @@ The user's as_of date is the date the question is asked. You cannot see data fro
 
 {ANSWER_RULES}"""
 
+STANDALONE_DATA_SYSTEM = f"""You are a financial assistant. You have no tools and no internet access. The user's message includes data
+extracted from a local frozen snapshot (company 10-K facts, adjusted daily closes, FRED observations as known on the
+as_of date, filing excerpts). Use only that data for figures: pick the right values and do any arithmetic yourself.
+If the data does not contain what the question needs, say so instead of using a remembered figure.
+
+{POLICY}
+
+{ANSWER_RULES}"""
+
 _SINGLE_HEADER = f"""You are a financial assistant with tools over local data: company filings, economic series and market prices.
 Call a tool for every figure you state. Do not answer a figure from memory.
 The sections below were written for three separate specialists. You hold all of their tools. Where a section says a figure belongs to another agent, or tells you to call report_gap for a price, a macro series or portfolio math, fetch it yourself with the matching tool instead. Use report_gap only for user_input (something only the user can supply) or not_disclosed.
@@ -67,6 +77,7 @@ def prompt_hashes() -> dict[str, str]:
     }
     out = {name: _hash(path.read_text()) for name, path in files.items() if path.is_file()}
     out["standalone"] = _hash(STANDALONE_SYSTEM)
+    out["standalone_data"] = _hash(STANDALONE_DATA_SYSTEM)
     out["single_agent"] = _hash(single_agent_prompt())
     return out
 
@@ -86,6 +97,18 @@ def run_standalone(question: str, as_of: str, model=None) -> dict:
             [],
         )
     return {"answer": (turn.text or "").strip(), "detail": {}}
+
+
+def run_standalone_data(question: str, as_of: str, data: str, model=None) -> dict:
+    """A2: one model call, no tools, with the question's raw data in the prompt (evals/context.py)."""
+    with telemetry.component("standalone"):
+        chat = model or live_model()
+        turn = chat.complete(
+            [{"role": "system", "content": STANDALONE_DATA_SYSTEM},
+             {"role": "user", "content": f"Question: {question}\nas_of: {as_of}\n\nData:\n{data}"}],
+            [],
+        )
+    return {"answer": (turn.text or "").strip(), "detail": {"data_chars": len(data)}}
 
 
 # ---------------------------------------------------------------- B: single tool-enabled agent

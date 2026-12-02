@@ -1,3 +1,13 @@
+## 2026-12-02 — Data-given baseline (A2)
+
+- New config **A2**: the same model with no tools, given the question's raw data in its prompt (`evals/context.py`):
+  full-year 10-K facts, adjusted daily closes, FRED observations as known on the as-of date, filing excerpts. Slices come
+  from each question's oracle spec (perfect retrieval, a best case for the model) and never include the computed answer.
+- Why: A (no data) only shows that data access matters. A2 separates the value of having the data from the value of
+  tools and orchestration. Same grader and answer key; no trajectory (no tools).
+- Run (paid, not yet run): `python -m evals.run --configs A2 --trials 3 --one-formulation --out evals/results/prelim-p1 --max-tokens 400000`
+- Tests: `tests/test_data_baseline.py`; free dry run checked. No production code changed.
+
 # Evaluation dataset and grading changes
 
 Every change to questions, expected values or grading rules is listed here with its reason.

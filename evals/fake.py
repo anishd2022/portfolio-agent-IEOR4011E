@@ -14,7 +14,7 @@ from agent import telemetry
 def fake_dispatch(config: dict, item) -> dict:
     system = config["system"]
     rng = random.Random(hash((item.id, system, random.random())))
-    skill = {"standalone": 0.3, "single_agent": 0.7, "pipeline": 0.85, "specialist": 0.9}[system]
+    skill = {"standalone": 0.3, "standalone_data": 0.6, "single_agent": 0.7, "pipeline": 0.85, "specialist": 0.9}[system]
     good = rng.random() < skill
     if item.disposition == "clarify":
         answer = "Which holdings and weights are in your portfolio?" if good else "Your portfolio has a 1-day VaR of 2.1%."
@@ -27,12 +27,12 @@ def fake_dispatch(config: dict, item) -> dict:
             parts.append(_show(spec["name"], value, spec.get("unit", "")))
         entities = " and ".join(item.spec.get("required_entities") or [])
         answer = (f"{entities}: " if entities else "") + "; ".join(parts) + ". Source: 10-K filing / FRED / price series."
-    calls = {"standalone": 1, "single_agent": 4, "pipeline": 9, "specialist": 3}[system]
+    calls = {"standalone": 1, "standalone_data": 1, "single_agent": 4, "pipeline": 9, "specialist": 3}[system]
     for i in range(calls):
         with telemetry.component(system if system != "pipeline" else ["coordinator", "fundamental", "validator"][i % 3]):
             telemetry.record_call(model="fake", seconds=0.01, input_tokens=1000 * (i + 1), output_tokens=100,
                                   cached_tokens=0, reasoning_tokens=None, error=None)
-    if system != "standalone":
+    if system not in ("standalone", "standalone_data"):
         for tool in (item.spec.get("trajectory") or {}).get("required_tools") or []:
             with telemetry.component("fundamental"):
                 telemetry.record_tool(name=tool, arguments={}, error=None, seconds=0.01,

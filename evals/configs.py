@@ -13,6 +13,12 @@ CONFIGS: dict[str, dict] = {
         "label": "Standalone LLM (no tools, no data)",
         "env": {},
     },
+    "A2": {
+        "system": "standalone_data",
+        "label": ("LLM with the question's raw data in its prompt (no tools; perfect retrieval from the oracle spec, "
+                  "raw facts/closes/observations only, never the computed answer)"),
+        "env": {},
+    },
     "B": {
         "system": "single_agent",
         "label": "Single tool-enabled agent (all specialist tools, one agent)",
@@ -63,6 +69,7 @@ CONFIGS: dict[str, dict] = {
 }
 
 PRIMARY = ["A", "B", "C1"]
+DATA_BASELINE = ["A2"]  # Round 2: separates the value of having the data from the value of tools and agents
 ABLATIONS = ["C2", "C5", "C6"]  # judge off · C2 without revision rounds · validator bypassed
 
 # Which component each ablation pair isolates (new vs base: they differ only in that component).

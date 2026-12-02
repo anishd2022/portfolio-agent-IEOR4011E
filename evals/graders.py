@@ -847,7 +847,7 @@ def call_args_ok(name: str, arguments: dict | None, want: dict) -> bool:
 def grade_trajectory(item, run: dict, success: bool) -> dict:
     spec = item.spec.get("trajectory") or {}
     tools = run.get("tools") or []
-    if run.get("system") == "standalone":
+    if run.get("system") in ("standalone", "standalone_data"):
         return {"applicable": False}
     called = [t["name"] for t in tools]
     ok_tools = [t for t in tools if not t.get("error")]

@@ -95,6 +95,9 @@ def _dispatch(config: dict, item) -> dict:
     system = config["system"]
     if system == "standalone":
         return systems.run_standalone(item.question, item.as_of)
+    if system == "standalone_data":
+        from evals.context import build
+        return systems.run_standalone_data(item.question, item.as_of, build(item))
     if system == "single_agent":
         return systems.run_single_agent(item.question, item.as_of)
     if system == "pipeline":

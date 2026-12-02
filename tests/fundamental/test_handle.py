@@ -175,8 +175,8 @@ def test_unknown_ticker_is_rejected():
 
 def test_a_missing_line_has_no_citation():
     result = handle(
-        Request("What was Apple's total debt last fiscal year?", ("AAPL",), AS_OF),
-        model=_script(("get_financials", _line("AAPL", "total_debt", statement="balance_sheet"))),
+        Request("What was Caterpillar's total debt last fiscal year?", ("CAT",), AS_OF),
+        model=_script(("get_financials", _line("CAT", "total_debt", statement="balance_sheet"))),
     )
     debt = _one(result.rows, concept="total_debt")
     assert not debt["found"]
@@ -294,3 +294,11 @@ def test_a_filing_citation_is_labelled_with_its_form_and_fiscal_year():
         row("KO", "10-K", "not-in-the-snapshot"),
     ])]
     assert labels == ["MSFT 10-K FY26", "HD 10-K FY25", "MSFT 10-Q Q1 FY27", "KO 10-K"]
+
+
+def test_a_ratio_only_answer_is_cited_to_its_filing():
+    model = _script(("compute_ratios", {"ticker": "AAPL", "period": "latest-annual", "ratio": "gross_margin"}))
+    result = handle(Request("What is Apple's gross margin?", ("AAPL",), AS_OF), model=model)
+    assert [c.id for c in result.citations] == ["0000320193-26-000026"]
+    assert result.citations[0].concept == "gross_margin"
+    assert result.citations[0].label == "AAPL 10-K FY26"

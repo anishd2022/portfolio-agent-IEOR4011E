@@ -81,6 +81,12 @@ def _resolve_period(
         if annual.empty:
             return None
         return str(annual["period_of_report"].max()), "annual"
+    if period == "prior-annual":
+        # The fiscal year before latest-annual, whatever the company calls it (MSFT's ends in June).
+        ends = sorted(rows.loc[rows["form"].isin(ANNUAL_FORMS), "period_of_report"].dropna().astype(str).unique())
+        if len(ends) < 2:
+            return None
+        return ends[-2], "annual"
     if period == "latest-quarter":
         quarters = rows[rows["form"].isin(QUARTER_FORMS)]
         if quarters.empty:

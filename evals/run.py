@@ -90,6 +90,10 @@ def _dispatch(config: dict, item) -> dict:
         return systems.run_single_agent(item.question, item.as_of)
     if system == "pipeline":
         return systems.run_pipeline(item.question, item.as_of)
+    if system == "specialist":
+        if not item.spec.get("agent"):
+            raise ValueError(f"{item.id} has no `agent`; use evals/specialists_v1.yaml with config S")
+        return systems.run_specialist(item.spec["agent"], item.question, item.tickers, item.as_of)
     raise ValueError(f"unknown system {system}")
 
 
@@ -142,11 +146,12 @@ def cost(calls: list[dict]) -> float | None:
 # ---------------------------------------------------------------- bookkeeping
 
 def meta(out_dir: Path, configs: list[str], trials: int, path: Path) -> dict:
+    path = Path(path).resolve()
     sha = _git("rev-parse", "HEAD")
     info = {
         "created": datetime.now(timezone.utc).isoformat(),
         "git_commit": sha, "git_dirty": bool(_git("status", "--porcelain")),
-        "dataset": str(path.relative_to(ROOT)), "dataset_hash": dataset.dataset_hash(path),
+        "dataset": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path), "dataset_hash": dataset.dataset_hash(path),
         "snapshots": oracle.snapshot_hashes(), "prompts": systems.prompt_hashes(),
         "default_model": loop.OPENAI_MODEL,
         "model_overrides": {k: v for k, v in os.environ.items() if k.endswith(("_MODEL", "_BASE_URL", "_API_KEY_ENV"))
@@ -299,7 +304,9 @@ def main() -> None:
         raise SystemExit("OPENAI_API_KEY is not set (put it in .env).")
     prefix = "dryrun-" if args.dry_run else ("pilot-" if args.pilot else "run-")
     out_dir = args.out or RESULTS / (prefix + datetime.now().strftime("%Y%m%d-%H%M"))
-    items = dataset.load(args.dataset, ids=PILOT_ITEMS if args.pilot else args.items)
+    args.dataset = args.dataset.resolve()
+    pilot_ids = PILOT_ITEMS if args.dataset == dataset.DEFAULT.resolve() else None
+    items = dataset.load(args.dataset, ids=(pilot_ids if args.pilot else args.items))
     trials = 1 if args.pilot else args.trials
     out_dir.mkdir(parents=True, exist_ok=True)
     meta(out_dir, args.configs, trials, args.dataset)

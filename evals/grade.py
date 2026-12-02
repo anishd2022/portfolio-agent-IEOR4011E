@@ -37,7 +37,7 @@ def grade_dir(run_dir: Path) -> Path:
             row = {
                 "run_id": run["run_id"], "config": run["config"], "system": run["system"],
                 "item_id": run["item_id"], "base_id": run["base_id"], "trial": run["trial"],
-                "complexity": item.complexity, "category": item.spec["category"], "grading": item.spec["grading"],
+                "complexity": item.complexity, "agent": item.spec.get("agent"), "category": item.spec["category"], "grading": item.spec["grading"],
                 "disposition": item.disposition, "status": run["status"], "seconds": run["seconds"],
                 "usage": run["usage"], "usage_all_attempts": run.get("usage_all_attempts", run["usage"]),
                 "over_timeout": run.get("over_timeout", False), "attempts": run.get("attempts", 1),

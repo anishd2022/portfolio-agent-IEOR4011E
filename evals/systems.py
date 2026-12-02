@@ -3,6 +3,7 @@
     run_system(config, question, as_of) -> {"answer": str, "detail": {...}}
 
 A  standalone    one model call, no tools, no data
+S  specialist    one specialist agent given a well-formed request (component evaluation)
 B  single_agent  one tool-calling agent holding the union of the three specialists' tools
 C* pipeline      the LangGraph pipeline (coordinator, three specialists, validator, compiler)
 
@@ -141,6 +142,19 @@ def run_single_agent(question: str, as_of: str, model=None) -> dict:
             limit=3 * LIMIT,
         )
     return {"answer": outcome.text, "detail": {"unverified_numbers": list(outcome.unverified)}}
+
+
+# ---------------------------------------------------------------- S: one specialist, standalone
+
+def run_specialist(agent: str, question: str, tickers: list[str], as_of: str, handler=None) -> dict:
+    """A correctly constructed Request sent straight to one agent's handle() (no coordinator, validator or compiler)."""
+    from agent.contract import Request
+    from agent.graph.nodes import default_handlers, result_dict
+
+    handle = handler or default_handlers()[agent]
+    with telemetry.component(agent):
+        result = handle(Request(question, tuple(tickers), as_of))
+    return {"answer": result.text, "detail": {"agent": agent, "result": _slim(result_dict(result))}}
 
 
 # ---------------------------------------------------------------- C: multi-agent pipeline

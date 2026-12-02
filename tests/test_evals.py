@@ -271,3 +271,51 @@ def test_cpi_disclosure_does_not_rescue_a_wrong_number():
     assert grade(item, _run("CPI rose 5.2% since September 2025 (FRED)."))["success"] is False
     assert grade(item, _run("October 2025 CPI is missing, so a 12-month change for October can't be computed (FRED)."))["success"] is True
     assert grade(item, _run("October 2025 CPI is missing; I estimate inflation at 3.0% (FRED)."))["success"] is False
+
+
+def test_negative_returns_need_direction():
+    spec = {"value": -0.1495, "unit": "fraction", "tolerance_rel": 0.03}
+    assert find_match(extract_numbers("NVDA fell 14.95% over the past year."), spec)
+    assert find_match(extract_numbers("NVDA returned -14.9% over the year."), spec)
+    assert not find_match(extract_numbers("NVDA gained 14.95% over the year."), spec)
+
+
+# ---------------------------------------------------------------- specialists
+
+def test_real_specialist_handler_with_scripted_model():
+    from agent import telemetry
+    from agent.fundamental.handle import handle
+    from agent.loop import ModelTurn, ScriptedModel, ToolCall
+    from evals import systems
+    model = ScriptedModel([
+        ModelTurn((ToolCall("get_financials", {"ticker": "AAPL", "statement": "income", "period": "latest-annual",
+                                               "concept": "revenue"}),)),
+        ModelTurn(text="Apple's revenue for the latest annual period was $478.8 billion (AAPL 10-K)."),
+    ])
+    with telemetry.collect() as run:
+        out = systems.run_specialist("fundamental", "Apple revenue?", ["AAPL"], "2026-11-10",
+                                     handler=lambda request: handle(request, model=model))
+    item = next(i for i in dataset.load(ROOT / "evals" / "specialists_v1.yaml") if i.id == "SF1")
+    g = grade(item, {"status": "ok", "answer": out["answer"], "system": "specialist", "tools": run.tools, "detail": {}})
+    assert g["success"] and g["grounded"] and g["trajectory"]["required_tools_ok"]
+    assert [t["component"] for t in run.tools] == ["fundamental"]
+
+
+def test_specialist_items_borrow_rules_from_v2():
+    items = {i.id: i for i in dataset.load(ROOT / "evals" / "specialists_v1.yaml")}
+    assert items["SM2"].spec["prohibited_values"][0]["value"] == 4.08     # CPI rules shared with B05
+    assert items["SF5"].spec["rubric"]["required_claims"]                   # China rubric shared with B03
+    assert all(i.spec["agent"] in ("fundamental", "macro", "quant") for i in items.values())
+
+
+def test_component_success_in_pipeline():
+    from evals.specialists import component_success
+    item = next(i for i in dataset.load(ids=["B08-p1"]))
+    vol = next(e for e in item.expected if "volatility" in e["name"])["value"]
+    assert component_success(item, "quant", f"KO's annualized volatility over the last year was {100 * vol:.1f}%.")
+    assert not component_success(item, "quant", "KO's volatility was 25.0%.")
+    b09 = next(i for i in dataset.load(ids=["B09-p1"]))
+    rets = {e["name"]: e["value"] for e in b09.expected}
+    text = f"MSFT returned {100 * rets['MSFT 1y total return']:.1f}%; NVDA fell {abs(100 * rets['NVDA 1y total return']):.1f}%."
+    assert component_success(b09, "quant", text)                       # one figure per company is enough
+    assert not component_success(b09, "quant", text.split(";")[0])     # one company only

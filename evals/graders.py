@@ -28,6 +28,7 @@ _NUMBER = re.compile(
     r"\s*(%|percent\b|pp\b|percentage points\b|x\b|×)?",
     re.IGNORECASE,
 )
+_NEGATIVE = re.compile(r"\b(fell|fall|falling|down|declin\w*|lost|loss of|drop\w*|decreas\w*|negative|lower by)\b", re.I)
 ALIASES = {
     "apple": ["apple", "aapl"], "microsoft": ["microsoft", "msft"], "nvidia": ["nvidia", "nvda"],
     "china": ["china"], "jpmorgan": ["jpmorgan", "jp morgan", "jpm"], "coca-cola": ["coca-cola", "coca cola", "ko"],
@@ -55,6 +56,8 @@ def extract_numbers(text: str) -> list[dict]:
             "raw": match.group(0).strip(), "value": value, "decimals": decimals, "scale": scale,
             "percent": suffix in ("%", "percent", "pp", "percentage points"), "multiple": suffix in ("x", "×"),
             "start": match.start(),
+            # "fell 14.9%" states a negative change with a positive number
+            "negative_cue": bool(_NEGATIVE.search((text or "")[max(0, match.start() - 40):match.end() + 15])),
         })
     return out
 
@@ -74,6 +77,10 @@ def _candidates(number: dict, unit: str) -> list[tuple[float, float]]:
 
 
 def matches(number: dict, expected: float, unit: str, tolerance_rel: float = 0.0, tolerance_abs: float = 0.0) -> bool:
+    if expected < 0 and number["value"] > 0:
+        if not number.get("negative_cue"):
+            return False
+        number = {**number, "value": -number["value"]}
     for value, half_step in _candidates(number, unit):
         allowed = max(tolerance_rel * abs(expected), tolerance_abs, half_step + 1e-12)
         if abs(value - expected) <= allowed:

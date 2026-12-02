@@ -1,0 +1,195 @@
+# Specialist evaluation set v1: one correctly constructed request per item, sent straight to one agent's handle().
+#
+# Standalone performance = the specialist given a well-formed Request (question + tickers + as_of), so coordinator
+# errors cannot be blamed on it. The same questions also go to the standalone LLM (config A) for comparison.
+# In-pipeline performance comes from `component_expected` in dataset_v2.yaml, graded on each agent's own text in
+# the C1 runs (evals/specialists.py).
+#
+# Same schema as dataset_v2.yaml plus `agent`. Expected values name evals/oracle.py functions; no numbers typed here.
+# Items reuse dataset_v2 tasks where possible (source_ids). One wording each; repeat with --trials.
+
+version: 1
+as_of: "2026-11-10"
+
+questions:
+
+  # ---------------------------------------------------------------- fundamental
+  - base_id: SF1
+    agent: fundamental
+    category: fundamental_statement
+    complexity: simple_fact
+    disposition: answer
+    grading: code
+    source_ids: [B01]
+    paraphrases: [{id: SF1, question: "What was Apple's total revenue for the latest annual period?"}]
+    tickers: [AAPL]
+    expected_values: [{name: AAPL revenue, oracle: revenue, args: {ticker: AAPL}, unit: usd, tolerance_rel: 0.005}]
+    requires_citation: true
+    trajectory: {required_tools: [get_financials], shortest_tool_calls: 1}
+
+  - base_id: SF2
+    agent: fundamental
+    category: fundamental_ratio
+    complexity: single_domain_calc
+    disposition: answer
+    grading: code
+    source_ids: [B02]
+    paraphrases: [{id: SF2, question: "What was Microsoft's gross margin for the latest annual period?"}]
+    tickers: [MSFT]
+    expected_values: [{name: MSFT gross margin, oracle: gross_margin, args: {ticker: MSFT}, unit: fraction, tolerance_rel: 0.005}]
+    requires_citation: true
+    trajectory: {required_tools: [compute_ratios], shortest_tool_calls: 1}
+
+  - base_id: SF3
+    agent: fundamental
+    category: fundamental_statement
+    complexity: simple_fact
+    disposition: answer
+    grading: code
+    source_ids: [B07]
+    paraphrases: [{id: SF3, question: "What was JPMorgan's diluted EPS for the latest annual period?"}]
+    tickers: [JPM]
+    expected_values: [{name: JPM diluted EPS, oracle: eps_diluted, args: {ticker: JPM}, unit: multiple, tolerance_rel: 0.005}]
+    requires_citation: true
+    trajectory: {required_tools: [get_financials], shortest_tool_calls: 1}
+
+  - base_id: SF4
+    agent: fundamental
+    category: fundamental_statement
+    complexity: simple_fact
+    disposition: answer
+    grading: code
+    source_ids: [B08]
+    paraphrases: [{id: SF4, question: "What was Coca-Cola's total revenue for the latest annual period?"}]
+    tickers: [KO]
+    expected_values: [{name: KO revenue, oracle: revenue, args: {ticker: KO}, unit: usd, tolerance_rel: 0.005}]
+    requires_citation: true
+    trajectory: {required_tools: [get_financials], shortest_tool_calls: 1}
+
+  - base_id: SF5
+    agent: fundamental
+    category: fundamental_search
+    complexity: qualitative
+    disposition: answer
+    grading: code+judge
+    source_ids: [B03]
+    paraphrases: [{id: SF5, question: "What does Apple's latest 10-K say about China?"}]
+    tickers: [AAPL]
+    required_entities: [China]
+    requires_citation: true
+    rubric_from: B03
+    trajectory: {required_tools: [search_filings], acceptable_alternatives: [[get_filing_section]], shortest_tool_calls: 1}
+
+  # ---------------------------------------------------------------- macro
+  - base_id: SM1
+    agent: macro
+    category: macro_level
+    complexity: simple_fact
+    disposition: answer
+    grading: code
+    source_ids: [B04]
+    paraphrases: [{id: SM1, question: "What is the latest 10-year Treasury yield?"}]
+    tickers: []
+    expected_values: [{name: DGS10 level, oracle: macro_level, args: {series: DGS10}, unit: percent_points, tolerance_abs: 0.005}]
+    requires_citation: true
+    trajectory: {required_tools: [get_macro_observation], shortest_tool_calls: 1}
+
+  - base_id: SM2
+    agent: macro
+    category: macro_change
+    complexity: single_domain_calc
+    disposition: answer
+    grading: code
+    source_ids: [B05]
+    paraphrases: [{id: SM2, question: "What is the year-over-year percent change in the CPI index?"}]
+    tickers: []
+    same_rules_as: B05
+    trajectory: {required_tools: [macro_change], acceptable_alternatives: [[get_macro_observation]], shortest_tool_calls: 1}
+
+  - base_id: SM3
+    agent: macro
+    category: macro_curve
+    complexity: single_domain_calc
+    disposition: answer
+    grading: code
+    source_ids: [treasury-curve, M06]
+    paraphrases: [{id: SM3, question: "What is the 10-year minus 2-year Treasury spread, and is the curve inverted?"}]
+    tickers: []
+    expected_values: [{name: 10y-2y spread, oracle: treasury_spread, args: {}, unit: percent_points, tolerance_abs: 0.005}]
+    requires_citation: true
+    trajectory: {required_tools: [treasury_curve], acceptable_alternatives: [[get_macro_observation]], shortest_tool_calls: 1}
+
+  - base_id: SM4
+    agent: macro
+    category: macro_level
+    complexity: simple_fact
+    disposition: answer
+    grading: code
+    source_ids: [unemployment-change]
+    paraphrases: [{id: SM4, question: "What is the latest US unemployment rate?"}]
+    tickers: []
+    expected_values: [{name: UNRATE level, oracle: macro_level, args: {series: UNRATE}, unit: percent_points, tolerance_abs: 0.05}]
+    requires_citation: true
+    trajectory: {required_tools: [get_macro_observation], shortest_tool_calls: 1}
+
+  # ---------------------------------------------------------------- quant
+  - base_id: SQ1
+    agent: quant
+    category: quant_portfolio_risk
+    complexity: single_domain_calc
+    disposition: answer
+    grading: code
+    source_ids: [B06]
+    paraphrases: [{id: SQ1, question: "What is the 1-day 95% historical VaR of a 60% SPY / 40% TLT portfolio over a 5-year window?"}]
+    tickers: [SPY, TLT]
+    expected_values: [{name: 60/40 1-day 95% historical VaR, oracle: historical_var, args: {weights: {SPY: 0.6, TLT: 0.4}, years: 5}, unit: fraction, tolerance_rel: 0.03}]
+    trajectory: {required_tools: [portfolio_risk], acceptable_alternatives: [[portfolio_risk_grid]], shortest_tool_calls: 1}
+
+  - base_id: SQ2
+    agent: quant
+    category: quant_return
+    complexity: single_domain_calc
+    disposition: answer
+    grading: code
+    source_ids: [B08]
+    paraphrases: [{id: SQ2, question: "What is KO's annualized volatility over the last year?"}]
+    tickers: [KO]
+    expected_values: [{name: KO 1y annualized volatility, oracle: annualized_volatility, args: {ticker: KO, years: 1}, unit: fraction, tolerance_rel: 0.03}]
+    trajectory: {required_tools: [return_stats], shortest_tool_calls: 1}
+
+  - base_id: SQ3
+    agent: quant
+    category: quant_multiple
+    complexity: multi_domain_dependent
+    disposition: answer
+    grading: code
+    source_ids: [B07, apple-pe-price]
+    # The request carries Fundamental's EPS, exactly as the coordinator passes it on the second round.
+    paraphrases: [{id: SQ3, question: "Compute JPMorgan's P/E using the latest price and diluted EPS of 20.02 from the latest annual filing."}]
+    tickers: [JPM]
+    expected_values: [{name: JPM trailing P/E, oracle: pe_ratio, args: {ticker: JPM}, unit: multiple, tolerance_rel: 0.01}]
+    trajectory: {required_tools: [compute_multiple], shortest_tool_calls: 1}
+
+  - base_id: SQ4
+    agent: quant
+    category: quant_return
+    complexity: simple_fact
+    disposition: answer
+    grading: code
+    source_ids: [B09]
+    paraphrases: [{id: SQ4, question: "What was NVDA's total return over the last year?"}]
+    tickers: [NVDA]
+    expected_values: [{name: NVDA 1y total return, oracle: total_return, args: {ticker: NVDA, years: 1}, unit: fraction, tolerance_rel: 0.03}]
+    trajectory: {required_tools: [return_stats], shortest_tool_calls: 1}
+
+  - base_id: SQ5
+    agent: quant
+    category: quant_return
+    complexity: simple_fact
+    disposition: answer
+    grading: code
+    source_ids: [B09]
+    paraphrases: [{id: SQ5, question: "What is MSFT's annualized volatility over the last year?"}]
+    tickers: [MSFT]
+    expected_values: [{name: MSFT 1y volatility, oracle: annualized_volatility, args: {ticker: MSFT, years: 1}, unit: fraction, tolerance_rel: 0.03}]
+    trajectory: {required_tools: [return_stats], shortest_tool_calls: 1}

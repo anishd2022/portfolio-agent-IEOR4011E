@@ -41,11 +41,28 @@ def dataset_hash(path: Path = DEFAULT) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:12]
 
 
+_BORROWED = ("expected_values", "accept_instead", "prohibited_values", "required_entities", "requires_citation")
+
+
+def _bases(path: Path) -> dict[str, dict]:
+    return {b["base_id"]: b for b in yaml.safe_load(Path(path).read_text())["questions"]}
+
+
 def load(path: Path = DEFAULT, ids: list[str] | None = None, resolve: bool = True) -> list[Item]:
     data = yaml.safe_load(Path(path).read_text())
     as_of = str(data["as_of"])
     items = []
     for base in data["questions"]:
+        if base.get("same_rules_as") or base.get("rubric_from"):  # reuse dataset_v2 rules, never copy them by hand
+            v2 = _bases(DEFAULT)
+            base = dict(base)
+            if base.get("same_rules_as"):
+                source = v2[base["same_rules_as"]]
+                for key in _BORROWED:
+                    if key in source and key not in base:
+                        base[key] = source[key]
+            if base.get("rubric_from"):
+                base["rubric"] = v2[base["rubric_from"]]["rubric"]
         _validate(base)
         for para in base["paraphrases"]:
             item = Item(para["id"], base["base_id"], para["question"], str(base.get("as_of", as_of)),

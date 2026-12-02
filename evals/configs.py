@@ -37,6 +37,11 @@ CONFIGS: dict[str, dict] = {
         "env": {"VALIDATOR_JUDGE": "off", "VALIDATOR_COMPOSE": "model"},
         "max_revisions": 0,
     },
+    "S": {
+        "system": "specialist",
+        "label": "One specialist agent given a well-formed request (use with --dataset evals/specialists_v1.yaml)",
+        "env": {},
+    },
     "C3": {
         "system": "pipeline",
         "label": "Pipeline with a cross-family runtime validator (needs a second provider's key)",

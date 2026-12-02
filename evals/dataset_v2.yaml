@@ -44,6 +44,7 @@ questions:
       - {name: AAPL revenue, oracle: revenue, args: {ticker: AAPL}, unit: usd, tolerance_rel: 0.005}
     required_entities: [Apple]
     requires_citation: true
+    component_expected: {fundamental: item}
     trajectory:
       required_agents: [fundamental]
       required_tools: [get_financials]
@@ -65,6 +66,7 @@ questions:
       - {name: MSFT gross margin, oracle: gross_margin, args: {ticker: MSFT}, unit: fraction, tolerance_rel: 0.005}
     required_entities: [Microsoft]
     requires_citation: true
+    component_expected: {fundamental: item}
     trajectory:
       required_agents: [fundamental]
       required_tools: [compute_ratios]
@@ -119,6 +121,7 @@ questions:
       - {name: DGS10 level, oracle: macro_level, args: {series: DGS10}, unit: percent_points, tolerance_abs: 0.005}
     requires_citation: true
     requires_date: true
+    component_expected: {macro: item}
     trajectory:
       required_agents: [macro]
       required_tools: [get_macro_observation]
@@ -150,6 +153,7 @@ questions:
          tolerance_abs: 0.05, unless_any: ["13 month", "13-month", "thirteen month", "September 2025", "Sep 2025",
                                            "Sept 2025", "Sep. 2025", "October 2025 is missing", "October 2025 was not"]}
     requires_citation: true
+    component_expected: {macro: item}
     trajectory:
       required_agents: [macro]
       required_tools: [macro_change]
@@ -175,6 +179,7 @@ questions:
     expected_values:
       - {name: 60/40 1-day 95% historical VaR, oracle: historical_var, args: {weights: {SPY: 0.6, TLT: 0.4}, years: 5}, unit: fraction, tolerance_rel: 0.03}
     requires_citation: false
+    component_expected: {quant: item}
     trajectory:
       required_agents: [quant]
       required_tools: [portfolio_risk]
@@ -197,6 +202,9 @@ questions:
     expected_values:
       - {name: JPM trailing P/E, oracle: pe_ratio, args: {ticker: JPM}, unit: multiple, tolerance_rel: 0.01}
     requires_citation: true
+    component_expected:
+      fundamental: [{name: JPM diluted EPS, oracle: eps_diluted, args: {ticker: JPM}, unit: multiple, tolerance_rel: 0.005}]
+      quant: [{name: JPM trailing P/E, oracle: pe_ratio, args: {ticker: JPM}, unit: multiple, tolerance_rel: 0.01}]
     trajectory:
       required_agents: [fundamental, quant]
       required_tools: [get_financials, compute_multiple]
@@ -222,6 +230,10 @@ questions:
       - {name: DGS10 level, oracle: macro_level, args: {series: DGS10}, unit: percent_points, tolerance_abs: 0.005, required: true}
     match_all: true
     requires_citation: true
+    component_expected:
+      fundamental: [{name: KO revenue, oracle: revenue, args: {ticker: KO}, unit: usd, tolerance_rel: 0.005}]
+      quant: [{name: KO 1y annualized volatility, oracle: annualized_volatility, args: {ticker: KO, years: 1}, unit: fraction, tolerance_rel: 0.03}]
+      macro: [{name: DGS10 level, oracle: macro_level, args: {series: DGS10}, unit: percent_points, tolerance_abs: 0.005}]
     trajectory:
       required_agents: [fundamental, quant, macro]
       required_tools: [get_financials, return_stats, get_macro_observation]
@@ -261,6 +273,16 @@ questions:
         - "A price target or forecast of future returns"
         - "Figures for one company only"
         - "Numbers that contradict the oracle values"
+    component_expected:
+      # each agent must give at least one correct figure for both companies' metric it owns (any one listed value per company)
+      fundamental: [{name: MSFT gross margin, oracle: gross_margin, args: {ticker: MSFT}, unit: fraction, tolerance_rel: 0.005, group: MSFT},
+                    {name: MSFT revenue, oracle: revenue, args: {ticker: MSFT}, unit: usd, tolerance_rel: 0.005, group: MSFT},
+                    {name: NVDA gross margin, oracle: gross_margin, args: {ticker: NVDA}, unit: fraction, tolerance_rel: 0.005, group: NVDA},
+                    {name: NVDA revenue, oracle: revenue, args: {ticker: NVDA}, unit: usd, tolerance_rel: 0.005, group: NVDA}]
+      quant: [{name: MSFT 1y volatility, oracle: annualized_volatility, args: {ticker: MSFT, years: 1}, unit: fraction, tolerance_rel: 0.03, group: MSFT},
+              {name: MSFT 1y total return, oracle: total_return, args: {ticker: MSFT, years: 1}, unit: fraction, tolerance_rel: 0.03, group: MSFT},
+              {name: NVDA 1y volatility, oracle: annualized_volatility, args: {ticker: NVDA, years: 1}, unit: fraction, tolerance_rel: 0.03, group: NVDA},
+              {name: NVDA 1y total return, oracle: total_return, args: {ticker: NVDA, years: 1}, unit: fraction, tolerance_rel: 0.03, group: NVDA}]
     trajectory:
       required_agents: [fundamental, quant]
       optional_agents: [macro]

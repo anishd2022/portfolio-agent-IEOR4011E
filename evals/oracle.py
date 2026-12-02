@@ -178,6 +178,14 @@ def macro_level(series: str, as_of: str) -> dict:
     return {"value": float(last.value), "date": str(last.date.date()), "units": last.units}
 
 
+def treasury_spread(as_of: str, long: str = "DGS10", short: str = "DGS2") -> dict:
+    """Long minus short yield on the latest date both are known (point in time), in percentage points."""
+    a = _vintage(long, as_of).set_index("date")["value"]
+    b = _vintage(short, as_of).set_index("date")["value"]
+    common = a.index.intersection(b.index).max()
+    return {"value": float(a[common] - b[common]), "date": str(common.date()), "units": "percentage points"}
+
+
 def macro_yoy(series: str, as_of: str) -> dict:
     """Latest known month whose same month one year earlier also exists (same vintage), in percent.
 

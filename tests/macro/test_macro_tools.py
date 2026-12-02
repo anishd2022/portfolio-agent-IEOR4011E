@@ -37,6 +37,12 @@ def test_observation_uses_the_last_release_not_after_as_of(macro_snapshot):
     assert row["display"].endswith("%")
 
 
+def test_cutoff_after_snapshot_extraction_uses_the_last_supported_vintage(macro_snapshot):
+    row = get_macro_observation("DGS10", as_of="2025-02-01", snapshot=macro_snapshot)[0]
+    assert row["end"] <= "2025-01-02"
+    assert row["release_date"] <= "2025-01-02"
+
+
 def test_observation_uses_only_the_vintage_available_as_of(tmp_path):
     meta = SERIES["DGS10"]
     frame = pd.DataFrame(

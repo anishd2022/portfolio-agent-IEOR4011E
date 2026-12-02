@@ -38,6 +38,18 @@ def test_quant_graph_node_passes_resolved_tickers_and_keeps_rows(monkeypatch):
     assert state["gaps"] == []
 
 
+def test_quant_graph_preserves_the_user_as_of_cutoff(monkeypatch):
+    calls = []
+
+    def fake_handle(request, snapshot=None, *, model=None):
+        calls.append(request)
+        return Result("answer", (), (), (), ())
+
+    monkeypatch.setattr(quant_graph_module, "handle", fake_handle)
+    quant_graph_module.run_quant({"question": "KO return", "as_of": "2026-11-10"})
+    assert calls[0].as_of == "2026-11-10"
+
+
 def test_quant_graph_reports_a_weights_gap_from_the_handler(monkeypatch):
     def fake_handle(request, snapshot=None, *, model=None):
         return Result(

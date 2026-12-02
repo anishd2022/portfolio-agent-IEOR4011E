@@ -1,6 +1,7 @@
 """Quant handle copies rows, citations, and gaps from the tools, and keeps only tool numbers."""
 
-from agent.contract import Gap, Request
+from agent.contract import Gap, Request, Result
+from agent.graph.graph import ask, build_graph
 from agent.loop import ModelTurn, ScriptedModel, ToolCall
 from agent.quant.handle import handle
 from agent.quant.tools.portfolio import portfolio_risk
@@ -77,3 +78,58 @@ def test_rows_are_tagged_with_the_tool_that_made_them(snapshot):
         model=_script(("correlation", {"tickers": ["AAA", "BBB"]})),
     )
     assert {r["tool"] for r in result.rows} == {"correlation"}
+
+
+def test_rate_sensitivity_tool_result_and_both_snapshot_citations_survive_handle(
+    snapshot, rate_macro_snapshot
+):
+    result = handle(
+        Request("Estimate KO's response to a 100 bp increase in the 10-year yield.", ("AAA",), AS_OF),
+        snapshot=snapshot,
+        macro_snapshot=rate_macro_snapshot,
+        model=_script(("rate_sensitivity", {
+            "tickers": ["AAA"], "shock_bps": 100, "window": "5y",
+        })),
+    )
+    row = next(row for row in result.rows if row["metric"] == "estimated_weekly_return_impact")
+    assert row["found"]
+    assert row["tool"] == "rate_sensitivity"
+    assert {citation.source for citation in result.citations} == {"price", "FRED"}
+    assert any(citation.ticker == "DGS10" for citation in result.citations)
+
+
+def test_rate_sensitivity_runs_inside_the_compiled_langgraph_pipeline(snapshot, rate_macro_snapshot):
+    def coordinate(state):
+        return {
+            "reply": None,
+            "plan": [
+                {"agent": "macro", "question": "Retrieve DGS10 yield context.", "tickers": []},
+                {"agent": "quant", "question": "Estimate AAA weekly sensitivity to +100 bp DGS10.", "tickers": ["AAA"]},
+            ],
+        }
+
+    def quant(request):
+        return handle(
+            request,
+            snapshot=snapshot,
+            macro_snapshot=rate_macro_snapshot,
+            model=_script(("rate_sensitivity", {
+                "tickers": ["AAA"], "shock_bps": 100, "window": "5y",
+            })),
+        )
+
+    def macro(request):
+        return Result("Macro returned DGS10 context.", (), (), (), ())
+
+    def unused(request):
+        raise AssertionError("the fundamental agent was not requested")
+
+    graph = build_graph(coordinate=coordinate, handlers={"fundamental": unused, "macro": macro, "quant": quant})
+    state = ask("How would AAA respond to a 100 bp Treasury yield increase?", tickers=("AAA",),
+                as_of=AS_OF, graph=graph)
+
+    assert set(state["results"]) == {"macro", "quant"}
+    quant_result = state["results"]["quant"]
+    assert any(row["metric"] == "estimated_weekly_return_impact" and row["found"]
+               for row in quant_result["rows"])
+    assert {citation["source"] for citation in quant_result["citations"]} == {"price", "FRED"}

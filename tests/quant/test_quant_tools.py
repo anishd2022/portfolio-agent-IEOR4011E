@@ -13,6 +13,7 @@ from agent.quant.tools.market import correlation, get_price, return_stats
 from agent.quant.tools.multiples import compute_multiple
 from agent.quant.tools.portfolio import portfolio_risk, portfolio_risk_grid
 from agent.quant.tools.stress import stress_test
+from agent.quant.tools.rate_sensitivity import MIN_WEEKLY_OBS, rate_sensitivity
 
 AS_OF = "2024-12-31"
 START, END = pd.Timestamp("2023-12-31"), pd.Timestamp("2024-12-31")  # the "1y" window at AS_OF
@@ -191,6 +192,66 @@ def test_a_scenario_before_the_instrument_existed_is_refused(snapshot):
 def test_a_scenario_after_as_of_is_refused(snapshot):
     with pytest.raises(ValueError, match="after as_of"):
         stress_test({"AAA": 1.0}, "custom", start="2025-01-02", end="2025-03-31", as_of=AS_OF, snapshot=snapshot)
+
+
+def test_rate_sensitivity_recomputes_weekly_ols_and_cites_point_in_time_macro(
+    snapshot, wide, rate_macro_snapshot
+):
+    rows = rate_sensitivity(["AAA"], 100, "5y", as_of=AS_OF, snapshot=snapshot,
+                            macro_snapshot=rate_macro_snapshot)
+    estimate = _one(rows, "estimated_weekly_return_impact", "AAA")
+
+    # Independent construction from raw snapshots; no Quant or Macro tool helpers.
+    prices = pd.read_parquet(snapshot / "prices.parquet")
+    security = prices.loc[(prices.ticker == "AAA") & (prices.date >= "2019-12-31")
+                          & (prices.date <= AS_OF)].set_index("date").close
+    weekly_security = security.resample("W-FRI").last().dropna().pct_change().rename("AAA")
+    macro = pd.read_parquet(rate_macro_snapshot / "observations.parquet")
+    macro = macro.loc[(macro.series == "DGS10") & (macro.date >= "2019-12-31")
+                      & (macro.date <= AS_OF) & (macro.realtime_start <= AS_OF)
+                      & (macro.realtime_end >= AS_OF)]
+    weekly_rate = macro.set_index("date").value.resample("W-FRI").last().dropna().rename("DGS10")
+    pair = pd.concat([weekly_security, weekly_rate], axis=1).dropna()
+    pair = pair.loc["2019-12-31":"2024-12-31"]
+    pair["rate_change"] = pair["DGS10"].diff()
+    pair = pair.dropna()
+    X = np.column_stack([np.ones(len(pair)), pair.rate_change.to_numpy()])
+    beta = np.linalg.lstsq(X, pair.AAA.to_numpy(), rcond=None)[0][1]
+    expected_r2 = np.corrcoef(pair.AAA, pair.rate_change)[0, 1] ** 2
+
+    assert estimate["n_obs"] >= MIN_WEEKLY_OBS
+    assert estimate["beta_per_100bp"] == pytest.approx(beta)
+    assert estimate["value"] == pytest.approx(beta)  # 100bp equals one percentage point
+    assert estimate["r2"] == pytest.approx(expected_r2)
+    assert estimate["factor"] == "DGS10"
+    assert estimate["interpretation"] == "historical association; not causal and not a forecast"
+    assert estimate["citation_points"]
+    assert all(point["release_date"] <= AS_OF for point in estimate["citation_points"])
+    assert estimate["macro_snapshot"].startswith("macro-snapshot@")
+
+
+def test_rate_sensitivity_returns_a_clear_gap_when_history_is_too_short(snapshot, rate_macro_snapshot):
+    row = rate_sensitivity(["AAA"], 100, "1m", as_of=AS_OF, snapshot=snapshot,
+                           macro_snapshot=rate_macro_snapshot)[0]
+    assert row["found"] is False
+    assert "Need at least" in row["reason"]
+
+
+def test_rate_sensitivity_portfolio_uses_only_supplied_weights(snapshot, rate_macro_snapshot):
+    rows = rate_sensitivity(["AAA", "BBB"], 100, "5y", weights={"AAA": 0.7, "BBB": 0.3},
+                            as_of=AS_OF, snapshot=snapshot, macro_snapshot=rate_macro_snapshot)
+    estimate = _one(rows, "estimated_weekly_return_impact", "PORTFOLIO")
+    a = _one(rows, "estimated_weekly_return_impact", "AAA")["value"]
+    b = _one(rows, "estimated_weekly_return_impact", "BBB")["value"]
+    assert estimate["value"] == pytest.approx(0.7 * a + 0.3 * b)
+    assert len(estimate["impact_ci_95"]) == 2
+    assert estimate["impact_ci_95"][0] <= estimate["value"] <= estimate["impact_ci_95"][1]
+
+
+def test_rate_sensitivity_rejects_weights_that_do_not_sum_to_one(snapshot, rate_macro_snapshot):
+    with pytest.raises(ValueError, match="sum to"):
+        rate_sensitivity(["AAA", "BBB"], 100, "5y", weights={"AAA": 0.6, "BBB": 0.3},
+                         as_of=AS_OF, snapshot=snapshot, macro_snapshot=rate_macro_snapshot)
 
 
 # ---------- multiples

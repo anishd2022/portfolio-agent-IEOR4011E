@@ -9,31 +9,53 @@ same tools, by how much, at what extra token, latency and dollar cost, and for w
 ## Run it (in your Codespace, where `.env` has `OPENAI_API_KEY`)
 
 ```bash
+# setup (once per Codespace)
 git fetch origin && git checkout feature/comprehensive-evaluation && git pull
 pip install -r requirements.txt
 
-# 0. Offline check, no API calls, no cost (about 10 seconds)
+# 1. Free offline check: scripted answers, no API calls, no cost (about 20 s)
 python -m evals.run --dry-run --configs A B C1 --trials 2 --out evals/results/dryrun
+python -m evals.grade evals/results/dryrun && python -m evals.report evals/results/dryrun
 
-# 1. Pilot: 5 questions x A, B, C1 x 1 trial, then a projected cost for the full run
-python -m evals.run --pilot
+# 2. Small paid pilot: 5 questions x A, B, C1 x 1 trial (15 runs), then a projected cost for 33 items x 5 trials
+python -m evals.run --pilot --out evals/results/pilot
 
-# 2. Preliminary run (CA review): 33 items x A, B, C1 x 3 trials = 297 runs
+# 3. Three-architecture comparison (preliminary): 33 items x A, B, C1 x 3 trials = 297 runs
 python -m evals.run --configs A B C1 --trials 3 --out evals/results/prelim
-python -m evals.grade evals/results/prelim
-python -m evals.report evals/results/prelim        # -> report.md, tables/*.csv, plots/*.png
 
-# 3. Main run (after budget approval): 5 trials, plus the validator ablations
-python -m evals.run --configs A B C1 C2 C5 --trials 5 --out evals/results/stage3
+# 4. Individual specialists: 14 domain questions x specialist (S) and standalone LLM (A) x 5 trials = 140 runs
+python -m evals.run --dataset evals/specialists_v1.yaml --configs S A --trials 5 --out evals/results/specialists
+
+# 5. Offline grading (free) and the rubric judge for the qualitative items (small cost, cached)
+python -m evals.judge evals/results/prelim          # B03, B09 answers only; re-running skips judged answers
+python -m evals.grade evals/results/prelim
+python -m evals.judge evals/results/specialists && python -m evals.grade evals/results/specialists
+
+# 6. Reports
+python -m evals.report evals/results/prelim         # -> report.md, tables/*.csv, plots/*.png
+python -m evals.specialists --standalone evals/results/specialists --pipeline evals/results/prelim   # -> Table D
+
+# Resume an interrupted run: repeat the exact same command (same --out). Finished trials are skipped,
+# failed ones are retried. A teammate can resume with their own key.
+
+# Monitor live, from a second terminal
+watch -n 20 python -m evals.status evals/results/prelim
+tail -f evals/results/prelim/runs.jsonl | cut -c1-200
+
+# LangGraph Studio (graphs: pipeline, fundamental, macro, quant)
+pip install "langgraph-cli[inmem]"
+langgraph dev --tunnel --allow-blocking   # open the "Studio UI" link it prints; Ctrl+C to stop
 ```
 
-- **Stopped or out of credits?** Run the same command with the same `--out` folder. Finished runs are skipped, so a
-  teammate can continue with their own key.
 - **Cost:** fill `evals/prices.yaml` with the model's prices per 1M tokens. Until then, cost columns read "n/a"
-  (never $0). Token counts are always recorded.
-- **Speed:** `--concurrency 2` is the default; raise it only if the API rate limit allows.
+  (never $0). Token counts are always recorded, including failed attempts.
+- **Speed:** `--concurrency 2` is the default; raise it only if the API rate limit allows. Latency is measured per
+  run under that concurrency, so compare configurations run with the same setting.
 - **Different code = new folder.** A results folder is tied to one commit and one dataset version. The runner refuses
-  to mix them.
+  to mix them. Pull main into this branch, commit, then use a new `--out`.
+- **Studio in Codespaces:** `--tunnel` gives Studio a public HTTPS address for the local server, because the browser
+  cannot reach the Codespace's 127.0.0.1. Without it, use `langgraph dev --allow-blocking` and the port-2024
+  forwarded address. Studio runs make real model calls.
 
 ## What is compared
 
@@ -45,6 +67,7 @@ python -m evals.run --configs A B C1 C2 C5 --trials 5 --out evals/results/stage3
 | C2 | C1 with only the validator's AI content judge off (`VALIDATOR_JUDGE=off`); deterministic checks stay |
 | C5 | C1 with no validation loop (judge off, 0 revision rounds). Offline ablation only |
 | C3 | C1 with a different-family validator model. **Blocked:** needs a second provider's key (see `configs.py`) |
+| S | One specialist (Fundamental, Macro or Quant) given a well-formed request; with `specialists_v1.yaml` |
 
 All configurations get the same questions, as-of date, model, answer rules (direct answer first, under 200 words,
 figures with dates and sources) and policy (no forecasts, ask for missing holdings, label opinions).
@@ -75,15 +98,31 @@ Built from `tests/queries.yaml` and `evals/canonical_questions_v1.yaml` (Cheryl'
   independent); token, latency and cost multipliers; extra cost per additional success (only when the gain is
   positive); break-even table over assumed values of avoiding a wrong answer; results by complexity.
 
+## Individual specialists (Table D)
+
+`specialists_v1.yaml`: 14 requests phrased as the coordinator sends them (5 Fundamental, 4 Macro, 5 Quant), reusing
+dataset v2's oracle values and rules. Config S calls the agent's `handle()` directly, so coordinator errors are not
+blamed on it; config A answers the same questions without tools. In-pipeline performance grades each agent's own
+text inside C1 runs against `component_expected`, and splits pipeline failures into "a specialist was wrong" and
+"every specialist was right, so the coordinator or compiler lost it".
+
+## Offline judge (rubric items)
+
+`judge.py` grades B03, B09 and SF5 against the rubric and reference facts. It sees no configuration, architecture or
+model names, and pipeline labels are stripped. It reports claim-by-claim findings; code decides the verdict. A
+failed code check can never be overruled. The judge uses the default model unless `JUDGE_MODEL` / `JUDGE_BASE_URL` /
+`JUDGE_API_KEY_ENV` are set, so it is same-family for now. **Every judged number is provisional until human
+calibration.**
+
 ## Known issues found so far
 
-- **Macro `macro_change(comparison="yoy")`** compares Oct 2026 with **Sep 2025** (13 months) because Oct 2025 CPI is
-  missing, and reports 4.08% as year-over-year. The true latest 12-month change is 3.72% (Sep vs Sep). Not fixed here;
-  question B05 measures whether any architecture catches it.
+- **CPI year-over-year (B05):** see `findings/cpi_discrepancy.md`. Oct 2025 is absent from the data (a limitation);
+  `macro_change(yoy)` then reports a 13-month change as year-over-year (a labelling issue, not fixed here). Answers
+  that disclose the limitation pass.
 
 ## Not done yet (next steps)
 
-LLM judge for B03/B09 · judge bias experiments (verbosity, authority, position, self-consistency, cross-family) ·
+Judge bias experiments (verbosity, authority, position, self-consistency, cross-family) ·
 validator test set (corrupted agent outputs) · human labels for about 30 answers (agreement, kappa) ·
 standalone per-agent runs · expansion to the full canonical question set.
 
@@ -91,5 +130,6 @@ standalone per-agent runs · expansion to the full canonical question set.
 
 `dataset_v2.yaml` questions and rules · `oracle.py` independent expected values · `dataset.py` loader ·
 `systems.py` A / B / pipeline · `configs.py` experiment settings · `run.py` generate · `grade.py` grade saved runs ·
-`graders.py` checks · `metrics.py` pass@k, bootstrap, cost · `report.py` tables and plots · `fake.py` offline stand-ins ·
+`graders.py` checks · `judge.py` rubric judge · `specialists.py` Table D · `status.py` progress ·
+`specialists_v1.yaml` specialist questions · `findings/` investigations · `CHANGELOG.md` rule changes · `metrics.py` pass@k, bootstrap, cost · `report.py` tables and plots · `fake.py` offline stand-ins ·
 `prices.yaml` token prices · `agent/telemetry.py` (shared) records model calls, tokens, latency and tool calls.

@@ -97,7 +97,7 @@ def build(run_dir: Path) -> Path:
                    for c in configs if c in passes]), ""]
 
     # Table B
-    pairs = [("A", "B"), ("A", "C1"), ("B", "C1"), ("C1", "C2"), ("C1", "C5")]
+    pairs = [("A", "B"), ("A", "C1"), ("B", "C1"), ("C1", "C2"), ("C1", "C5"), ("C1", "C6")]
     b_rows, b_csv = [], []
     for base, new in pairs:
         if base in configs and new in configs:
@@ -211,7 +211,8 @@ def build(run_dir: Path) -> Path:
 
     md += ["## Pending (not run yet)", "\n".join(f"- Table {p}" for p in PENDING), ""]
     _plots(run_dir, configs, passes, costs, groups, all_groups)
-    md += ["Plots: `plots/` (pass@k vs pass^k, success vs tokens and latency, success by complexity)."]
+    md += ["Plots: `plots/` (pass@k vs pass^k; success vs tokens, latency and cost; success by complexity; "
+           "tokens by component; tokens per successful answer). All built from saved files, no API calls."]
     path = run_dir / "report.md"
     path.write_text("\n".join(md))
     return path
@@ -257,6 +258,31 @@ def _plots(run_dir, configs, passes, costs, groups, all_groups) -> None:
             ax.scatter(x, y); ax.annotate(c, (x, y), textcoords="offset points", xytext=(5, 5))
         ax.set_xscale("log"); ax.set_xlabel(label); ax.set_ylabel("Task success"); ax.set_ylim(0, 1.05)
         fig.tight_layout(); fig.savefig(out / f"{name}.png", dpi=150); plt.close(fig)
+    # component overhead: mean tokens per query by component (all configs, from saved telemetry)
+    rows = [json.loads(l) for l in (run_dir / "graded.jsonl").read_text().splitlines()]
+    comp = defaultdict(lambda: defaultdict(list))
+    for r in rows:
+        if r["grade"].get("operational"):
+            for name, slot in (r["usage"].get("by_component") or {}).items():
+                if slot.get("input_tokens") is not None:
+                    comp[r["config"]][name].append(slot["input_tokens"] + (slot.get("output_tokens") or 0))
+    if comp:
+        names = sorted({n for c in comp.values() for n in c})
+        fig, ax = plt.subplots(figsize=(7, 4))
+        bottom = [0.0] * len(configs)
+        for n in names:
+            vals = [(sum(comp[c][n]) / len(comp[c][n])) if comp[c].get(n) else 0.0 for c in configs]
+            ax.bar(configs, vals, bottom=bottom, label=n)
+            bottom = [b + v for b, v in zip(bottom, vals)]
+        ax.set_ylabel("Mean tokens per query"); ax.legend(fontsize=7); ax.set_title("Where the tokens go, by component")
+        fig.tight_layout(); fig.savefig(out / "component_tokens.png", dpi=150); plt.close(fig)
+    per_success = [(c, costs[c].get("tokens_per_success"), costs[c].get("cost_per_success_usd")) for c in configs]
+    if any(t for _, t, _ in per_success):
+        fig, ax = plt.subplots(figsize=(5, 4))
+        ax.bar([c for c, _, _ in per_success], [t or 0 for _, t, _ in per_success])
+        ax.set_ylabel("Tokens per successful answer"); ax.set_title("Cost of a correct answer (tokens)")
+        fig.tight_layout(); fig.savefig(out / "tokens_per_success.png", dpi=150); plt.close(fig)
+
     fig, ax = plt.subplots(figsize=(8, 4))
     width = 0.8 / max(1, len(configs))
     for i, c in enumerate(configs):

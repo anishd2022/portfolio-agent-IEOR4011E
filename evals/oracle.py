@@ -235,6 +235,24 @@ def cross_check(as_of: str = "2026-11-10") -> list[dict]:
         ("60/40 1d 95% VaR", historical_var({"SPY": 0.6, "TLT": 0.4}, as_of)["value"],
          pick(portfolio_risk({"SPY": 0.6, "TLT": 0.4}, window="5y", method="historical", as_of=as_of), metric="var")),
     ]
+    from agent.fundamental.tools.get_financials import get_financials
+
+    def line(ticker, concept):
+        frame = get_financials(ticker, "income", "latest-annual", as_of=as_of)
+        return float(frame[frame["concept"] == concept]["value"].iloc[0])
+
+    for t in ("AAPL", "MSFT", "NVDA", "KO"):
+        checks.append((f"{t} revenue", revenue(t, as_of)["value"], line(t, "revenue")))
+    checks.append(("JPM diluted EPS", eps_diluted("JPM", as_of)["value"], line("JPM", "eps_diluted")))
+    nv = compute_ratios("NVDA", "latest-annual", "gross_margin", as_of=as_of)
+    checks.append(("NVDA gross margin", gross_margin("NVDA", as_of)["value"], float(nv[nv["ratio"] == "gross_margin"]["value"].iloc[0])))
+    for t in ("MSFT", "NVDA"):
+        stats = return_stats([t], window="1y", as_of=as_of)
+        checks.append((f"{t} 1y volatility", annualized_volatility(t, as_of)["value"], pick(stats, metric="annualized_volatility")))
+        checks.append((f"{t} 1y total return", total_return(t, as_of)["value"], pick(stats, metric="total_return")))
+    checks.append(("UNRATE level", macro_level("UNRATE", as_of)["value"], pick(get_macro_observation("UNRATE", as_of=as_of))))
+    from agent.macro.tools.series import treasury_curve
+    checks.append(("10y-2y spread", treasury_spread(as_of)["value"], pick(treasury_curve(as_of=as_of))))
     out = []
     for name, oracle, tool in checks:
         gap = None if tool is None else abs(tool - oracle) / max(abs(oracle), 1e-12)

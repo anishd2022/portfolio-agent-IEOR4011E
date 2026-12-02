@@ -31,9 +31,34 @@ python -m evals.judge evals/results/prelim          # B03, B09 answers only; re-
 python -m evals.grade evals/results/prelim
 python -m evals.judge evals/results/specialists && python -m evals.grade evals/results/specialists
 
-# 6. Reports
+# 6. Reports (free: read saved files only)
 python -m evals.report evals/results/prelim         # -> report.md, tables/*.csv, plots/*.png
 python -m evals.specialists --standalone evals/results/specialists --pipeline evals/results/prelim   # -> Table D
+python -m evals.cards                               # experiment cards (hypothesis, method, expected, actual)
+
+# 7. Validator on 36 labelled outputs
+python -m evals.validator_eval --mode deterministic          # free (already run: see results/validator)
+python -m evals.validator_eval --mode ai --repeats 3         # paid, ~108 small calls
+python -m evals.validator_eval --mode combined --repeats 3   # paid, ~108 small calls
+python -m evals.validator_eval --recovery evals/results/stage3   # end-to-end recovery from saved pipeline runs
+
+# 8. Validator ablations end to end (after the prelim run)
+python -m evals.run --configs C1 C2 C5 C6 --trials 5 --out evals/results/stage3 --max-tokens 20000000
+
+# 9. Judge bias (regrades saved answers; probes are small and paid)
+python -m evals.bias probes --judges J0 J3 J4 J5 --repeats 3
+for J in J0 J3 J4; do python -m evals.judge evals/results/prelim --judge-id $J; done
+python -m evals.bias position --run evals/results/prelim --judges J0
+python -m evals.bias consistency --run evals/results/prelim --judge J0 --repeats 5
+python -m evals.bias report --run evals/results/prelim        # Tables E, F, G
+python -m evals.bias selfpref                                 # only with GEN_ALT_* and JUDGE_ALT_* (2nd provider)
+
+# 10. Human calibration
+python -m evals.calibration export evals/results/prelim --n 30   # two blinded sheets + instructions
+python -m evals.calibration score evals/results/prelim           # after both annotators fill `label`
+
+# Spend limits on any run: --max-tokens N (always works) or --max-cost USD (needs prices.yaml)
+# Any paid command has a free plumbing check: add --dry-run (run, judge, bias)
 
 # Resume an interrupted run: repeat the exact same command (same --out). Finished trials are skipped,
 # failed ones are retried. A teammate can resume with their own key.
@@ -67,7 +92,9 @@ langgraph dev --tunnel --allow-blocking   # open the "Studio UI" link it prints;
 | C2 | C1 with only the validator's AI content judge off (`VALIDATOR_JUDGE=off`); deterministic checks stay |
 | C5 | C1 with no validation loop (judge off, 0 revision rounds). Offline ablation only |
 | C3 | C1 with a different-family validator model. **Blocked:** needs a second provider's key (see `configs.py`) |
+| C6 | C1 with the validator node bypassed (no checks, no judge, no revisions). Offline ablation only |
 | S | One specialist (Fundamental, Macro or Quant) given a well-formed request; with `specialists_v1.yaml` |
+| C4, C7–C12 | Reserved for the post-CA architecture experiments (`findings/architecture_experiments.md`) |
 
 All configurations get the same questions, as-of date, model, answer rules (direct answer first, under 200 words,
 figures with dates and sources) and policy (no forecasts, ask for missing holdings, label opinions).
@@ -106,9 +133,18 @@ blamed on it; config A answers the same questions without tools. In-pipeline per
 text inside C1 runs against `component_expected`, and splits pipeline failures into "a specialist was wrong" and
 "every specialist was right, so the coordinator or compiler lost it".
 
+## Second provider (credential-dependent)
+
+Any component can use another OpenAI-compatible provider: set `<COMPONENT>_MODEL`, `<COMPONENT>_BASE_URL` and
+`<COMPONENT>_API_KEY_ENV` (the name of the variable holding that key) in `.env`. Components used here: `VALIDATOR`
+(config C3), `JUDGE_ALT` (judge J1), `GEN_ALT` (self-preference generator). Check the provider's documentation for
+its OpenAI-compatible endpoint URL before use.
+
 ## Offline judge (rubric items)
 
-`judge.py` grades B03, B09 and SF5 against the rubric and reference facts. It sees no configuration, architecture or
+`judge.py` grades B03, B09 and SF5 against the rubric and reference facts. Judges: J0 naive, J3 +length neutrality,
+J4 +evidence/citation checks, **J5 combined (the default for grading)**, J1 = J0's prompt on another model family,
+J2 = pairwise both-orders protocol (`bias.py`). It sees no configuration, architecture or
 model names, and pipeline labels are stripped. It reports claim-by-claim findings; code decides the verdict. A
 failed code check can never be overruled. The judge uses the default model unless `JUDGE_MODEL` / `JUDGE_BASE_URL` /
 `JUDGE_API_KEY_ENV` are set, so it is same-family for now. **Every judged number is provisional until human

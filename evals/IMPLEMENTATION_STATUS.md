@@ -3,47 +3,49 @@
 Branch `feature/comprehensive-evaluation` (never merged into main). Update at the end of every session.
 Legend: ✅ done · ⏳ not started · ⛔ blocked · ▶ needs a paid run (Sanskriti, in Codespaces)
 
-Last updated: 2 Dec 2026, session 2. Tests: 360 passing. Commands: `evals/README.md` → "Run it".
+Last updated: 2 Dec 2026, session 3. Tests: run `python -m pytest -q` (all passing at push). Commands: `evals/README.md`.
+Before any paid run read `evals/PRE_EXECUTION_AUDIT.md`.
 
 ## Infrastructure
-- ✅ Telemetry: every model call (tokens incl. cached/reasoning, latency, component) and tool call; filing search is local (no API cost)
-- ✅ Per-component model override via env (`<COMPONENT>_MODEL / _BASE_URL / _API_KEY_ENV`; components: coordinator, fundamental, macro, quant, validator, compiler, judge, standalone, single_agent)
-- ✅ Runner: resumable, pilot + cost projection, dry run, meta pinning (commit, dataset, snapshots, prompts)
-- ✅ Audit (session 2): telemetry isolated per concurrent run (tested); failed-attempt tokens kept (`usage_all_attempts`); runs never dropped on timeout (flagged); resume re-runs failed trials and grading keeps the latest; one-writer lock; C5 cap set per config, not per run (race fixed); pipeline configs set judge/compiler env explicitly
-- ✅ Live progress: `python -m evals.status <dir>`
-- ✅ LangGraph Studio verified: all 4 graphs load (`langgraph dev --tunnel --allow-blocking`)
+- ✅ Telemetry (calls, tokens, latency, tool calls, per component); per-component model/provider override via env
+- ✅ Runner: resumable, pilot + projection, dry run, meta pinning, one-writer lock, failed-attempt spend kept
+- ✅ Spend limits: `--max-tokens`, `--max-cost` (needs prices)
+- ✅ Graph-variant hook (`"graph": "evals.variants:<builder>"`) so future architectures need no runner changes
+- ✅ Live progress (`evals.status`), LangGraph Studio verified (4 graphs)
 
 ## Dataset and ground truth
-- ✅ `dataset_v2.yaml`: 11 base x 3 wordings, trajectories, rubrics, `component_expected` for in-pipeline grading
-- ✅ `specialists_v1.yaml`: 14 specialist requests (5 F, 4 M, 5 Q), rules borrowed from v2 (no duplication)
-- ✅ Independent oracle + tool cross-check (5/6 exact; CPI is the finding below)
-- ✅ CPI discrepancy resolved (`findings/cpi_discrepancy.md`): data gap vs labelling issue; disclosure passes
-- ⏳ Cheryl's 48 canonical questions converted to the v2 schema (Stage 5)
+- ✅ dataset_v2 (11 x 3) with trajectories, rubrics, component expectations · specialists_v1 (14)
+- ✅ Oracle cross-check: 17/18 exact vs tools; CPI explained (`findings/cpi_discrepancy.md`)
+- ⏳ Cheryl's 48 canonical questions → v2 schema (Stage 5)
 
-## Systems and configurations
-- ✅ A standalone LLM · B single tool agent · C1 pipeline · C2 judge off · C5 no revision rounds · S specialist
-- ⛔ C3 cross-family validator (wired; needs a second provider's key)
-- ⏳ C4 runtime bias mitigation
+## Configurations
+- ✅ A · B · C1 · C2 (judge off) · C5 (no revisions) · C6 (validator bypassed) · S (specialist)
+- ⛔ C3 cross-family validator (wired; needs a second key)
+- ⏳ Reserved, documented, not built: C4, C7–C12 (`findings/architecture_experiments.md`)
 
-## Grading and metrics
-- ✅ Deterministic graders (numbers incl. sign words, entities, disposition, citations, trajectory, grounding)
-- ✅ pass@k / pass^k, bootstrap over base questions, cost per success, incremental cost, break-even
-- ✅ Offline rubric judge J0 (blinded, reference-guided, cached, code-authoritative, provisional label)
-- ✅ Specialist Table D: standalone vs LLM vs in-pipeline, plus failure attribution
-- ⏳ Human labeling sheet + agreement / kappa (needed before judged results stop being provisional)
-- ⏳ Validator test set (corrupted outputs), precision/recall
+## Grading, judges, calibration
+- ✅ Deterministic graders; offline rubric judge ladder J0/J3/J4/J5 (+ J1 credential-dependent, J2 pairwise)
+- ✅ Validator evaluation: 36 labelled cases; deterministic results real (precision 100%, recall 55.6%); AI/combined ▶
+- ✅ Bias experiments implemented: verbosity, authority, citation, position, consistency, self-preference (⛔ key),
+  regrade analyses A/B; all ▶
+- ✅ Human calibration export + scoring (human-human, human-judge, kappa, FAR/FRR); labels ⏳ (two annotators)
 
-## Bias experiments (separate task, not started)
-- ⏳ J1-J5 offline judge bias, synthetic probes, Tables E-G · ⏳ judge self-consistency
+## Reporting
+- ✅ Tables A–C, Table D, validator report, bias Tables E–G, calibration report, experiment cards, plots
+  (pass@k vs pass^k, success vs tokens/latency/cost, by complexity, tokens by component, tokens per success)
 
-## Runs
-- ▶ Pilot · ▶ Preliminary A/B/C1 x 3 · ▶ Specialists S/A x 5 · ▶ Judge on both · ⏳ Stage 3 (x5 + C2/C5)
+## Audits
+- ✅ Architecture audit (`findings/architecture_audit.md`): no graph bugs; 6 inefficiencies noted; experiments proposed
+- ✅ Pre-execution audit (`PRE_EXECUTION_AUDIT.md`)
+
+## Runs (all ▶ unless noted)
+- Pilot · prelim A/B/C1 x 3 · specialists S/A x 5 · judge J5 · validator ai/combined · stage3 C1/C2/C5/C6 x 5 ·
+  bias probes / position / consistency / regrade · calibration labels · ✅ validator deterministic (free, done)
 
 ## Known findings
-- Macro `macro_change(yoy)` CPI spans 13 months when Oct 2025 is missing; 3.72% reachable via an end date
-- Coordinator prompt line 35 still lists 10 companies for filing search (embeddings now cover all); Anish's file, not changed
+- CPI: Oct 2025 missing (data limitation); `macro_change(yoy)` reports a 13-month change as YoY (labelling issue)
+- Coordinator prompt line 35 stale (10 companies for filing search); not changed (Anish's file)
+- Fixed overhead of the pipeline on a simple question: coordinator + AI judge + compiler = 3 model calls
 
 ## Blockers
-- Second-provider key for C3 / cross-family judge
-- Token prices for `evals/prices.yaml` (cost columns read n/a until filled)
-- Human labels (about 30 answers; ideally 2 annotators)
+- Token prices in `evals/prices.yaml` · second-provider key (C3, J1, self-preference) · two human annotators

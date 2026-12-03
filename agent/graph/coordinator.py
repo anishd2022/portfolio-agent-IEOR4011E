@@ -16,12 +16,18 @@ def coordinate(state: PipelineState, model=None) -> dict:
     # revisions == 0 is a new question, including a second question on the same Studio
     # thread. A revision round has already incremented the counter, so it keeps results.
     fresh = state.get("revisions", 0) == 0
+    # The agents come back here when a later step is still waiting. That call does
+    # not route again: a new route would treat this as a new question and drop the
+    # figure the first agent just returned.
+    if state.get("returning"):
+        return _next_step(state)
+
     if not question:
         return {
             "reply": "Ask a finance question.",
             "plan": [],
             "flow": [],
-            "continue_flow": False,
+            "returning": False,
             "feedback": [],
             **_drop_previous(fresh),
         }
@@ -44,29 +50,23 @@ def coordinate(state: PipelineState, model=None) -> dict:
         "reply": routed.reply,
         "plan": plan,
         "flow": flow,
-        "continue_flow": False,
+        "returning": bool(plan) and not routed.reply,
         "as_of": routed.as_of,
         "feedback": [],
         **_drop_previous(fresh),
     }
 
 
-def advance(state: PipelineState) -> dict:
-    """Run the next planned step once its filing figure is in hand.
-
-    No model call. If the figure is missing, or the flow is empty, the validator
-    checks what the agents already returned.
-    """
+def _next_step(state: PipelineState) -> dict:
+    """Paste the filing figure into the next planned step. No model call."""
     flow = [step for step in (state.get("flow") or []) if isinstance(step, dict)]
-    if not flow:
-        return {"continue_flow": False}
-    task = fill_step(flow[0], state.get("results") or {})
+    task = fill_step(flow[0], state.get("results") or {}) if flow else None
     if task is None:
-        return {"flow": [], "continue_flow": False}
+        return {"plan": [], "flow": [], "returning": False, "reply": None, "feedback": []}
     return {
         "plan": [task],
         "flow": flow[1:],
-        "continue_flow": True,
+        "returning": True,
         "reply": None,
         "feedback": [],
     }

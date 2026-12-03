@@ -60,8 +60,8 @@ class PipelineState(TypedDict, total=False):
 
     # Written by the coordinator.
     plan: list[Task]              # the agents running now; read by the agent nodes
-    flow: list[dict]              # later steps that wait on a filing figure; read by advance
-    continue_flow: bool           # advance sets this so the graph runs the next step, not the validator
+    flow: list[dict]              # later steps that wait on a filing figure; the coordinator runs them
+    returning: bool               # the agents are coming back to the coordinator for the next step
     reply: str | None             # a refusal or clarifying question; ends the run
 
     # Written at the end of each run. The next question in this thread can read it.

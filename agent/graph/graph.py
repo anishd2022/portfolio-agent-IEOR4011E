@@ -1,5 +1,9 @@
 """Wire the pipeline: coordinator -> planned subagents in parallel -> validator -> compiler -> answer.
 
+A price multiple is planned as two steps before anyone runs. The first step's agents
+finish, then advance gives Quant the filing figure and runs that step. The validator
+sees the finished steps once. It does not sit between them.
+
 The validator checks every result (agent/graph/validator.py). When a check fails that
 another round could fix, it sends feedback back to the coordinator, which re-plans and
 may call several agents. When feedback is empty, the compiler (agent/graph/compiler.py)
@@ -51,17 +55,19 @@ def build_graph(
 
     graph = StateGraph(PipelineState)
     graph.add_node("coordinator", coordinate)
+    graph.add_node("advance", coordinator_module.advance)
     graph.add_node("validator", validate)
     graph.add_node("compiler", compiler)
     graph.add_node("record", record_turn)
     for name in AGENTS:
         graph.add_node(name, make_agent_node(name, handlers[name]))
-        graph.add_edge(name, "validator")
+        graph.add_edge(name, "advance")
     graph.add_edge("compiler", "record")
     graph.add_edge("record", END)
 
     graph.add_edge(START, "coordinator")
     graph.add_conditional_edges("coordinator", _after_coordinator, [*AGENTS, "validator", "record"])
+    graph.add_conditional_edges("advance", _after_advance, [*AGENTS, "validator"])
     graph.add_conditional_edges("validator", _after_validator, ["coordinator", "compiler"])
     return graph.compile()
 
@@ -83,6 +89,8 @@ def record_turn(state: PipelineState) -> dict:
         ),
         "revisions": 0,
         "feedback": [],
+        "flow": [],
+        "continue_flow": False,
     }
 
 
@@ -98,6 +106,17 @@ def _after_coordinator(state: PipelineState):
     plan = collapse_plan(state.get("plan") or [])
     if not plan:
         return "validator" if revising else "record"
+    as_of = state.get("as_of")
+    return [Send(task["agent"], {"task": task, "as_of": as_of}) for task in plan]
+
+
+def _after_advance(state: PipelineState):
+    """The next planned step when its figure is ready. Otherwise the validator checks once."""
+    if not state.get("continue_flow"):
+        return "validator"
+    plan = collapse_plan(state.get("plan") or [])
+    if not plan:
+        return "validator"
     as_of = state.get("as_of")
     return [Send(task["agent"], {"task": task, "as_of": as_of}) for task in plan]
 

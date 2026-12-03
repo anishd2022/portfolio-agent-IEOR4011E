@@ -59,7 +59,9 @@ class PipelineState(TypedDict, total=False):
     tickers: list[str]            # optional hint from the user; read by the coordinator
 
     # Written by the coordinator.
-    plan: list[Task]              # read by the agent nodes
+    plan: list[Task]              # the agents running now; read by the agent nodes
+    flow: list[dict]              # later steps that wait on a filing figure; read by advance
+    continue_flow: bool           # advance sets this so the graph runs the next step, not the validator
     reply: str | None             # a refusal or clarifying question; ends the run
 
     # Written at the end of each run. The next question in this thread can read it.

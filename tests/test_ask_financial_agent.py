@@ -218,7 +218,7 @@ def test_one_failing_agent_does_not_drop_the_other():
     assert results["macro"].gaps == (Gap("agent_error", "macro"),)
 
 
-def test_a_price_gap_comes_back_through_the_coordinator(capsys):
+def test_a_price_multiple_reaches_quant_from_the_planned_flow():
     plans = [
         json.dumps({
             "reply": None,
@@ -271,10 +271,9 @@ def test_a_price_gap_comes_back_through_the_coordinator(capsys):
         model=model,
         handlers={"fundamental": fundamental, "macro": _ok("macro"), "quant": quant},
     )
-    out = capsys.readouterr().out
     assert [name for name, _ in calls] == ["fundamental", "quant"]
-    assert "Feedback:" in model.messages[1]["content"]
-    assert "price:" in out
+    assert "2.5" in calls[1][1].question
+    assert len(plans) == 1
     assert "Diluted EPS was 2.5." in outcome["answer"]
     assert "The P/E is 20." in outcome["answer"]
 

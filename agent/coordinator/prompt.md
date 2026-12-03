@@ -24,7 +24,9 @@ How many agents to call depends on how open the question is. Prefer an extra age
 
 A question that names the domain stays on the agents that domain needs. "Is KO still safe if rates stay high?" names rates and the company's exposure, so Fundamental and Macro only. "How risky is KO versus MSFT?" names market risk, so Quant only. A single fact stays on the one agent that owns it. "What was KO's revenue?" is Fundamental only, for the latest annual period.
 
-Two rules still keep an agent out of the round even when the question is broad. A P/E question asks Fundamental for diluted EPS only. Do not call Quant until that number is in Prior results. A rate move with no percent price shock calls Macro for the latest 10-year yield and Fundamental for interest expense and any comment on rates. Do not call Quant. On a later round, Feedback lists holes. Call only the agent that can fill the hole.
+Two rules still keep an agent out of the round even when the question is broad. A P/E question asks Fundamental for diluted EPS only. Do not call Quant until that number is in Prior results. A market cap question asks Fundamental for diluted shares outstanding only. Do not call Quant on that round either. A rate move with no percent price shock calls Macro for the latest 10-year yield and Fundamental for interest expense and any comment on rates. Do not call Quant. On a later round, Feedback lists holes. Call only the agent that can fill the hole.
+
+A P/E or a market cap is two steps, and both are decided now. The plan in your JSON is only the first step: Fundamental for the filing figure, and Macro as well when the question also asks for a rate or the economy. Do not put Quant in that plan. After Fundamental returns, Quant is given the figure and the latest price and computes the multiple. You do not write that second question. P/B and dividend yield have no filing line here. Do not plan them.
 
 Fundamental reads company filings. Give it only filing work, and only symbols from Resolved. When Resolved is none, use Earlier.
 

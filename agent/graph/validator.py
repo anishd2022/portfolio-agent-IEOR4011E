@@ -15,6 +15,9 @@ the answer. A problem becomes "recheck <agent>: ...", the same shape the code ch
   as_of      no row is dated after the question's as-of date (a look-ahead leak)
   gaps       a gap another agent can fill goes back to the coordinator, unless that agent already
              answered in this run; one nobody can fill goes in the notes
+  handoff    the question still needs a price multiple, and either its filing figure is already
+             in hand or Fundamental ran without returning one. The coordinator then runs the
+             next agent. A question that does not ask for that multiple is not a handoff.
   content    the judge says the result does not answer its task
   warnings   data warnings an agent attached to its rows (stale prices, holes) are passed on
 
@@ -34,6 +37,7 @@ from pathlib import Path
 from typing import Callable
 
 from agent.contract import Result
+from agent.graph.handoff import next_tasks
 from agent.graph.nodes import result_dict
 from agent.graph.state import GAP_OWNER, MAX_REVISIONS, PipelineState
 from agent.loop import unknown_numbers
@@ -69,6 +73,10 @@ def validate(state: PipelineState, judge: Judge | None = None) -> dict:
 
     if not results:
         checks.append(_check("pipeline", "results", "fail", "no subagent returned a result"))
+
+    for task in next_tasks(question, results, state.get("plan") or []):
+        feedback.append(task["feedback"])
+        checks.append(_check("pipeline", "handoff", "fail", task["feedback"]))
 
     if not feedback:
         content_checks, content_feedback = _content(question, state.get("plan") or [], results, judge)

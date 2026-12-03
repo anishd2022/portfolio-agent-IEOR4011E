@@ -2,7 +2,7 @@
 
 import json
 
-from agent.contract import Result
+from agent.contract import Citation, Result
 from agent.graph.coordinator import coordinate
 from agent.graph.graph import ask, build_graph
 from agent.graph.resolve import resolve
@@ -237,18 +237,23 @@ def test_single_company_statement_question_does_not_load_investment_playbook():
 
 def test_a_revision_sends_the_eps_to_quant_and_does_not_call_fundamental_again():
     calls = []
-    plan = {
-        "reply": None,
-        "plan": [{
-            "agent": "quant",
-            "question": "AAPL diluted EPS for the latest annual period is 6.42. Compute the P/E from that figure and the latest price. Do not look up the EPS.",
-            "tickers": ["AAPL"],
-        }],
-    }
-    fake = FakeModel(json.dumps(plan))
+    fake = FakeModel('{"reply": "should not be asked", "plan": []}')
+
+    def quant(request):
+        calls.append(("quant", request))
+        return Result(
+            "The P/E is 16.89.",
+            ({"ticker": "AAPL", "metric": "pe", "value": 16.89, "display": "16.89"},),
+            (),
+            (Citation("price", "AAPL", "2026-11-16", "snap"),),
+            (),
+        )
+
+    handlers = _handlers(calls)
+    handlers["quant"] = quant
     graph = build_graph(
         coordinate=lambda state: coordinate(state, model=fake),
-        handlers=_handlers(calls),
+        handlers=handlers,
     )
     graph.invoke({
         "question": "What is Apple's P/E?",
@@ -264,9 +269,68 @@ def test_a_revision_sends_the_eps_to_quant_and_does_not_call_fundamental_again()
             }
         },
     })
-    assert "6.42" in fake.seen[0][1]["content"]
+    assert fake.seen == []
     assert [name for name, _ in calls] == ["quant"]
     assert calls[0][1].tickers == ("AAPL",)
+    assert "6.42" in calls[0][1].question
+
+
+def test_a_multiple_with_no_price_gap_still_reaches_quant():
+    """The specialist answers the EPS sub-question and reports no gap. Quant still runs."""
+    calls = []
+    plans = [
+        json.dumps({
+            "reply": None,
+            "plan": [{
+                "agent": "fundamental",
+                "question": "What was JPM diluted EPS for the latest annual period?",
+                "tickers": ["JPM"],
+            }],
+        }),
+        json.dumps({"reply": "The P/E cannot be computed.", "plan": []}),
+    ]
+
+    class Scripted:
+        def __init__(self):
+            self.seen = []
+
+        def complete(self, messages, tools):
+            self.seen.append(messages)
+            return ModelTurn(text=plans.pop(0))
+
+    def fundamental(request):
+        calls.append(("fundamental", request))
+        return Result(
+            "Diluted EPS is 20.02.",
+            ({"ticker": "JPM", "concept": "eps_diluted", "value": 20.02, "display": "20.02",
+              "period_end": "2025-12-31", "found": True},),
+            (),
+            (Citation("filing", "JPM", "2026-02-13", "jpm-10k"),),
+            (),
+        )
+
+    def quant(request):
+        calls.append(("quant", request))
+        return Result(
+            "The P/E is 16.89.",
+            ({"ticker": "JPM", "metric": "pe", "value": 16.89, "display": "16.89"},),
+            (),
+            (Citation("price", "JPM", "2026-11-16", "prices"),),
+            (),
+        )
+
+    model = Scripted()
+    handlers = _handlers(calls)
+    handlers["fundamental"] = fundamental
+    handlers["quant"] = quant
+    graph = build_graph(coordinate=lambda state: coordinate(state, model=model), handlers=handlers)
+    state = graph.invoke({"question": "What is JPMorgan's P/E ratio?", "revisions": 0})
+    assert len(model.seen) == 1
+    assert [name for name, _ in calls] == ["fundamental", "quant"]
+    assert "20.02" in calls[1][1].question
+    assert calls[1][1].tickers == ("JPM",)
+    assert "16.89" in state["answer"]
+    assert "20.02" in state["answer"]
 
 
 def test_a_new_question_drops_the_previous_answer():

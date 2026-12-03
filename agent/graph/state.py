@@ -16,7 +16,7 @@ AGENTS: tuple[str, ...] = ("fundamental", "macro", "quant")
 
 # The validator may send work back to the coordinator at most this many times
 # before the answer goes to the user and says what is still missing.
-MAX_REVISIONS = 2
+MAX_REVISIONS = 3
 
 # Which subagent can fill each gap kind a subagent reports.
 # None means no subagent can: ask the user (user_input) or say so (not_disclosed).

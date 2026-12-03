@@ -68,6 +68,91 @@ def test_numbers_from_the_question_years_and_small_counts_are_not_flagged():
     assert out["feedback"] == [] and not _failed(out)
 
 
+def _eps(ticker="JPM", value=20.02, display="20.02", period="2025-12-31"):
+    return _result(
+        f"Diluted EPS is {display}.",
+        rows=[{
+            "ticker": ticker,
+            "concept": "eps_diluted",
+            "value": value,
+            "display": display,
+            "period_end": period,
+            "found": True,
+        }],
+        citations=[{"source": "filing", "ticker": ticker, "date": "2026-02-13", "id": "filing-1"}],
+        gaps=[],
+    )
+
+
+def test_a_price_multiple_with_eps_in_hand_is_sent_to_quant():
+    def judge(question, plan, results):
+        raise AssertionError("judge called")
+
+    out = validate(
+        _state({"fundamental": _eps()}, question="What is JPMorgan's P/E ratio?"),
+        judge=judge,
+    )
+    assert out["revisions"] == 1
+    assert out["validation"]["verdict"] == "revise"
+    assert any(item.startswith("price:") and "20.02" in item and "P/E" in item for item in out["feedback"])
+
+
+def test_the_same_handoff_covers_paraphrases_that_ask_for_the_multiple():
+    for question in (
+        "How expensive is JPMorgan stock relative to its earnings per share? Give the price-to-earnings ratio.",
+        "Divide JPMorgan's current share price by its latest annual diluted EPS: what multiple do you get?",
+        "What is JPM's market cap?",
+    ):
+        rows = _eps()
+        if "market cap" in question:
+            rows = _result(
+                "Diluted shares are 2,800 million.",
+                rows=[{"ticker": "JPM", "concept": "shares_diluted", "value": 2.8e9, "display": "2,800 million", "found": True}],
+                citations=[{"source": "filing", "ticker": "JPM", "date": "2026-02-13", "id": "filing-1"}],
+                gaps=[],
+            )
+        out = validate(_state({"fundamental": rows}, question=question))
+        assert out["feedback"], question
+        assert any(item.startswith("price:") for item in out["feedback"])
+
+
+def test_a_plain_eps_or_revenue_question_is_not_a_handoff():
+    eps = validate(_state(
+        {"fundamental": _eps()},
+        question="What was JPMorgan's diluted EPS for the latest annual period?",
+    ))
+    revenue = validate(_state(
+        {"fundamental": _result("KO revenue was 47.", rows=[{"ticker": "KO", "concept": "revenue", "value": 47, "display": "47"}])},
+        question="What was Coca-Cola's revenue last year?",
+    ))
+    assert eps["feedback"] == []
+    assert revenue["feedback"] == []
+
+
+def test_a_multiple_already_computed_is_not_sent_again():
+    quant = _result(
+        "The P/E is 16.89.",
+        rows=[{"ticker": "JPM", "metric": "pe", "value": 16.89, "display": "16.89"}],
+    )
+    out = validate(_state(
+        {"fundamental": _eps(), "quant": quant},
+        question="What is JPMorgan's P/E ratio?",
+    ))
+    assert out["feedback"] == []
+
+
+def test_a_price_to_book_question_does_not_invent_a_figure_the_filings_do_not_store():
+    out = validate(_state(
+        {"fundamental": _result(
+            "Stockholders' equity is 340.",
+            rows=[{"ticker": "JPM", "concept": "stockholders_equity", "value": 340, "display": "340"}],
+            citations=[{"source": "filing", "ticker": "JPM", "date": "2026-02-13", "id": "filing-1"}],
+        )},
+        question="What is JPMorgan's P/B?",
+    ))
+    assert out["feedback"] == []
+
+
 def test_a_gap_another_agent_owns_goes_to_the_coordinator_with_its_kind_first():
     result = _result("Diluted EPS is 6.42.", rows=[{"ticker": "AAPL", "concept": "eps_diluted", "display": "6.42"}],
                      gaps=[{"kind": "price", "name": "AAPL last close for P/E"}])

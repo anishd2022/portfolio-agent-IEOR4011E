@@ -20,6 +20,6 @@ Use this workflow when the user asks to assess or compare named companies as inv
 ## Known limits
 
 - Macro rates provide context; they do not estimate an equity's response to a yield shock.
-- Quant does not currently estimate security returns from Treasury-yield changes. A request such as “how much will KO fall if yields rise 100 bp?” cannot receive a quantified stock-price impact. Return relevant supported context and state the missing rate-sensitivity model.
+- For a specified Treasury-yield shock, ask Quant for the historical weekly sensitivity estimate and ask Macro for dated yield context. Quant's rate_sensitivity tool regresses weekly security returns on weekly DGS10 changes using the point-in-time local snapshots. It is an observational association, not causal evidence or a price forecast. Require estimation dates, sample size, coefficient interval, fit, and its extrapolation flag. Do not substitute TLT/IEF returns or generic equity beta.
 - A valuation multiple that needs a filing number from Fundamental must wait for that number before Quant computes it. Do not plan both tasks as if they can run sequentially in one parallel round.
 - Do not call all three agents when a question has no meaningful task for one of them. Use only the evidence dimensions the user asked for.

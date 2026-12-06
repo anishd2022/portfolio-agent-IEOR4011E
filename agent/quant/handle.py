@@ -1,8 +1,9 @@
 """The function the coordinator calls for Quant.
 
 A tool-calling loop chooses the price, risk, and stress tools. Rows, citations, and
-gaps are copied from the tool returns. This function does not call Fundamental,
-Macro, Yahoo, or Bloomberg, and it reads nothing after as_of.
+gaps are copied from the tool returns. This function does not call another agent,
+FRED, Yahoo, or Bloomberg. The rate-sensitivity tool reads the frozen Macro
+snapshot locally. Nothing after as_of is read.
 """
 
 from __future__ import annotations
@@ -15,17 +16,19 @@ from agent.quant.tools.market import correlation, get_price, return_stats
 from agent.quant.tools.multiples import compute_multiple
 from agent.quant.tools.portfolio import portfolio_risk, portfolio_risk_grid
 from agent.quant.tools.report_gap import report_gap
+from agent.quant.tools.rate_sensitivity import rate_sensitivity
 from agent.quant.tools.stress import SCENARIOS, stress_test
 
 _PROMPT = Path(__file__).resolve().parent / "prompt.md"
 
 
-def handle(request: Request, snapshot: Path | str | None = None, *, model=None) -> Result:
+def handle(request: Request, snapshot: Path | str | None = None, *, model=None,
+           macro_snapshot: Path | str | None = None) -> Result:
     allowed = tuple(request.tickers)
     outcome = run_tool_loop(
         _PROMPT.read_text(),
         _user(request),
-        tools(allowed, request.as_of, snapshot),
+        tools(allowed, request.as_of, snapshot, macro_snapshot),
         model if model is not None else live_model(),
     )
     rows: list[dict] = []
@@ -44,7 +47,7 @@ def handle(request: Request, snapshot: Path | str | None = None, *, model=None) 
     return Result(text, tuple(rows), (), tuple(_citations(rows)), tuple(_unique(gaps)))
 
 
-def tools(allowed: tuple[str, ...], as_of, snapshot=None) -> list[Tool]:
+def tools(allowed: tuple[str, ...], as_of, snapshot=None, macro_snapshot=None) -> list[Tool]:
     """The Quant tool set bound to one request. Exposed so the notebook can run the same tools."""
 
     def positions(names):
@@ -85,6 +88,12 @@ def tools(allowed: tuple[str, ...], as_of, snapshot=None) -> list[Tool]:
                start=None, end=None, window: str = "5y"):
         positions(list(weights or {}))
         return stress_test(weights, scenario, factor, shock, start, end, window, as_of=as_of, snapshot=snapshot)
+
+    def rate_stress(tickers, shock_bps: float, window: str = "5y", start=None, end=None, weights=None):
+        names = [tickers] if isinstance(tickers, str) else list(tickers)
+        positions(names)
+        return rate_sensitivity(names, shock_bps, window, start, end, weights,
+                                as_of=as_of, snapshot=snapshot, macro_snapshot=macro_snapshot)
 
     def multiple(ticker: str, multiple: str, value: float | None = None, date: str | None = None):
         positions([ticker])
@@ -131,6 +140,9 @@ def tools(allowed: tuple[str, ...], as_of, snapshot=None) -> list[Tool]:
              _params({"weights": weights, "scenario": {"type": "string", "enum": ["factor", "custom", *SCENARIOS]},
                       "factor": text, "shock": number, "start": text, "end": text, "window": window},
                      ("weights", "scenario")), stress),
+        Tool("rate_sensitivity", "Estimate weekly security-return association with a specified 10-year Treasury yield change in basis points. Uses point-in-time DGS10 and adjusted prices; reports fit, uncertainty, sample dates, and extrapolation. Not causal or a forecast.",
+             _params({"tickers": names, "shock_bps": number, "window": window,
+                      "start": text, "end": text, "weights": weights}, ("tickers", "shock_bps")), rate_stress),
         Tool("compute_multiple", "P/E, P/B, dividend yield, or market cap from the price and a supplied filing figure.",
              _params({"ticker": text, "multiple": {"type": "string", "enum": ["pe", "pb", "dividend_yield", "market_cap"]},
                       "value": number, "date": text}, ("ticker", "multiple")), multiple),
@@ -152,19 +164,31 @@ def _citations(rows: list[dict]) -> list[Citation]:
         if not row.get("found"):
             continue
         concept = row["metric"] + (f" ({row['method']})" if row.get("method") else "")
-        citation = Citation(
-            source="price",
-            ticker=str(row["ticker"]),
-            date=str(row["end"]),
-            id=str(row["snapshot"]),
-            form=f"{row['start']}..{row['end']}",
-            period_end=str(row["end"]),
-            concept=concept,
-        )
-        key = (citation.ticker, citation.concept, citation.form)
-        if key not in seen:
-            seen.add(key)
-            citations.append(citation)
+        source_records = [("price", str(row["ticker"]), str(row.get("snapshot", "")), str(row["end"]))]
+        if row.get("weights"):
+            source_records.extend(
+                ("price", str(ticker), str(row.get("snapshot", "")), str(row["end"]))
+                for ticker in row["weights"]
+            )
+        if row.get("series") and row.get("citation_points"):
+            source_records.extend(
+                ("FRED", str(point["series"]), str(row.get("macro_snapshot", "")), str(point["date"]))
+                for point in row["citation_points"]
+            )
+        for source, ticker, snapshot_id, citation_date in source_records:
+            citation = Citation(
+                source=source,
+                ticker=ticker,
+                date=citation_date,
+                id=snapshot_id,
+                form=f"{row['start']}..{row['end']}",
+                period_end=str(row["end"]),
+                concept=concept,
+            )
+            key = (citation.source, citation.ticker, citation.concept, citation.form, citation.date)
+            if key not in seen:
+                seen.add(key)
+                citations.append(citation)
     return citations
 
 

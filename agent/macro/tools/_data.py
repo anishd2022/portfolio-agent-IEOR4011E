@@ -46,7 +46,9 @@ def cutoff(as_of: date | str | None, snapshot=None) -> pd.Timestamp:
     frame = observations(snapshot)
     retrieved = frame["retrieved_at"].max()
     last_known = pd.Timestamp(retrieved).tz_localize(None).normalize()
-    return last_known if as_of is None else min(pd.Timestamp(str(as_of)), last_known)
+    manifest_cutoff = pd.Timestamp(read_manifest(snapshot).get("extraction_date", last_known))
+    available_through = min(last_known, manifest_cutoff)
+    return available_through if as_of is None else min(pd.Timestamp(str(as_of)), available_through)
 
 
 def series_frame(series: str, as_of=None, snapshot=None) -> pd.DataFrame:
@@ -115,6 +117,8 @@ def level_display(series: str, value: float | None) -> str | None:
     units = SERIES[normalize_series(series)]["units"]
     if units == "percent":
         return f"{value:.2f}%"
+    if units == "USD per barrel":
+        return f"${value:,.2f}/bbl"
     return f"{value:,.2f}"
 
 

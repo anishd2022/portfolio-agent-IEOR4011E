@@ -55,7 +55,8 @@ def validate(state: PipelineState, judge: Judge | None = None) -> dict:
     as_of = _day(state.get("as_of")) or date.today().isoformat()
     results = {name: _as_dict(value) for name, value in (state.get("results") or {}).items()}
     revisions = int(state.get("revisions") or 0)
-    context = _context(question, as_of, state.get("plan") or [])
+    tasks = state.get("tasks") or state.get("plan") or []
+    context = _context(question, as_of, tasks)
 
     checks: list[dict] = []
     feedback: list[str] = []
@@ -71,7 +72,7 @@ def validate(state: PipelineState, judge: Judge | None = None) -> dict:
         checks.append(_check("pipeline", "results", "fail", "no subagent returned a result"))
 
     if not feedback:
-        content_checks, content_feedback = _content(question, state.get("plan") or [], results, judge)
+        content_checks, content_feedback = _content(question, tasks, results, judge)
         checks.extend(content_checks)
         feedback.extend(content_feedback)
 

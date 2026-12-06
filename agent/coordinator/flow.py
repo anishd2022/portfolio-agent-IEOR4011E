@@ -2,10 +2,10 @@
 
 A price multiple needs a filing figure and a price. Those belong to different agents,
 and the agents in one round cannot see each other. The coordinator writes both steps
-up front. The first step fetches the filing figure (and anything else that does not
-need it). The later step is Quant, and it runs only after that figure is in hand.
-The number is pasted into Quant's question here, so the routing model is not called
-again and the validator does not open a round just to pass the figure across.
+up front. The first step fetches the filing figure and runs every other task,
+including Quant work that does not need the figure. The later step is only the
+multiple: Quant is given the figure and the latest price. That question is not
+glued onto the other Quant work, and the routing model is not called again.
 
 P/B and dividend yield are not planned. The filing tools have no line for book value
 per share or dividends per share, so there is nothing to hand to Quant.
@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+
+from agent.coordinator.resolve import resolve
 
 
 @dataclass(frozen=True)
@@ -48,10 +50,20 @@ _NEEDS = (
 )
 _ASKED = {"eps_diluted": _pe, "shares_diluted": _cap}
 
-# A Quant task that also asks for one of these is kept and run with the multiple,
-# so a question that wants both a multiple and a return does not lose the return.
-_OTHER_QUANT = re.compile(
-    r"volatil|sharpe|drawdown|\bvar\b|cvar|\bbeta\b|\breturn\b|correlat|stress|portfolio",
+# Sentences about the filing figure or the multiple itself. Everything else Quant
+# was asked for stays in the first round, whatever that other work is.
+# A return, a risk number, or a basis-point yield shock is Quant's even when the
+# routing model left it out of the plan. A rate level or an unemployment rate is not.
+_QUANT_WORK = re.compile(
+    r"\breturn\b|\bprice\b|volatil|sharpe|drawdown|\bvar\b|cvar|\bbeta\b|correlat|"
+    r"\brisk\b|\bportfolio\b|\bweight|\bstress\b|basis\s+points?|\bbp\b|\d+\s*bps?",
+    re.I,
+)
+_DEPENDENT_WORK = re.compile(
+    r"\bp\s*/\s*e\b|price[\s-]*to[\s-]*earnings|price[\s/]+earnings|\bpe\b|"
+    r"earnings\s+multiple|market\s+cap(?:itali[sz]ation)?|"
+    r"diluted\s+eps|\bearnings per share\b|diluted\s+shares|shares outstanding|"
+    r"do not (?:compute|look up|calculate)",
     re.I,
 )
 
@@ -60,33 +72,41 @@ def split_flow(question: str, plan: list[dict]) -> tuple[list[dict], list[dict]]
     """Return the first round, and the Quant step that waits on a filing figure.
 
     Questions that do not ask for a P/E or a market cap keep the plan they were given
-    and an empty flow. Quant is taken out of the first round so it cannot run before
-    the figure exists. A Quant question that also asks for a return or a risk number
-    is carried onto the second step.
+    and an empty flow. Quant work that does not need the filing figure stays in the
+    first round, on its own question. Only the multiple waits.
     """
     needed = [item for item in _NEEDS if _ASKED[item.concept](question or "")]
     if not needed:
         return plan, []
 
-    tickers: list[str] = []
+    now: list[dict] = []
+    filing_tickers: list[str] = []
+    dependent_tickers: list[str] = []
     for task in plan:
-        if task.get("agent") == "macro":
+        agent = task.get("agent")
+        if agent != "quant":
+            now.append(dict(task))
+            if agent != "macro":
+                _add(filing_tickers, task.get("tickers"))
             continue
-        for ticker in task.get("tickers") or []:
-            text = str(ticker).strip()
-            if text and text not in tickers:
-                tickers.append(text)
+        rest = _independent_question(str(task.get("question") or ""))
+        if rest:
+            kept = dict(task)
+            kept["question"] = rest
+            now.append(kept)
+            continue
+        _add(dependent_tickers, task.get("tickers"))
+
+    _ensure_quant(question, now, filing_tickers or dependent_tickers)
+    tickers = filing_tickers or dependent_tickers
+    if not tickers:
+        for task in plan:
+            if task.get("agent") != "macro":
+                _add(tickers, task.get("tickers"))
     if not tickers:
         return plan, []
 
-    now = [dict(task) for task in plan if task.get("agent") != "quant"]
-    deferred = [task for task in plan if task.get("agent") == "quant"]
     now = _with_fundamental(now, needed, tickers)
-    also = " ".join(
-        str(task.get("question") or "").strip()
-        for task in deferred
-        if _OTHER_QUANT.search(str(task.get("question") or ""))
-    ).strip()
     step = {
         "agent": "quant",
         "needs": [
@@ -94,9 +114,138 @@ def split_flow(question: str, plan: list[dict]) -> tuple[list[dict], list[dict]]
             for item in needed
         ],
         "tickers": tickers,
-        "also": also,
     }
     return now, [step]
+
+
+def _independent_question(question: str) -> str:
+    """The Quant question with the multiple, and only the multiple, taken out."""
+    kept = []
+    for sentence in re.split(r"(?<=[.?!])\s+|;\s+", question or ""):
+        sentence = sentence.strip()
+        if not sentence:
+            continue
+        if not _DEPENDENT_WORK.search(sentence):
+            kept.append(sentence.strip(" ."))
+            continue
+        clauses = [
+            clause.strip(" .")
+            for clause in re.split(r"\s+\band\b\s+|,\s+", sentence)
+            if clause.strip() and not _DEPENDENT_WORK.search(clause)
+        ]
+        kept.extend(clauses)
+    text = ". ".join(part for part in kept if part).strip()
+    if not text or text[-1] in ".?":
+        return text
+    return f"{text}."
+
+
+def _ensure_quant(question: str, plan: list[dict], fallback: list[str]) -> None:
+    """Put Quant on the first round when the question asks it for something and the plan does not.
+
+    The multiple is handled later. Only the clauses that are Quant's work are restored,
+    plus a holdings clause so the weights stay attached. Anything else is left for a
+    second route, so an unemployment question is not handed to Quant.
+    """
+    if any(task.get("agent") == "quant" for task in plan):
+        return
+    names = _names(question)
+    parts, holdings = [], []
+    for clause in _clauses(question):
+        rest = _independent_question(clause)
+        if not rest:
+            continue
+        if _QUANT_WORK.search(rest):
+            parts.append(rest)
+        elif _tokens(rest) <= names:
+            holdings.append(rest)
+    if not parts:
+        return
+    symbols = [symbol for _, symbol in resolve(question).pairs]
+    tickers = symbols or list(fallback)
+    if not tickers:
+        return
+    plan.append({"agent": "quant", "question": " ".join([*holdings, *parts]), "tickers": tickers})
+
+
+def uncovered_clauses(question: str, plan: list[dict], *, deferred: bool) -> list[str]:
+    """Clauses of the user question that no task covers.
+
+    The multiple itself is covered when a later step will compute it. A clause that
+    only names holdings is context for another task, not its own ask. Matching is by
+    the words in the clause, not by a list of macro series or Quant metrics.
+
+    If no clause is covered, the plan is a rewrite of the whole question (a follow-up
+    such as "decide for yourself" becomes "NVDA year-to-date return"). Routing the
+    leftover again would ask the same question twice.
+    """
+    clauses = _clauses(question)
+    # One clause was routed as a whole. A rewritten task will not reuse its words.
+    if len(clauses) < 2:
+        return []
+    names = _names(question, plan)
+    covered = set()
+    for task in plan:
+        covered |= _tokens(str(task.get("question") or ""))
+    missing = []
+    covered_any = False
+    for clause in clauses:
+        piece = clause
+        if deferred and _DEPENDENT_WORK.search(clause):
+            piece = _independent_question(clause)
+            if not piece:
+                covered_any = True
+                continue
+        words = _tokens(piece)
+        if not words or words <= names:
+            continue
+        if words & covered:
+            covered_any = True
+            continue
+        missing.append(piece)
+    if not covered_any:
+        return []
+    return missing
+
+
+def _clauses(question: str) -> list[str]:
+    parts = re.split(r"(?<=[.?!])\s+|;\s+|\s+\band\b\s+|,\s+", question or "")
+    return [part.strip(" .?") for part in parts if part.strip(" .?")]
+
+
+_FILLER = frozenset(
+    """
+    a an the is are was were be been being of to for and or if in on at by with from
+    that this it its what how when where who whom which would should could will just
+    than then so not no do does did done has have had having i my me we our you your
+    about into over after before too very also only
+    """.split()
+)
+
+
+def _tokens(text: str) -> set[str]:
+    return {
+        word for word in re.findall(r"[a-z0-9]+", text.lower())
+        if word not in _FILLER and len(word) > 2
+    }
+
+
+def _names(question: str, plan: list[dict] | None = None) -> set[str]:
+    names = set()
+    for surface, symbol in resolve(question).pairs:
+        names.add(surface.lower())
+        names.add(symbol.lower())
+    for task in plan or []:
+        for ticker in task.get("tickers") or []:
+            names.add(str(ticker).lower())
+    return names
+
+
+def _add(tickers: list[str], values) -> None:
+    for ticker in values or []:
+        text = str(ticker).strip()
+        if text and text not in tickers:
+            tickers.append(text)
 
 
 def fill_step(step: dict, results: dict) -> dict | None:
@@ -126,9 +275,6 @@ def fill_step(step: dict, results: dict) -> dict | None:
         f"{'. '.join(lines)}. Compute the {' and '.join(spoken)}{each} from that figure and the latest price. "
         "Do not look up the filing figure."
     )
-    also = str(step.get("also") or "").strip()
-    if also:
-        question = f"{question} Also answer: {also}"
     return {"agent": "quant", "question": question, "tickers": tickers}
 
 

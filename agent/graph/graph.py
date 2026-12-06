@@ -107,7 +107,15 @@ def _after_coordinator(state: PipelineState):
             return "validator"
         return "record"
     as_of = state.get("as_of")
-    return [Send(task["agent"], {"task": task, "as_of": as_of}) for task in plan]
+    results = state.get("results") or {}
+    sends = []
+    for task in plan:
+        payload = {"task": task, "as_of": as_of}
+        prior = results.get(task["agent"])
+        if isinstance(prior, dict):
+            payload["prior"] = prior
+        sends.append(Send(task["agent"], payload))
+    return sends
 
 
 def _after_agent(state: PipelineState):

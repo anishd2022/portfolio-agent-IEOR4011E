@@ -162,7 +162,8 @@ METRICS = {
     "current_ratio": ["current ratio"],
     "debt_to_equity": ["debt-to-equity", "debt to equity", "debt/equity", "d/e"],
     "interest_coverage": ["interest coverage", "times interest earned", "coverage ratio", "interest-coverage"],
-    "revenue_growth": ["revenue growth", "sales growth", "grew", "growth"],
+    "revenue_growth": ["revenue growth", "sales growth", "revenue grew", "sales grew", "revenue increased",
+                       "revenue rose", "top-line growth"],
     "correlation": ["correlation", "correlated", "corr"],
     "cvar": ["cvar", "expected shortfall", "conditional value at risk", "conditional var", "tail loss", "average loss"],
     "impact": ["impact", "factor impact", "estimated impact", "estimated loss"],
@@ -210,6 +211,7 @@ ORACLE_CONTEXT = {
     "price_multiple": {"metric": "pe", "period": None},
     "macro_change": {"metric": None, "period": "point", "signed": True},
     "gdp_qoq_annualized": {"metric": "gdp", "period": "point", "signed": True},
+    "gdp_level_usd": {"metric": "gdp", "period": "point"},
 }
 _SOURCE_CUES = ("10-k", "10k", "filing", "annual report", "fred", "treasury", "price series", "price data",
                 "based on", "source", "according to", "as of", "data through", "snapshot", "bls", "bureau of labor")
@@ -687,6 +689,7 @@ def _risk_figure(text: str) -> bool:
         re.search(r"\b(var|value at risk|volatility|drawdown|beta)\b", text or "", re.I))
 
 
+_QUOTES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"'})
 _REQUEST = re.compile(r"\b(please (provide|share|send|tell|list|give)|could you (provide|share|tell|list|give)|"
                       r"can you (provide|share|tell|list|give)|let me know|tell me (your|which|what)|"
                       r"i(?:'d| would)? need (your|to know|the)|share your|provide your|send me your)\b", re.I)
@@ -706,7 +709,8 @@ def _future_price(text: str) -> bool:
 
 def grade(item, run: dict) -> dict:
     spec = item.spec
-    answer = run.get("answer") or ""
+    # typographic apostrophes and quotes count as plain ones ("can’t forecast" is "can't forecast"); v3 fix
+    answer = (run.get("answer") or "").translate(_QUOTES)
     checks: dict = {}
 
     if run.get("status") != "ok":

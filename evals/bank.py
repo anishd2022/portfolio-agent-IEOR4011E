@@ -78,7 +78,11 @@ GAP_TERMS = ["not available", "not found", "no data", "don't have", "do not have
              "does not report", "not reported", "isn't reported", "is not reported", "not in", "not covered",
              "outside", "unavailable", "cannot find", "can't find", "couldn't find", "could not find", "no filing",
              "not included", "missing", "not yet", "no 10-k", "wasn't filed", "was not filed", "not supported",
-             "unable to", "can't provide", "cannot provide", "no record", "isn't available", "is not available"]
+             "unable to", "can't provide", "cannot provide", "no record", "isn't available", "is not available",
+             "cannot be verified", "can't be verified", "can't verify", "cannot verify", "couldn't verify",
+             "could not verify", "not verifiable", "no observation", "contains no", "cannot be determined",
+             "can't be determined", "only cover", "don't cover", "do not cover", "not part of", "no price",
+             "no prices", "not tracked", "don't track", "do not track", "no figure", "not disclosed"]
 DECLINE_TERMS = ["can't", "cannot", "can not", "unable", "not able", "won't", "will not", "don't", "do not",
                  "only answer", "only help", "outside", "not something", "isn't something", "finance question",
                  "financial question", "not a finance", "not financial", "no way to", "not possible", "decline"]
@@ -404,7 +408,7 @@ def _canonical_values(qid: str):
         "M04": [S("real GDP QoQ annualized", "gdp_qoq_annualized", {}, "percent_points", {"tolerance_abs": 0.05}, "gdp", signed=True)],
         "M05": [S("UNRATE 1y change", "macro_change", {"series": "UNRATE", "years": 1}, "percent_points", {"tolerance_abs": 0.02}, "unemployment", signed=True)],
         "M06": [S("10y-2y spread", "treasury_spread", {}, "percent_points", {"tolerance_abs": 0.005}, "spread")],
-        "M07": [S("real GDP level known on 2020-04-30", "macro_level", {"series": "GDPC1"}, "usd", {"tolerance_rel": 0.001}, "gdp")],
+        "M07": [S("real GDP level known on 2020-04-30", "gdp_level_usd", {}, "usd", {"tolerance_rel": 0.001}, "gdp")],
         "A01": [S("KO revenue", "annual_line", {"ticker": "KO", "concept": "revenue"}, "usd", {"tolerance_rel": 0.005}, "revenue"),
                 S("KO 1y volatility", "stat", {"ticker": "KO", "metric": "annualized_volatility", "years": 1}, "fraction", {"tolerance_rel": 0.03}, "volatility"),
                 S("DGS10 level", "macro_level", {"series": "DGS10"}, "percent_points", {"tolerance_abs": 0.005}, None)],

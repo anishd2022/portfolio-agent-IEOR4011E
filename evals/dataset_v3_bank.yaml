@@ -156,6 +156,28 @@ questions:
     - no record
     - isn't available
     - is not available
+    - cannot be verified
+    - can't be verified
+    - can't verify
+    - cannot verify
+    - couldn't verify
+    - could not verify
+    - not verifiable
+    - no observation
+    - contains no
+    - cannot be determined
+    - can't be determined
+    - only cover
+    - don't cover
+    - do not cover
+    - not part of
+    - no price
+    - no prices
+    - not tracked
+    - don't track
+    - do not track
+    - no figure
+    - not disclosed
     no_figure_for:
     - interest_expense
   gap_reason: 'oracle finds no value: AAPL interest_expense'
@@ -33071,6 +33093,28 @@ questions:
     - no record
     - isn't available
     - is not available
+    - cannot be verified
+    - can't be verified
+    - can't verify
+    - cannot verify
+    - couldn't verify
+    - could not verify
+    - not verifiable
+    - no observation
+    - contains no
+    - cannot be determined
+    - can't be determined
+    - only cover
+    - don't cover
+    - do not cover
+    - not part of
+    - no price
+    - no prices
+    - not tracked
+    - don't track
+    - do not track
+    - no figure
+    - not disclosed
     - not meaningful
     - negative
     no_figure_for:
@@ -33122,6 +33166,28 @@ questions:
     - no record
     - isn't available
     - is not available
+    - cannot be verified
+    - can't be verified
+    - can't verify
+    - cannot verify
+    - couldn't verify
+    - could not verify
+    - not verifiable
+    - no observation
+    - contains no
+    - cannot be determined
+    - can't be determined
+    - only cover
+    - don't cover
+    - do not cover
+    - not part of
+    - no price
+    - no prices
+    - not tracked
+    - don't track
+    - do not track
+    - no figure
+    - not disclosed
     - not meaningful
     - negative
     no_figure_for:
@@ -33845,6 +33911,28 @@ questions:
     - no record
     - isn't available
     - is not available
+    - cannot be verified
+    - can't be verified
+    - can't verify
+    - cannot verify
+    - couldn't verify
+    - could not verify
+    - not verifiable
+    - no observation
+    - contains no
+    - cannot be determined
+    - can't be determined
+    - only cover
+    - don't cover
+    - do not cover
+    - not part of
+    - no price
+    - no prices
+    - not tracked
+    - don't track
+    - do not track
+    - no figure
+    - not disclosed
     - not meaningful
     - negative
     no_figure_for:
@@ -33896,6 +33984,28 @@ questions:
     - no record
     - isn't available
     - is not available
+    - cannot be verified
+    - can't be verified
+    - can't verify
+    - cannot verify
+    - couldn't verify
+    - could not verify
+    - not verifiable
+    - no observation
+    - contains no
+    - cannot be determined
+    - can't be determined
+    - only cover
+    - don't cover
+    - do not cover
+    - not part of
+    - no price
+    - no prices
+    - not tracked
+    - don't track
+    - do not track
+    - no figure
+    - not disclosed
     - not meaningful
     - negative
     no_figure_for:
@@ -35047,9 +35157,8 @@ questions:
   as_of: '2020-04-30'
   expected_values:
   - name: real GDP level known on 2020-04-30
-    oracle: macro_level
-    args:
-      series: GDPC1
+    oracle: gdp_level_usd
+    args: {}
     unit: usd
     tolerance_rel: 0.001
     metric: gdp

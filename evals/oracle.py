@@ -391,6 +391,12 @@ def price_multiple(ticker: str, value: float, as_of: str) -> dict:
     return {"value": price["value"] / value, "inputs": {"price": price, "supplied": value}}
 
 
+def gdp_level_usd(as_of: str, series: str = "GDPC1") -> dict:
+    """Real GDP as known on as_of, in dollars (FRED stores billions of chained dollars)."""
+    level = macro_level(series, as_of)
+    return {**level, "value": level["value"] * 1e9}
+
+
 def gdp_qoq_annualized(as_of: str, series: str = "GDPC1") -> dict:
     rows = _vintage(series, as_of).set_index("date")["value"]
     last, prev = rows.iloc[-1], rows.iloc[-2]

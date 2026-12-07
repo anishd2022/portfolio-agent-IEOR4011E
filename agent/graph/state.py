@@ -59,7 +59,10 @@ class PipelineState(TypedDict, total=False):
     tickers: list[str]            # optional hint from the user; read by the coordinator
 
     # Written by the coordinator.
-    plan: list[Task]              # read by the agent nodes
+    plan: list[Task]              # the agents running now; read by the agent nodes
+    tasks: list[dict]             # every task this question has given out; the validator reads this
+    flow: list[dict]              # later steps that wait on a filing figure; the coordinator runs them
+    returning: bool               # the agents are coming back to the coordinator for the next step
     reply: str | None             # a refusal or clarifying question; ends the run
 
     # Written at the end of each run. The next question in this thread can read it.

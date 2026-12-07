@@ -2,7 +2,7 @@
 
 import json
 
-from agent.contract import Result
+from agent.contract import Citation, Result
 from agent.graph.coordinator import coordinate
 from agent.graph.graph import ask, build_graph
 from agent.graph.resolve import resolve
@@ -439,6 +439,346 @@ def test_a_new_question_that_names_companies_drops_the_earlier_ticker():
         "question": "Latest annual revenue for KO, PEP, and NVDA.",
         "tickers": ["KO", "PEP"],
     }]
+
+
+def test_a_price_multiple_is_planned_before_anyone_runs_and_quant_is_not_in_the_first_step():
+    raw = json.dumps({
+        "reply": None,
+        "plan": [
+            {"agent": "fundamental", "question": "JPM diluted EPS for the latest annual period", "tickers": ["JPM"]},
+            {"agent": "macro", "question": "Latest 10-year Treasury yield, as a level.", "tickers": []},
+            {"agent": "quant", "question": "Compute the P/E now.", "tickers": ["JPM"]},
+        ],
+    })
+    out = coordinate(
+        {"question": "What is JPMorgan's P/E, and what is the 10-year yield?"},
+        model=FakeModel(raw),
+    )
+    assert [task["agent"] for task in out["plan"]] == ["fundamental", "macro"]
+    assert out["flow"][0]["needs"][0]["concept"] == "eps_diluted"
+    assert out["flow"][0]["tickers"] == ["JPM"]
+
+
+def test_a_revenue_question_does_not_grow_a_later_step():
+    raw = json.dumps({
+        "reply": None,
+        "plan": [{
+            "agent": "fundamental",
+            "question": "KO revenue for the latest annual period",
+            "tickers": ["KO"],
+        }],
+    })
+    out = coordinate({"question": "What was Coca-Cola's revenue last year?"}, model=FakeModel(raw))
+    assert out["flow"] == []
+    assert [task["agent"] for task in out["plan"]] == ["fundamental"]
+
+
+def test_the_planned_second_step_runs_quant_with_the_figure_and_does_not_call_the_model_again():
+    calls = []
+    plans = [
+        json.dumps({
+            "reply": None,
+            "plan": [{
+                "agent": "fundamental",
+                "question": "What was JPM diluted EPS for the latest annual period?",
+                "tickers": ["JPM"],
+            }],
+        }),
+        json.dumps({"reply": "The model should not be asked again.", "plan": []}),
+    ]
+
+    class Scripted:
+        def __init__(self):
+            self.calls = 0
+
+        def complete(self, messages, tools):
+            self.calls += 1
+            return ModelTurn(text=plans.pop(0))
+
+    def fundamental(request):
+        calls.append(("fundamental", request))
+        return Result(
+            "Diluted EPS is 20.02.",
+            ({"ticker": "JPM", "concept": "eps_diluted", "value": 20.02, "display": "20.02",
+              "period_end": "2025-12-31", "found": True},),
+            (),
+            (Citation("filing", "JPM", "2026-02-13", "jpm-10k"),),
+            (),
+        )
+
+    def quant(request):
+        calls.append(("quant", request))
+        return Result(
+            "The P/E is 16.89.",
+            ({"ticker": "JPM", "metric": "pe", "value": 16.89, "display": "16.89"},),
+            (),
+            (Citation("price", "JPM", "2026-11-16", "prices"),),
+            (),
+        )
+
+    model = Scripted()
+    handlers = _handlers(calls)
+    handlers["fundamental"] = fundamental
+    handlers["quant"] = quant
+    graph = build_graph(coordinate=lambda state: coordinate(state, model=model), handlers=handlers)
+    state = graph.invoke({"question": "What is JPMorgan's P/E ratio?", "revisions": 0})
+    assert model.calls == 1
+    assert len(plans) == 1
+    assert [name for name, _ in calls] == ["fundamental", "quant"]
+    assert "20.02" in calls[1][1].question
+    assert calls[1][1].tickers == ("JPM",)
+    assert len(state["validation"]["rounds"]) == 1
+    assert "16.89" in state["answer"]
+    assert "20.02" in state["answer"]
+
+
+def test_other_quant_work_stays_in_the_first_round_when_a_multiple_waits():
+    raw = json.dumps({
+        "reply": None,
+        "plan": [
+            {"agent": "fundamental", "question": "KO diluted EPS for the latest annual period", "tickers": ["KO"]},
+            {"agent": "macro", "question": "Latest 10-year Treasury yield, as a level.", "tickers": []},
+            {
+                "agent": "quant",
+                "question": "Estimate KO's weekly return sensitivity to a 100bp rise in the 10-year.",
+                "tickers": ["KO"],
+            },
+        ],
+    })
+    out = coordinate(
+        {"question": "What is KO's P/E, and how much would KO's weekly return move if the 10-year yield rises 100 basis points?"},
+        model=FakeModel(raw),
+    )
+    assert [task["agent"] for task in out["plan"]] == ["fundamental", "macro", "quant"]
+    assert "sensitivity" in out["plan"][2]["question"]
+    assert "P/E" not in out["plan"][2]["question"]
+    assert out["flow"][0]["needs"][0]["concept"] == "eps_diluted"
+    assert out["flow"][0]["tickers"] == ["KO"]
+    assert "also" not in out["flow"][0]
+
+
+def test_a_missing_quant_task_is_restored_from_the_question():
+    raw = json.dumps({
+        "reply": None,
+        "plan": [
+            {"agent": "fundamental", "question": "KO diluted EPS for the latest annual period", "tickers": ["KO"]},
+            {"agent": "macro", "question": "Latest 10-year Treasury yield, as a level.", "tickers": []},
+        ],
+    })
+    out = coordinate(
+        {"question": "What is KO's P/E, and how much would KO's weekly return move if the 10-year yield rises 100 basis points?"},
+        model=FakeModel(raw),
+    )
+    quant = next(task for task in out["plan"] if task["agent"] == "quant")
+    assert "weekly return" in quant["question"]
+    assert "P/E" not in quant["question"]
+    assert quant["tickers"] == ["KO"]
+    assert out["flow"][0]["needs"][0]["concept"] == "eps_diluted"
+
+
+def test_a_clause_the_plan_skipped_is_routed_on_its_own():
+    plans = [
+        json.dumps({
+            "reply": None,
+            "plan": [
+                {"agent": "fundamental", "question": "NVDA diluted shares outstanding for the latest annual period", "tickers": ["NVDA"]},
+                {"agent": "quant", "question": "70/30 NVDA/GLD weekly return sensitivity to a 100 basis point rise in the 10-year.", "tickers": ["NVDA", "GLD"]},
+            ],
+        }),
+        json.dumps({
+            "reply": None,
+            "plan": [
+                {"agent": "macro", "question": "Is the unemployment rate rising or falling?", "tickers": []},
+            ],
+        }),
+    ]
+
+    class Scripted:
+        def __init__(self):
+            self.calls = 0
+            self.seen = []
+
+        def complete(self, messages, tools):
+            self.calls += 1
+            self.seen.append(messages[1]["content"])
+            return ModelTurn(text=plans.pop(0))
+
+    model = Scripted()
+    out = coordinate(
+        {"question": "I have 70% NVDA and 30% gold. What's NVDA's market cap, what happens to that book if the 10-year jumps 100 basis points, and is unemployment rising or falling?"},
+        model=model,
+    )
+    assert model.calls == 2
+    assert "unemployment" in model.seen[1]
+    assert "market cap" not in model.seen[1].lower()
+    macro = next(task for task in out["plan"] if task["agent"] == "macro")
+    assert "unemployment" in macro["question"]
+    assert [task["agent"] for task in out["plan"]] == ["fundamental", "quant", "macro"]
+    assert out["flow"][0]["needs"][0]["spoken"] == "market cap"
+
+
+def test_a_multiple_and_unemployment_does_not_invent_a_quant_task():
+    raw = json.dumps({
+        "reply": None,
+        "plan": [
+            {"agent": "fundamental", "question": "JPM diluted EPS for the latest annual period", "tickers": ["JPM"]},
+            {"agent": "macro", "question": "Latest unemployment rate.", "tickers": []},
+        ],
+    })
+    out = coordinate(
+        {"question": "What is JPM's P/E and the latest unemployment rate?"},
+        model=FakeModel(raw),
+    )
+    assert [task["agent"] for task in out["plan"]] == ["fundamental", "macro"]
+
+
+def test_a_risk_comparison_does_not_join_the_multiple_or_its_tickers():
+    raw = json.dumps({
+        "reply": None,
+        "plan": [
+            {"agent": "fundamental", "question": "KO diluted EPS for the latest annual period", "tickers": ["KO"]},
+            {
+                "agent": "quant",
+                "question": "Compare the volatility of KO versus MSFT. Do not compute the P/E yet.",
+                "tickers": ["KO", "MSFT"],
+            },
+        ],
+    })
+    out = coordinate(
+        {"question": "What is KO's P/E and how risky is KO versus MSFT?"},
+        model=FakeModel(raw),
+    )
+    quant = next(task for task in out["plan"] if task["agent"] == "quant")
+    fundamental = next(task for task in out["plan"] if task["agent"] == "fundamental")
+    assert quant["tickers"] == ["KO", "MSFT"]
+    assert "volatility" in quant["question"]
+    assert "P/E" not in quant["question"]
+    assert fundamental["tickers"] == ["KO"]
+    assert out["flow"][0]["tickers"] == ["KO"]
+
+
+def test_a_later_quant_call_keeps_the_result_it_already_had():
+    calls = []
+    plan = {
+        "reply": None,
+        "plan": [{
+            "agent": "quant",
+            "question": "Estimate KO's weekly return sensitivity to a 100bp rise in the 10-year.",
+            "tickers": ["KO"],
+        }],
+    }
+
+    def quant(request):
+        calls.append(request)
+        return Result(
+            "The weekly return impact is 0.45%.",
+            ({"ticker": "KO", "metric": "estimated_weekly_return_impact", "value": 0.0045, "display": "0.45%"},),
+            (),
+            (Citation("price", "KO", "2026-11-10", "prices"),),
+            (),
+        )
+
+    graph = build_graph(
+        coordinate=lambda state: coordinate(state, model=FakeModel(json.dumps(plan))),
+        handlers={**_handlers(calls), "quant": quant},
+    )
+    state = graph.invoke({
+        "question": "What is KO's P/E, and how much would the weekly return move if the 10-year rises 100bp?",
+        "revisions": 1,
+        "feedback": ["recheck quant: the yield sensitivity is missing"],
+        "results": {
+            "quant": {
+                "text": "The P/E is 31.88.",
+                "rows": [{"ticker": "KO", "metric": "pe", "value": 31.88, "display": "31.88"}],
+                "passages": [],
+                "citations": [{"source": "price", "ticker": "KO", "date": "2026-11-10", "id": "prices"}],
+                "gaps": [],
+            }
+        },
+    })
+    quant_result = state["results"]["quant"]
+    assert "31.88" in quant_result["text"]
+    assert "0.45%" in quant_result["text"]
+    assert {row["metric"] for row in quant_result["rows"]} == {"pe", "estimated_weekly_return_impact"}
+
+
+def test_a_multiple_and_an_independent_quant_task_both_survive_one_pass():
+    calls = []
+    plans = [
+        json.dumps({
+            "reply": None,
+            "plan": [
+                {"agent": "fundamental", "question": "KO diluted EPS for the latest annual period", "tickers": ["KO"]},
+                {
+                    "agent": "quant",
+                    "question": "Estimate KO's weekly return sensitivity to a 100bp rise in the 10-year.",
+                    "tickers": ["KO"],
+                },
+            ],
+        }),
+        json.dumps({"reply": "The model should not be asked again.", "plan": []}),
+    ]
+
+    class Scripted:
+        def __init__(self):
+            self.calls = 0
+
+        def complete(self, messages, tools):
+            self.calls += 1
+            return ModelTurn(text=plans.pop(0))
+
+    def fundamental(request):
+        calls.append(("fundamental", request))
+        return Result(
+            "Diluted EPS is 3.04.",
+            ({"ticker": "KO", "concept": "eps_diluted", "value": 3.04, "display": "3.04",
+              "period_end": "2025-12-31", "found": True},),
+            (),
+            (Citation("filing", "KO", "2026-02-20", "ko-10k"),),
+            (),
+        )
+
+    def quant(request):
+        calls.append(("quant", request.question))
+        if "diluted EPS" in request.question:
+            return Result(
+                "The P/E is 31.88.",
+                ({"ticker": "KO", "metric": "pe", "value": 31.88, "display": "31.88"},),
+                (),
+                (Citation("price", "KO", "2026-11-10", "prices"),),
+                (),
+            )
+        return Result(
+            "The weekly return impact is 0.45%.",
+            ({"ticker": "KO", "metric": "estimated_weekly_return_impact", "value": 0.0045, "display": "0.45%"},),
+            (),
+            (Citation("price", "KO", "2026-11-06", "prices"),),
+            (),
+        )
+
+    model = Scripted()
+    handlers = _handlers(calls)
+    handlers["fundamental"] = fundamental
+    handlers["quant"] = quant
+    graph = build_graph(coordinate=lambda state: coordinate(state, model=model), handlers=handlers)
+    state = graph.invoke({
+        "question": "What is KO's P/E, and how much would KO's weekly return move if the 10-year yield rises 100 basis points?",
+        "revisions": 0,
+    })
+    quant_calls = [question for name, question in calls if name == "quant"]
+    assert model.calls == 1
+    assert len(quant_calls) == 2
+    assert "sensitivity" in quant_calls[0]
+    assert "3.04" in quant_calls[1]
+    assert "sensitivity" not in quant_calls[1]
+    quant_result = state["results"]["quant"]
+    assert "31.88" in quant_result["text"]
+    assert "0.45%" in quant_result["text"]
+    assert {row["metric"] for row in quant_result["rows"]} == {"pe", "estimated_weekly_return_impact"}
+    shown = " ".join(task["question"] for task in state["tasks"])
+    assert "diluted EPS" in shown
+    assert "3.04" in shown
+    assert "sensitivity" in shown
 
 
 def test_an_empty_question_does_not_call_the_model():

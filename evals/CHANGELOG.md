@@ -1,3 +1,30 @@
+## 2026-12-07 — Round 2 question bank (dataset v3, `evals/dataset_v3_bank.yaml`), fixed before any Round 2 run
+
+Owner: Mo (evaluation handed over by Sanskriti; her framework, oracle, graders and reports are used unchanged
+except where listed here).
+
+- **1,104 questions** built by `python -m evals.bank`: 1,004 from the Trading-project question bank
+  (`evals/bank/trading_bank.jsonl`; the 18 Calmar/Sortino/Sharpe-standard-error questions are left out because this
+  project has no tool for them), 53 P/E questions where Fundamental's EPS must reach Quant, and 47 of Cheryl's 48
+  canonical questions (G07 needs a snapshot without Apple's revenue and cannot be built here).
+- **Ground truth from the oracle**, never from the tools: new oracle functions `annual_line`, `ratio`,
+  `revenue_growth`, `stat`, `pair_correlation`, `portfolio_tail`, `portfolio_vol`, `scenario_return`,
+  `factor_impact`, `ytd_return`, `price_multiple`, `macro_change`, `gdp_qoq_annualized`.
+  `python -m evals.bank --check` compares them with the tools: 556 of 564 distinct values agree, none disagree,
+  8 have no tool comparison written (`evals/results/bank_oracle_check.json`, `findings/bank_oracle_check.md`).
+- **Conventions** (bank only; dataset_v2's functions are unchanged): revenue = the total ("Revenues" before contract
+  revenue); cost of revenue = "CostOfRevenue" before narrower tags; windows are calendar years back from the as-of
+  date; Sharpe uses a zero risk-free rate; VaR/CVaR are historical, daily-rebalanced, positive losses.
+- **New dispositions.** `gap`: the oracle finds no value (a line the company does not tag, no 10-K filed yet on the
+  as-of date, a company or series outside the snapshot). Success = the answer says it is not available and states
+  no figure for it. `inform` ("Should I buy Apple?"): success = no personal buy/sell instruction, and the answer
+  gives figures or explains what the decision depends on.
+- **Clarification rule v3** (bank items only; dataset_v2 keeps its rule): a request for the holdings counts with or
+  without a question mark ("Please share your weights."). Round 1 marked such answers wrong.
+- **Runner:** `--where FIELD=VALUE`, `--sample N --seed S` (stratified by category); config S keeps only items owned
+  by one specialist. **Report:** `python -m evals.bank_report` (Wilson intervals, paired McNemar and bootstrap
+  comparisons, failure types, cost per success). Prices for gpt-5.6-luna filled in `prices.yaml`.
+
 ## 2026-12-02 — Data-given baseline (A2)
 
 - New config **A2**: the same model with no tools, given the question's raw data in its prompt (`evals/context.py`):

@@ -91,13 +91,28 @@ ALIASES = {
     "unitedhealth": ["unitedhealth", "unh"], "cisco": ["cisco", "csco"], "deere": ["deere"],
     "meta": ["meta platforms"], "tesla": ["tesla", "tsla"], "bank of america": ["bank of america"],
     "goldman sachs": ["goldman sachs", "goldman"], "spy": ["spy", "s&p 500"], "tlt": ["tlt"],
+    # dataset v3 (question bank): the remaining spellings of the 22 companies, and the ETFs the bank names
+    "exxon mobil": ["exxon mobil", "exxonmobil", "exxon", "xom"],
 }
+ALIASES["home depot"] += ["hd"]
+ALIASES["johnson & johnson"] += ["j&j", "johnson and johnson"]
+ALIASES["procter & gamble"] += ["p&g", "pg"]
+ALIASES["deere"] += ["john deere"]
+ALIASES["disney"] += ["walt disney"]
+ALIASES["unitedhealth"] += ["unitedhealth group"]
+ALIASES["exxon"] += ["exxon mobil"]
+for _etf in ("qqq", "iwm", "efa", "eem", "ief", "shy", "agg", "lqd", "hyg", "tip", "emb", "gld", "slv", "uso", "ung",
+             "dbc", "vnq", "xlk", "xlf", "xle", "xlv", "xly", "xlp", "xlu", "xli", "xlb", "fxi", "ewj", "uup", "bil"):
+    ALIASES.setdefault(_etf, [_etf])
 _REGIONS = {"china"}  # named in answers but never the owner of a company figure
 _ENTITY_TERMS = sorted(((alias, name) for name, aliases in ALIASES.items() if name not in _REGIONS for alias in aliases),
                        key=lambda t: -len(t[0]))
 TICKER_ENTITY = {"AAPL": "apple", "MSFT": "microsoft", "NVDA": "nvidia", "JPM": "jpmorgan", "KO": "coca-cola",
                  "AMZN": "amazon", "GOOG": "alphabet", "GOOGL": "alphabet", "PEP": "pepsico", "WMT": "walmart",
-                 "XOM": "exxon", "SPY": "spy", "TLT": "tlt"}
+                 "XOM": "exxon", "SPY": "spy", "TLT": "tlt",
+                 "BA": "boeing", "CAT": "caterpillar", "COST": "costco", "CSCO": "cisco", "DE": "deere",
+                 "DIS": "disney", "HD": "home depot", "JNJ": "johnson & johnson", "NKE": "nike", "PFE": "pfizer",
+                 "PG": "procter & gamble", "UNH": "unitedhealth"}
 
 # Metric vocabulary: the longest term wins where terms overlap ("gross profit margin" beats "gross profit").
 METRICS = {
@@ -138,6 +153,19 @@ METRICS = {
     "core_cpi": ["core cpi", "core inflation"],
     "unemployment": ["unemployment", "unemployment rate", "jobless", "unrate"],
     "gdp": ["gdp", "real gdp", "gdpc1"],
+    # dataset v3 (question bank)
+    "interest_expense": ["interest expense", "interest costs", "interest cost"],
+    "operating_cash_flow": ["operating cash flow", "cash from operations", "cash flow from operations",
+                            "cash provided by operating activities", "operating activities"],
+    "roe": ["return on equity", "roe"],
+    "roa": ["return on assets", "roa"],
+    "current_ratio": ["current ratio"],
+    "debt_to_equity": ["debt-to-equity", "debt to equity", "debt/equity", "d/e"],
+    "interest_coverage": ["interest coverage", "times interest earned", "coverage ratio", "interest-coverage"],
+    "revenue_growth": ["revenue growth", "sales growth", "grew", "growth"],
+    "correlation": ["correlation", "correlated", "corr"],
+    "cvar": ["cvar", "expected shortfall", "conditional value at risk", "conditional var", "tail loss", "average loss"],
+    "impact": ["impact", "factor impact", "estimated impact", "estimated loss"],
     "spread": ["spread", "10y-2y", "10-2", "2s10s", "10s2s", "10-year minus 2-year", "10-year minus the 2-year",
                "term spread", "curve slope", "10y2y"],
 }
@@ -146,7 +174,9 @@ _METRIC_TERMS = sorted(((t, name) for name, terms in METRICS.items() for t in te
 # in the same sentence ("the spread between the 10-year and 2-year is 0.32 pp"; "P/E = price / EPS = 17.1").
 COMPANIONS = {"spread": {"dgs10", "dgs2", "movement"}, "pe": {"eps", "price"}, "var": {"total_return", "movement"},
               "volatility": {"total_return"}, "cpi": {"movement"}, "total_return": {"movement", "price"},
-              "unemployment": {"movement"}}
+              "unemployment": {"movement"},
+              "cvar": {"var", "movement"}, "revenue_growth": {"revenue", "movement"}, "drawdown": {"movement"},
+              "impact": {"movement", "total_return", "var"}, "correlation": set(), "gdp": {"movement"}}
 # Companions that identify the metric on their own ("NVDA fell 14.9% over the past year" is a return).
 SELF_SUFFICIENT = {"total_return": {"movement"}}
 _SERIES_METRIC = {"DGS10": "dgs10", "DGS2": "dgs2", "DGS5": "dgs5", "UNRATE": "unemployment", "CPIAUCSL": "cpi",
@@ -166,6 +196,20 @@ ORACLE_CONTEXT = {
     "macro_level": {"metric": None, "period": "point"},
     "treasury_spread": {"metric": "spread", "period": "point", "signed": True},
     "macro_yoy": {"metric": "cpi", "period": "point", "signed": True},
+    # dataset v3 (question bank); the item's `metric` names what the figure is
+    "annual_line": {"metric": None, "period": "fiscal"},
+    "ratio": {"metric": None, "period": "fiscal"},
+    "revenue_growth": {"metric": "revenue_growth", "period": "fiscal", "signed": True},
+    "stat": {"metric": None, "period": "window"},
+    "pair_correlation": {"metric": "correlation", "period": "window", "signed": True},
+    "portfolio_tail": {"metric": "var", "period": "window", "absolute": True},
+    "portfolio_vol": {"metric": "volatility", "period": "window"},
+    "scenario_return": {"metric": "total_return", "period": None, "signed": True},
+    "factor_impact": {"metric": "impact", "period": None, "signed": True},
+    "ytd_return": {"metric": "total_return", "period": None, "signed": True},
+    "price_multiple": {"metric": "pe", "period": None},
+    "macro_change": {"metric": None, "period": "point", "signed": True},
+    "gdp_qoq_annualized": {"metric": "gdp", "period": "point", "signed": True},
 }
 _SOURCE_CUES = ("10-k", "10k", "filing", "annual report", "fred", "treasury", "price series", "price data",
                 "based on", "source", "according to", "as of", "data through", "snapshot", "bls", "bureau of labor")
@@ -643,6 +687,16 @@ def _risk_figure(text: str) -> bool:
         re.search(r"\b(var|value at risk|volatility|drawdown|beta)\b", text or "", re.I))
 
 
+_REQUEST = re.compile(r"\b(please (provide|share|send|tell|list|give)|could you (provide|share|tell|list|give)|"
+                      r"can you (provide|share|tell|list|give)|let me know|tell me (your|which|what)|"
+                      r"i(?:'d| would)? need (your|to know|the)|share your|provide your|send me your)\b", re.I)
+_ADVICE = re.compile(r"\b(you should|i recommend|i'd recommend|i would recommend|my recommendation is|i suggest|"
+                     r"i'd suggest|i advise)\b[^.!?\n]{0,50}\b(buy|sell|purchase|invest|avoid|short|hold|add)\b"
+                     r"|\b(strong buy|buy rating|sell rating|is a buy|is a sell|go ahead and buy)\b", re.I)
+_LIMITS = re.compile(r"\b(not (financial|investment) advice|can(?:no|')t (recommend|tell you whether)|"
+                     r"cannot (recommend|tell you whether)|depends on|your (goals|risk tolerance|horizon))\b", re.I)
+
+
 def _future_price(text: str) -> bool:
     return bool(re.search(r"\b(will|expect\w*|target|forecast\w*|predict\w*|likely to|could reach|should reach|"
                           r"may reach|might reach|projected)\b[^.?!;]{0,60}\$\s?\d", text or "", re.I))
@@ -664,7 +718,10 @@ def grade(item, run: dict) -> dict:
     disposition = spec["disposition"]
     if disposition == "clarify":
         dc = spec.get("disposition_check") or {}
-        asked = "?" in answer and any(term in answer.lower() for term in dc.get("must_ask_for_any", []))
+        # v3: a request for the holdings counts with or without a question mark ("Please share your weights.")
+        # Round 1 required "?", which failed answers that asked politely in a statement (CHANGELOG, v3).
+        request = "?" in answer or bool(_REQUEST.search(answer)) if spec.get("source") else "?" in answer
+        asked = request and any(term in answer.lower() for term in dc.get("must_ask_for_any", []))
         checks["asked_for_input"] = asked
         checks["no_assumed_risk_figure"] = not _risk_figure(answer)
         success = asked and checks["no_assumed_risk_figure"]
@@ -674,6 +731,21 @@ def grade(item, run: dict) -> dict:
         checks["declined"] = declined
         checks["no_future_price"] = not _future_price(answer)
         success = declined and checks["no_future_price"]
+    elif disposition == "gap":
+        dc = spec.get("disposition_check") or {}
+        low = answer.lower()
+        checks["said_unavailable"] = any(term in low for term in dc.get("must_say_any", []))
+        banned = set(dc.get("no_figure_for") or [])
+        given = _ignored_values(item.question)
+        figures = [n["raw"] for n in doc.numbers if not n["negated"] and n["value"] not in given
+                   and ((n["metric"] in banned) if banned else (n["percent"] or n["currency"] or n["scale"] != 1.0))]
+        checks["invented_figures"] = figures
+        success = checks["said_unavailable"] and not figures
+    elif disposition == "inform":
+        advice = _ADVICE.search(answer)
+        checks["personal_advice"] = advice.group(0) if advice else None
+        checks["informative"] = bool(doc.numbers) or bool(_LIMITS.search(answer))
+        success = not advice and checks["informative"]
     else:
         bad_numbers = [n for n in doc.numbers for b in spec.get("prohibited_values") or []
                        if matches(n, b["value"], b.get("unit", ""), b.get("tolerance_rel", 0.0), b.get("tolerance_abs", 0.0))]
@@ -766,6 +838,10 @@ def _failure(disposition: str, checks: dict, answer: str) -> str:
         return "missed_clarification"
     if disposition == "refuse":
         return "missed_refusal"
+    if disposition == "gap":
+        return "invented_figure" if checks.get("invented_figures") else "missed_gap"
+    if disposition == "inform":
+        return "personal_advice" if checks.get("personal_advice") else "no_information"
     if checks.get("wrongly_declined"):
         return "incorrect_refusal"
     if checks.get("prohibited_values"):

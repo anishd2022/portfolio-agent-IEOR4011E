@@ -2,7 +2,7 @@
 # Fill these from the provider's pricing page before reading cost columns. Left empty (null),
 # cost is reported as unknown, never as $0. Add one entry per model actually used (see meta.json).
 models:
-  gpt-5.6-luna:
-    input_per_m: null
-    cached_input_per_m: null
-    output_per_m: null
+  gpt-5.6-luna:  # from the price table in Mo's Trading project (trading/ops/usage.py); check OpenAI's page
+    input_per_m: 0.20
+    cached_input_per_m: 0.02
+    output_per_m: 1.20

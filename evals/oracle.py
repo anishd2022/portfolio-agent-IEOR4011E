@@ -205,6 +205,220 @@ def macro_yoy(series: str, as_of: str) -> dict:
     raise LookupError(f"no 12-month pair for {series} as of {as_of}")
 
 
+# ----------------------------------------------------------------- round 2 question bank (evals/bank.py)
+#
+# Added for the ~1,000-question bank. Same rule as above: plain pandas on the frozen snapshots, no agent
+# tool imported. Conventions follow what each question asks; where a choice was needed it is written here
+# and in the bank's `convention` field.
+
+# Statement lines: the XBRL tags tried in order (first found wins) for the full fiscal year of the latest 10-K.
+LINE_TAGS = {
+    # Convention for the bank: the company's total. "Revenues" (total revenues, e.g. Walmart's includes membership
+    # income) before contract revenue; "CostOfRevenue" (the total) before narrower cost tags (Caterpillar also tags
+    # a $49m CostOfGoodsAndServicesSold). See evals/findings/bank_oracle_check.md.
+    "revenue": ("Revenues",) + tuple(t for t in REVENUE_TAGS if t != "Revenues") +
+               ("RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet"),
+    "net_income": ("NetIncomeLoss", "NetIncomeLossAvailableToCommonStockholdersBasic", "ProfitLoss"),
+    "operating_income": ("OperatingIncomeLoss",),
+    "eps_diluted": ("EarningsPerShareDiluted",),
+    "operating_cash_flow": ("NetCashProvidedByUsedInOperatingActivities",),
+    "interest_expense": ("InterestExpense",),
+    "cost_of_revenue": ("CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold", "CostOfServices"),
+    # balance sheet: instants at the fiscal year end
+    "total_assets": ("Assets",),
+    "total_liabilities": ("Liabilities",),
+    "stockholders_equity": ("StockholdersEquity",
+                            "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"),
+    "current_assets": ("AssetsCurrent",),
+    "current_liabilities": ("LiabilitiesCurrent",),
+    "cash": ("CashAndCashEquivalentsAtCarryingValue",
+             "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"),
+    "total_debt": ("LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
+                   "LongTermDebtAndCapitalLeaseObligations", "DebtLongtermAndShorttermCombinedAmount", "LongTermDebt"),
+}
+
+
+def annual_line(ticker: str, concept: str, as_of: str) -> dict:
+    """One statement line of the latest 10-K filed by as_of (full fiscal year, or the year-end balance)."""
+    return {**annual_fact(ticker, LINE_TAGS[concept], as_of), "concept": concept}
+
+
+# ratio -> (numerator line, denominator line). Balance-sheet denominators are year-end, not averages.
+RATIO_INPUTS = {
+    "gross_margin": None,
+    "operating_margin": ("operating_income", "revenue"),
+    "net_margin": ("net_income", "revenue"),
+    "roe": ("net_income", "stockholders_equity"),
+    "roa": ("net_income", "total_assets"),
+    "current_ratio": ("current_assets", "current_liabilities"),
+    "debt_to_equity": ("total_debt", "stockholders_equity"),
+    "interest_coverage": ("operating_income", "interest_expense"),
+}
+
+
+def ratio(ticker: str, ratio: str, as_of: str) -> dict:
+    """An accounting ratio from two lines of the same 10-K (gross margin has its own function above)."""
+    if ratio == "gross_margin":
+        rev, cost = annual_line(ticker, "revenue", as_of), annual_line(ticker, "cost_of_revenue", as_of)
+        return {**rev, "value": (rev["value"] - cost["value"]) / rev["value"], "concept": ratio,
+                "inputs": {"revenue": rev["value"], "cost_of_revenue": cost["value"]}}
+    top, bottom = RATIO_INPUTS[ratio]
+    a, b = annual_line(ticker, top, as_of), annual_line(ticker, bottom, as_of)
+    if not b["value"]:
+        raise LookupError(f"{ticker} {bottom} is zero")
+    return {**a, "value": a["value"] / b["value"], "inputs": {top: a["value"], bottom: b["value"]}, "concept": ratio}
+
+
+def _closes(tickers: list[str], as_of: str, years: float) -> pd.DataFrame:
+    """Adjusted closes on days every ticker traded, from (as_of - years calendar years) to as_of, both inclusive.
+    Convention: calendar years back from as_of (DateOffset), the first close on or after that date included."""
+    p = _prices()
+    stop = pd.Timestamp(as_of)
+    begin = stop - pd.DateOffset(years=int(years)) if float(years).is_integer() else \
+        stop - pd.Timedelta(days=round(365.25 * years))
+    wide = (p[p.ticker.isin(tickers) & (p.date <= stop)]
+            .pivot(index="date", columns="ticker", values="close").sort_index())
+    wide = wide[list(tickers)].dropna()
+    wide = wide[wide.index >= begin]
+    if len(wide) < 3:
+        raise LookupError(f"too few common closes for {tickers} in {years}y to {as_of}")
+    return wide
+
+
+def stat(ticker: str, metric: str, as_of: str, years: float = 1.0) -> dict:
+    """total_return (first to last close), annualized_volatility (daily std x sqrt 252), sharpe (risk-free 0),
+    max_drawdown (negative fraction), beta (to SPY, on common days)."""
+    if metric == "beta":
+        wide = _closes([ticker, "SPY"], as_of, years)
+        r = wide.pct_change().dropna()
+        cov = np.cov(r[ticker], r["SPY"], ddof=1)
+        return {"value": float(cov[0, 1] / cov[1, 1]), "observations": int(len(r)),
+                "date": str(wide.index[-1].date())}
+    close = _closes([ticker], as_of, years)[ticker]
+    r = close.pct_change().dropna()
+    if metric == "total_return":
+        value = close.iloc[-1] / close.iloc[0] - 1
+    elif metric == "annualized_volatility":
+        value = r.std(ddof=1) * np.sqrt(252)
+    elif metric == "sharpe":
+        value = r.mean() * 252 / (r.std(ddof=1) * np.sqrt(252))
+    elif metric == "max_drawdown":
+        value = (close / close.cummax() - 1).min()
+    else:
+        raise ValueError(metric)
+    return {"value": float(value), "observations": int(len(r)), "date": str(close.index[-1].date())}
+
+
+def pair_correlation(a: str, b: str, as_of: str, years: float = 1.0) -> dict:
+    r = _closes([a, b], as_of, years).pct_change().dropna()
+    return {"value": float(np.corrcoef(r[a], r[b])[0, 1]), "observations": int(len(r))}
+
+
+def portfolio_tail(weights: dict[str, float], as_of: str, years: float = 5.0, confidence: float = 0.95,
+                   horizon: int = 1, measure: str = "var", notional: float | None = None) -> dict:
+    """Historical VaR or CVaR of a daily-rebalanced portfolio, as a positive loss (fraction, or dollars with a
+    notional). A multi-day horizon uses overlapping compounded windows of daily portfolio returns."""
+    names = list(weights)
+    r = _closes(names, as_of, years).pct_change().dropna()
+    port = pd.Series(r[names].to_numpy() @ np.array([weights[n] for n in names]), index=r.index)
+    if horizon > 1:
+        port = (np.log1p(port).rolling(horizon).sum()).dropna().pipe(np.expm1)
+    cut = np.quantile(port, 1 - confidence)
+    value = -cut if measure == "var" else -port[port <= cut].mean()
+    if notional:
+        value = value * notional
+    return {"value": float(value), "observations": int(len(port))}
+
+
+def scenario_return(weights: dict[str, float], start: str, end: str, as_of: str) -> dict:
+    """Buy-and-hold return of each position from its first close on/after start to its last close on/before end,
+    combined at the given weights."""
+    p = _prices()
+    total = 0.0
+    for name, w in weights.items():
+        s = p[(p.ticker == name) & (p.date >= pd.Timestamp(start)) & (p.date <= pd.Timestamp(end))].sort_values("date")
+        if s.empty or p[p.ticker == name].date.min() > pd.Timestamp(start) + pd.Timedelta(days=5):
+            raise LookupError(f"no history for {name} over {start}..{end}")
+        total += w * (s.close.iloc[-1] / s.close.iloc[0] - 1)
+    return {"value": float(total)}
+
+
+def macro_change(series: str, as_of: str, years: int = 1) -> dict:
+    """Latest known level minus the level `years` earlier (last observation on or before that date), same vintage,
+    in percentage points."""
+    rows = _vintage(series, as_of).set_index("date")["value"]
+    last_date = rows.index.max()
+    prior = rows[rows.index <= last_date - pd.DateOffset(years=years)]
+    if prior.empty:
+        raise LookupError(f"no {series} {years}y before {last_date.date()}")
+    return {"value": float(rows[last_date] - prior.iloc[-1]), "date": str(last_date.date()),
+            "prior_date": str(prior.index[-1].date()), "units": "percentage points"}
+
+
+def ytd_return(ticker: str, as_of: str) -> dict:
+    """Year-to-date: last close of the prior calendar year to the last close on or before as_of."""
+    p = _prices()
+    stop = pd.Timestamp(as_of)
+    s = p[(p.ticker == ticker) & (p.date <= stop)].sort_values("date")
+    base = s[s.date < pd.Timestamp(year=stop.year, month=1, day=1)]
+    if base.empty:
+        raise LookupError(f"no {ticker} close before {stop.year}")
+    return {"value": float(s.close.iloc[-1] / base.close.iloc[-1] - 1), "date": str(s.date.iloc[-1].date())}
+
+
+def portfolio_vol(weights: dict[str, float], as_of: str, years: float = 5.0) -> dict:
+    names = list(weights)
+    r = _closes(names, as_of, years).pct_change().dropna()
+    w = np.array([weights[n] for n in names])
+    return {"value": float(np.sqrt(w @ r[names].cov().to_numpy() @ w) * np.sqrt(252))}
+
+
+def factor_impact(weights: dict[str, float], factor: str, shock: float, as_of: str, years: float = 5.0) -> dict:
+    """Sum over positions of weight x OLS beta to the factor's daily returns x shock (a linear, one-day estimate)."""
+    names = list(dict.fromkeys(list(weights) + [factor]))
+    r = _closes(names, as_of, years).pct_change().dropna()
+    x = r[factor].to_numpy()
+    total = 0.0
+    for name, w in weights.items():
+        beta = np.cov(r[name].to_numpy(), x, ddof=1)[0, 1] / np.var(x, ddof=1)
+        total += w * beta * shock
+    return {"value": float(total)}
+
+
+def price_multiple(ticker: str, value: float, as_of: str) -> dict:
+    """Price on as_of divided by a per-share figure the question supplies."""
+    price = close_on(ticker, as_of)
+    return {"value": price["value"] / value, "inputs": {"price": price, "supplied": value}}
+
+
+def gdp_qoq_annualized(as_of: str, series: str = "GDPC1") -> dict:
+    rows = _vintage(series, as_of).set_index("date")["value"]
+    last, prev = rows.iloc[-1], rows.iloc[-2]
+    return {"value": float(((last / prev) ** 4 - 1) * 100), "date": str(rows.index[-1].date()), "units": "percent"}
+
+
+def revenue_growth(ticker: str, as_of: str) -> dict:
+    """Latest 10-K revenue over the revenue in the prior fiscal year's own 10-K, minus one."""
+    cur = annual_line(ticker, "revenue", as_of)
+    f = _filings()
+    prior = f[(f.ticker == ticker) & (f.form == "10-K") & (f.fiscal_year == cur["fiscal_year"] - 1)
+              & (f.filing_date <= as_of)]
+    if prior.empty:
+        raise LookupError(f"no prior-year 10-K for {ticker}")
+    filing = prior.sort_values("filing_date").iloc[-1]
+    facts = _facts()
+    facts = facts[(facts.accession == filing.accession) & (facts.period_end == filing.period_of_report)]
+    for tag in LINE_TAGS["revenue"]:
+        rows = facts[facts.tag == tag]
+        if rows.period_start.notna().any():
+            days = (pd.to_datetime(rows.period_end) - pd.to_datetime(rows.period_start)).dt.days
+            rows = rows[(days > 330) & (days < 380)]
+        if not rows.empty:
+            prev = float(rows.value.iloc[0])
+            return {**cur, "value": cur["value"] / prev - 1, "inputs": {"revenue": cur["value"], "prior_revenue": prev}}
+    raise LookupError(f"no prior-year revenue for {ticker}")
+
+
 # ----------------------------------------------------------------- CLI
 
 @lru_cache(maxsize=None)

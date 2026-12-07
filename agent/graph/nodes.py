@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Callable
 
+from agent import telemetry
 from agent.contract import Gap, Request, Result
 
 Handler = Callable[[Request], Result]
@@ -58,7 +59,7 @@ def make_agent_node(name: str, handler: Handler):
         return {"results": {name: fresh}}
 
     node.__name__ = f"run_{name}"
-    return node
+    return telemetry.tagged(name, node)
 
 
 def _keep_prior(prior: dict, fresh: dict) -> dict:

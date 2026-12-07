@@ -255,6 +255,15 @@ def config_env(config_id: str):
 
 # ---------------------------------------------------------------- main
 
+_DEADLINE: float | None = None  # --stop-after: no new runs after this time.monotonic() value
+
+
+def _past_deadline() -> str | None:
+    if _DEADLINE is not None and time.monotonic() > _DEADLINE:
+        return "the --stop-after time was reached (runs in flight finished)"
+    return None
+
+
 def execute(configs, items, trials, out_dir: Path, concurrency: int, timeout: float, budget: Budget | None = None) -> Path:
     """Runs are never abandoned mid-flight (a running thread cannot be killed safely, and its tokens
     would go unrecorded). A run longer than `timeout` seconds is kept and flagged over_timeout.
@@ -276,7 +285,7 @@ def execute(configs, items, trials, out_dir: Path, concurrency: int, timeout: fl
             with config_env(config_id), ThreadPoolExecutor(max_workers=concurrency) as pool:
                 pending, queue, done_n = {}, list(todo), 0
                 while queue or pending:
-                    while queue and len(pending) < concurrency and not (stop := budget.exhausted()):
+                    while queue and len(pending) < concurrency and not (stop := budget.exhausted() or _past_deadline()):
                         item, t = queue.pop(0)
                         pending[pool.submit(run_one, config_id, item, t)] = (item, t)
                     if not pending:
@@ -404,10 +413,15 @@ def main() -> None:
     parser.add_argument("--sample", type=int, default=None,
                         help="a stratified random sample of this many items (by category, at least one per category)")
     parser.add_argument("--seed", type=int, default=11, help="seed for --sample")
+    parser.add_argument("--stop-after", type=float, default=None,
+                        help="seconds after which no new run starts (runs in flight finish); repeat the command to resume")
     add_budget_arguments(parser)
     args = parser.parse_args()
 
     loop._load_env()
+    if args.stop_after:
+        global _DEADLINE
+        _DEADLINE = time.monotonic() + args.stop_after
     if args.dry_run:
         from evals.fake import fake_dispatch
         global _dispatch

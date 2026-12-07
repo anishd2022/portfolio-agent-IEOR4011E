@@ -96,3 +96,19 @@ def test_quant_evaluation_questions_resolve_to_their_tickers():
         if not got:  # e.g. "Is my portfolio risky?" names no holdings: the user must give them
             continue
         assert got == set(row["tickers"]), row["id"]
+
+
+def test_short_company_names_and_lowercase_tickers_resolve():
+    from agent.coordinator.resolve import resolve
+    cases = {"What was Disney's net income?": "DIS", "Cisco: operating margin?": "CSCO",
+             "What did Exxon Mobil earn in diluted EPS?": "XOM", "Costco: Sharpe ratio over five years?": "COST",
+             "what was nvda revenue last year": "NVDA", "what was Wallmart revenue last year": "WMT",
+             "what was P&G revenue last year": "PG", "Pepsi's net margin?": "PEP"}
+    for question, ticker in cases.items():
+        assert ticker in resolve(question).symbols, question
+
+
+def test_lowercase_english_words_still_need_a_capital():
+    from agent.coordinator.resolve import resolve
+    for question in ("what was cat revenue last year", "what did it cost last year", "is apple pie a stock"):
+        assert not resolve(question).symbols, question

@@ -1,5 +1,9 @@
 """Wire the pipeline: coordinator -> planned subagents in parallel -> validator -> compiler -> answer.
 
+A price multiple is planned as two steps before anyone runs. The first step's agents
+come back to the coordinator, which gives Quant the filing figure. The validator sees
+the finished steps once. It does not sit between them.
+
 The validator checks every result (agent/graph/validator.py). When a check fails that
 another round could fix, it sends feedback back to the coordinator, which re-plans and
 may call several agents. When feedback is empty, the compiler (agent/graph/compiler.py)
@@ -23,6 +27,7 @@ from typing import Callable
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from agent import telemetry
 from agent.coordinator.route import collapse_plan, remember
 from agent.graph import coordinator as coordinator_module
 from agent.graph.compiler import make_compiler
@@ -50,13 +55,13 @@ def build_graph(
     compiler = compiler or make_compiler()
 
     graph = StateGraph(PipelineState)
-    graph.add_node("coordinator", coordinate)
-    graph.add_node("validator", validate)
-    graph.add_node("compiler", compiler)
+    graph.add_node("coordinator", telemetry.tagged("coordinator", coordinate))
+    graph.add_node("validator", telemetry.tagged("validator", validate))
+    graph.add_node("compiler", telemetry.tagged("compiler", compiler))
     graph.add_node("record", record_turn)
     for name in AGENTS:
         graph.add_node(name, make_agent_node(name, handlers[name]))
-        graph.add_edge(name, "validator")
+        graph.add_conditional_edges(name, _after_agent, ["coordinator", "validator"])
     graph.add_edge("compiler", "record")
     graph.add_edge("record", END)
 
@@ -83,6 +88,8 @@ def record_turn(state: PipelineState) -> dict:
         ),
         "revisions": 0,
         "feedback": [],
+        "flow": [],
+        "returning": False,
     }
 
 
@@ -97,9 +104,30 @@ def _after_coordinator(state: PipelineState):
         return "validator" if revising else "record"
     plan = collapse_plan(state.get("plan") or [])
     if not plan:
-        return "validator" if revising else "record"
+        if revising or _has_results(state):
+            return "validator"
+        return "record"
     as_of = state.get("as_of")
-    return [Send(task["agent"], {"task": task, "as_of": as_of}) for task in plan]
+    results = state.get("results") or {}
+    sends = []
+    for task in plan:
+        payload = {"task": task, "as_of": as_of}
+        prior = results.get(task["agent"])
+        if isinstance(prior, dict):
+            payload["prior"] = prior
+        sends.append(Send(task["agent"], payload))
+    return sends
+
+
+def _after_agent(state: PipelineState):
+    """Come back to the coordinator only when it already planned a later step."""
+    if state.get("returning") and state.get("flow"):
+        return "coordinator"
+    return "validator"
+
+
+def _has_results(state: PipelineState) -> bool:
+    return any(name != "__reset__" for name in (state.get("results") or {}))
 
 
 def _after_validator(state: PipelineState):

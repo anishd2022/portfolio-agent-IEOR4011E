@@ -255,6 +255,15 @@ def config_env(config_id: str):
 
 # ---------------------------------------------------------------- main
 
+_DEADLINE: float | None = None  # --stop-after: no new runs after this time.monotonic() value
+
+
+def _past_deadline() -> str | None:
+    if _DEADLINE is not None and time.monotonic() > _DEADLINE:
+        return "the --stop-after time was reached (runs in flight finished)"
+    return None
+
+
 def execute(configs, items, trials, out_dir: Path, concurrency: int, timeout: float, budget: Budget | None = None) -> Path:
     """Runs are never abandoned mid-flight (a running thread cannot be killed safely, and its tokens
     would go unrecorded). A run longer than `timeout` seconds is kept and flagged over_timeout.
@@ -276,7 +285,7 @@ def execute(configs, items, trials, out_dir: Path, concurrency: int, timeout: fl
             with config_env(config_id), ThreadPoolExecutor(max_workers=concurrency) as pool:
                 pending, queue, done_n = {}, list(todo), 0
                 while queue or pending:
-                    while queue and len(pending) < concurrency and not (stop := budget.exhausted()):
+                    while queue and len(pending) < concurrency and not (stop := budget.exhausted() or _past_deadline()):
                         item, t = queue.pop(0)
                         pending[pool.submit(run_one, config_id, item, t)] = (item, t)
                     if not pending:
@@ -354,6 +363,37 @@ def one_formulation(items: list) -> list:
     return out
 
 
+def filter_items(items: list, where: list[str]) -> list:
+    """--where FIELD=VALUE filters on the question entry (dataset v3 fields: source, category, agent, disposition)."""
+    for cond in where:
+        field, _, value = cond.partition("=")
+        if value == "*":
+            items = [i for i in items if i.spec.get(field) not in (None, "", [])]
+        else:
+            items = [i for i in items if str(i.spec.get(field)) == value]
+    return items
+
+
+def stratified_sample(items: list, n: int, seed: int = 11) -> list:
+    """n items, allocated to categories in proportion to their size (at least one each), drawn with a fixed seed."""
+    import random
+    if n >= len(items):
+        return items
+    groups: dict[str, list] = {}
+    for item in items:
+        groups.setdefault(item.spec.get("category", "?"), []).append(item)
+    rng = random.Random(seed)
+    quota = {k: max(1, round(n * len(v) / len(items))) for k, v in groups.items()}
+    while sum(quota.values()) > n:  # trim the largest quotas first
+        k = max(quota, key=lambda c: (quota[c], c))
+        quota[k] -= 1
+    picked = []
+    for k in sorted(groups):
+        picked += rng.sample(groups[k], min(quota[k], len(groups[k])))
+    order = {id(i): pos for pos, i in enumerate(items)}
+    return sorted(picked, key=lambda i: order[id(i)])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--configs", nargs="*", default=PRIMARY, choices=sorted(CONFIGS))
@@ -367,10 +407,21 @@ def main() -> None:
     parser.add_argument("--project-trials", type=int, default=3, help="trials assumed in the pilot projection")
     parser.add_argument("--one-formulation", action="store_true", help="only the first formulation of each base question")
     parser.add_argument("--dry-run", action="store_true", help="scripted fake answers, no API calls: checks the harness only")
+    parser.add_argument("--where", nargs="*", default=[], metavar="FIELD=VALUE",
+                        help="keep items whose question entry has FIELD equal to VALUE (e.g. source=trading agent=quant); "
+                             "FIELD=* keeps items where the field is set")
+    parser.add_argument("--sample", type=int, default=None,
+                        help="a stratified random sample of this many items (by category, at least one per category)")
+    parser.add_argument("--seed", type=int, default=11, help="seed for --sample")
+    parser.add_argument("--stop-after", type=float, default=None,
+                        help="seconds after which no new run starts (runs in flight finish); repeat the command to resume")
     add_budget_arguments(parser)
     args = parser.parse_args()
 
     loop._load_env()
+    if args.stop_after:
+        global _DEADLINE
+        _DEADLINE = time.monotonic() + args.stop_after
     if args.dry_run:
         from evals.fake import fake_dispatch
         global _dispatch
@@ -384,6 +435,16 @@ def main() -> None:
     items = dataset.load(args.dataset, ids=(pilot_ids if args.pilot else args.items))
     if args.one_formulation:
         items = one_formulation(items)
+    items = filter_items(items, args.where)
+    if any(CONFIGS[c]["system"] == "specialist" for c in args.configs):
+        kept = [i for i in items if i.spec.get("agent")]
+        if len(kept) < len(items):
+            print(f"config S: kept the {len(kept)} items owned by one specialist (of {len(items)})")
+        items = kept
+    if args.sample:
+        items = stratified_sample(items, args.sample, args.seed)
+    if not items:
+        raise SystemExit("no items selected")
     trials = 1 if args.pilot else args.trials
     out_dir.mkdir(parents=True, exist_ok=True)
     meta(out_dir, args.configs, trials, args.dataset, dry_run=args.dry_run)

@@ -15,7 +15,7 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 DEFAULT = Path(__file__).resolve().parent / "dataset_v2.yaml"
 COMPLEXITIES = {"simple_fact", "single_domain_calc", "qualitative", "multi_domain_independent",
                 "multi_domain_dependent", "multi_domain_synthesis", "ambiguous_or_unsupported"}
-DISPOSITIONS = {"answer", "clarify", "refuse"}
+DISPOSITIONS = {"answer", "clarify", "refuse", "gap", "inform"}  # gap, inform: dataset v3 (bank)
 
 
 @dataclass

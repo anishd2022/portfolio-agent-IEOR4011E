@@ -1,0 +1,5078 @@
+[
+ {
+  "spec": "AAPL revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 478834000000.0,
+  "tool_value": 478834000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 158063000000.0,
+  "tool_value": 158063000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 8.98,
+  "tool_value": 8.98,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.48785591666423017,
+  "tool_value": 0.48785591666423017,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL operating_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.3300997840587761,
+  "tool_value": 0.3300997840587761,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.27603511864236874,
+  "tool_value": 0.27603511864236874,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.1505979656911629,
+  "tool_value": 0.1505979656911628,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL debt_to_equity",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.6968677794331493,
+  "tool_value": 0.6968677794331493,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.17915480895328,
+  "tool_value": 1.17915480895328,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL roa",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.3267226633180735,
+  "tool_value": 0.3267226633180735,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 716924000000.0,
+  "tool_value": 716924000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 77670000000.0,
+  "tool_value": 77670000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 7.17,
+  "tool_value": 7.17,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.5028566486824266,
+  "tool_value": 0.5028566486824266,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN operating_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.11155296795755199,
+  "tool_value": 0.11155296795755199,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.12377754683294695,
+  "tool_value": 0.12377754683294695,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN current_ratio",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.0508153482718285,
+  "tool_value": 1.0508153482718285,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN debt_to_equity",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.16745770133677157,
+  "tool_value": 0.16745770133677157,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.1889482198679041,
+  "tool_value": 0.1889482198679041,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN roa",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.09494622525493801,
+  "tool_value": 0.09494622525493801,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 89463000000.0,
+  "tool_value": 89463000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 4281000000.0,
+  "tool_value": 4281000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.04794160714485318,
+  "tool_value": 0.04794160714485318,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.024982394956574228,
+  "tool_value": 0.024982394956574228,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.3449644451794278,
+  "tool_value": 0.3449644451794278,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.4097909790979098,
+  "tool_value": 0.4097909790979098,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 67589000000.0,
+  "tool_value": 67589000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 8884000000.0,
+  "tool_value": 8884000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 11151000000.0,
+  "tool_value": 11151000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.33788042432940274,
+  "tool_value": 0.33788042432940274,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT operating_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.16498246756128956,
+  "tool_value": 0.16498246756128956,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.1314415067540576,
+  "tool_value": 0.1314415067540576,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT current_ratio",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.4356638765796816,
+  "tool_value": 1.4356638765796816,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.4167370297401257,
+  "tool_value": 0.4167370297401257,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT roa",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.0901151290764315,
+  "tool_value": 0.0901151290764315,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 9226000000.0,
+  "tool_value": 9226000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 11685000000.0,
+  "tool_value": 11685000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 20.76,
+  "tool_value": 20.76,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST interest_expense",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 145000000.0,
+  "tool_value": 145000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.12823515440996985,
+  "tool_value": 0.12823515440996985,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.03043337709546963,
+  "tool_value": 0.03043337709546963,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST current_ratio",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.0598380050964689,
+  "tool_value": 1.0598380050964689,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST roa",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.1036105339996631,
+  "tool_value": 0.1036105339996631,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST interest_coverage",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 80.58620689655173,
+  "tool_value": 80.58620689655173,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 63325000000.0,
+  "tool_value": 63325000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 15368000000.0,
+  "tool_value": 15368000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 3.33,
+  "tool_value": 3.33,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.645242795104619,
+  "tool_value": 0.645242795104619,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO operating_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.24268456375838926,
+  "tool_value": 0.24268456375838926,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.20950651401500198,
+  "tool_value": 0.20950651401500198,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO debt_to_equity",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.454847369991051,
+  "tool_value": 0.454847369991051,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.2638361340359948,
+  "tool_value": 0.2638361340359948,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO roa",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.10233960983361232,
+  "tool_value": 0.10233960983361232,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DE revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 45684000000.0,
+  "tool_value": 45684000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DE net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 5027000000.0,
+  "tool_value": 5027000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DE eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 18.5,
+  "tool_value": 18.5,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DE revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.11663701755742906,
+  "tool_value": -0.11663701755742903,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 94425000000.0,
+  "tool_value": 94425000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 12404000000.0,
+  "tool_value": 12404000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 17551000000.0,
+  "tool_value": 17551000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 6.85,
+  "tool_value": 6.85,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS current_ratio",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.7103506820443768,
+  "tool_value": 0.7103506820443768,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS roa",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.06280061160221553,
+  "tool_value": 0.06280061160221553,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 402836000000.0,
+  "tool_value": 402836000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 132170000000.0,
+  "tool_value": 132170000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 129039000000.0,
+  "tool_value": 129039000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 10.81,
+  "tool_value": 10.81,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.3280987796522654,
+  "tool_value": 0.3280987796522654,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.1509008108154437,
+  "tool_value": 0.15090081081544376,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG current_ratio",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 2.005333592875566,
+  "tool_value": 2.005333592875566,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG debt_to_equity",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.1182016302842763,
+  "tool_value": 0.1182016302842763,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.3182786895115167,
+  "tool_value": 0.3182786895115167,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 164683000000.0,
+  "tool_value": 164683000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 14156000000.0,
+  "tool_value": 14156000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 20890000000.0,
+  "tool_value": 20890000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 14.23,
+  "tool_value": 14.23,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.33315521334928316,
+  "tool_value": 0.33315521334928316,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD operating_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.12684976591390731,
+  "tool_value": 0.12684976591390731,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.08595908503002739,
+  "tool_value": 0.08595908503002739,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD debt_to_equity",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 3.616717396394287,
+  "tool_value": 3.616717396394287,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.1048154218371966,
+  "tool_value": 1.1048154218371966,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD roa",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.13469717874304202,
+  "tool_value": 0.13469717874304202,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 94193000000.0,
+  "tool_value": 94193000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 11.03,
+  "tool_value": 11.03,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.6787871710212011,
+  "tool_value": 0.6787871710212011,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.2845646704107524,
+  "tool_value": 0.2845646704107524,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.06048119251078021,
+  "tool_value": 0.06048119251078011,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ current_ratio",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.027676163027011,
+  "tool_value": 1.027676163027011,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ debt_to_equity",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.5081673697635632,
+  "tool_value": 0.5081673697635632,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.3287059746885117,
+  "tool_value": 0.3287059746885117,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ roa",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.13455147833944078,
+  "tool_value": 0.13455147833944078,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 182447000000.0,
+  "tool_value": 182447000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 57048000000.0,
+  "tool_value": 57048000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 20.02,
+  "tool_value": 20.02,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.027546238933068956,
+  "tool_value": 0.027546238933069005,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM debt_to_equity",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.200773649562132,
+  "tool_value": 1.200773649562132,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.1574007140531622,
+  "tool_value": 0.1574007140531622,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 47941000000.0,
+  "tool_value": 47941000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 13107000000.0,
+  "tool_value": 13107000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 13762000000.0,
+  "tool_value": 13762000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 3.04,
+  "tool_value": 3.04,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO interest_expense",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 1654000000.0,
+  "tool_value": 1654000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.6162574831563797,
+  "tool_value": 0.6162574831563797,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO operating_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.28706117936630443,
+  "tool_value": 0.28706117936630443,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.2733985523873094,
+  "tool_value": 0.2733985523873094,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.018699135164998548,
+  "tool_value": 0.018699135164998618,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.4074419472162641,
+  "tool_value": 0.4074419472162641,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO roa",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.1250477026408182,
+  "tool_value": 0.1250477026408182,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO interest_coverage",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 8.32043530834341,
+  "tool_value": 8.32043530834341,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 331839000000.0,
+  "tool_value": 331839000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 133749000000.0,
+  "tool_value": 133749000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 155237000000.0,
+  "tool_value": 155237000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 17.95,
+  "tool_value": 17.95,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.6794409337058032,
+  "tool_value": 0.6794409337058032,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT operating_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.4678081840892722,
+  "tool_value": 0.4678081840892722,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.4030538905915218,
+  "tool_value": 0.4030538905915218,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT current_ratio",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.2303272619576484,
+  "tool_value": 1.2303272619576484,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.30233483352811,
+  "tool_value": 0.30233483352811,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 46398000000.0,
+  "tool_value": 46398000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 3108000000.0,
+  "tool_value": 3108000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.06698564593301436,
+  "tool_value": 0.06698564593301436,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.0019218726381480256,
+  "tool_value": 0.0019218726381480921,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE current_ratio",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.9608671395552721,
+  "tool_value": 1.9608671395552721,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE debt_to_equity",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.5342751429532459,
+  "tool_value": 0.5342751429532459,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.20908173562058527,
+  "tool_value": 0.20908173562058527,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE roa",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.08091642801353814,
+  "tool_value": 0.08091642801353814,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 215938000000.0,
+  "tool_value": 215938000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 120067000000.0,
+  "tool_value": 120067000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 130387000000.0,
+  "tool_value": 130387000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 4.9,
+  "tool_value": 4.9,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.7106808435754708,
+  "tool_value": 0.7106808435754708,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA operating_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.6038168363141272,
+  "tool_value": 0.6038168363141272,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.6547353579009478,
+  "tool_value": 0.654735357900948,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA current_ratio",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 3.905263812455306,
+  "tool_value": 3.905263812455306,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA debt_to_equity",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.05383583503398117,
+  "tool_value": 0.05383583503398117,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.7633333969089534,
+  "tool_value": 0.7633333969089534,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA roa",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.5805863551302447,
+  "tool_value": 0.5805863551302447,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 8240000000.0,
+  "tool_value": 8240000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 11498000000.0,
+  "tool_value": 11498000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 6.0,
+  "tool_value": 6.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.541485227575193,
+  "tool_value": 0.541485227575193,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.08772957146659568,
+  "tool_value": 0.08772957146659568,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.022546650118666633,
+  "tool_value": 0.022546650118666578,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP current_ratio",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.8530399218654621,
+  "tool_value": 0.8530399218654621,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.4038028030971283,
+  "tool_value": 0.4038028030971283,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP interest_coverage",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 10.256913470115968,
+  "tool_value": 10.256913470115968,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 7771000000.0,
+  "tool_value": 7771000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.36,
+  "tool_value": 1.36,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE interest_expense",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 2671000000.0,
+  "tool_value": 2671000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.7432525288035923,
+  "tool_value": 0.7432525288035923,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.12417903769635182,
+  "tool_value": 0.12417903769635182,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.0898630833988621,
+  "tool_value": 0.0898630833988621,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 87032000000.0,
+  "tool_value": 87032000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 16046000000.0,
+  "tool_value": 16046000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 19748000000.0,
+  "tool_value": 19748000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 6.62,
+  "tool_value": 6.62,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.18436896773600514,
+  "tool_value": 0.18436896773600514,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.03260405296378899,
+  "tool_value": 0.03260405296378909,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG current_ratio",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.6773143122964801,
+  "tool_value": 0.6773143122964801,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.29544659461250944,
+  "tool_value": 0.29544659461250944,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG roa",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.12682479588368728,
+  "tool_value": 0.12682479588368728,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 12056000000.0,
+  "tool_value": 12056000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 18964000000.0,
+  "tool_value": 18964000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 13.23,
+  "tool_value": 13.23,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH interest_expense",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 4002000000.0,
+  "tool_value": 4002000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.8868214144474459,
+  "tool_value": 0.8868214144474459,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH operating_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.04237130977038075,
+  "tool_value": 0.04237130977038075,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH debt_to_equity",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.7761114996503147,
+  "tool_value": 0.7761114996503147,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.12045159356579078,
+  "tool_value": 0.12045159356579078,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH roa",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.03894295838568904,
+  "tool_value": 0.03894295838568904,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 713163000000.0,
+  "tool_value": 713163000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 21893000000.0,
+  "tool_value": 21893000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 2.73,
+  "tool_value": 2.73,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.24926699786724774,
+  "tool_value": 0.24926699786724774,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.03069845182658102,
+  "tool_value": 0.03069845182658102,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.047252142117667706,
+  "tool_value": 0.04725214211766779,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT current_ratio",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.7897533242144247,
+  "tool_value": 0.7897533242144247,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT debt_to_equity",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.38312737785719303,
+  "tool_value": 0.38312737785719303,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XOM net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 28844000000.0,
+  "tool_value": 28844000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XOM eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 6.7,
+  "tool_value": 6.7,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XOM interest_expense",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 603000000.0,
+  "tool_value": 603000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XOM current_ratio",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.1527996681874741,
+  "tool_value": 1.1527996681874741,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XOM roe",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.11120106713546606,
+  "tool_value": 0.11120106713546606,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XOM roa",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.06424339614236714,
+  "tool_value": 0.06424339614236714,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "SPY total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.11236592559571124,
+  "tool_value": 0.11236592559571124,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "SPY max_drawdown 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.18755229084676683,
+  "tool_value": -0.18755229084676683,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "SPY sharpe 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.8504741962380808,
+  "tool_value": 0.8504741962380808,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "QQQ sharpe 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.6154201150463914,
+  "tool_value": 0.6154201150463914,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "IWM annualized_volatility 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.21154814454295826,
+  "tool_value": 0.21154814454295826,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "IWM max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.11125791245480621,
+  "tool_value": -0.11125791245480621,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "IWM max_drawdown 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.275030850623588,
+  "tool_value": -0.275030850623588,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "TLT annualized_volatility 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.1259833795096205,
+  "tool_value": 0.1259833795096205,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "TLT max_drawdown 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.16588012648623474,
+  "tool_value": -0.16588012648623474,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "TLT max_drawdown 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.4369652334917331,
+  "tool_value": -0.4369652334917331,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "TLT beta 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.19154481574270743,
+  "tool_value": 0.19154481574270743,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GLD annualized_volatility 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.19169658088584063,
+  "tool_value": 0.19169658088584063,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "EEM total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.11252262714907446,
+  "tool_value": 0.11252262714907446,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "EEM annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.26374235483635294,
+  "tool_value": 0.26374235483635294,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "EEM annualized_volatility 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.20317742657686752,
+  "tool_value": 0.20317742657686752,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "EEM max_drawdown 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.33217444906689,
+  "tool_value": -0.33217444906689,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "EEM beta 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.5033759350270335,
+  "tool_value": 1.5033759350270335,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "EEM beta 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.8043053941930857,
+  "tool_value": 0.8043053941930857,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HYG annualized_volatility 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.04828740846393076,
+  "tool_value": 0.04828740846393076,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HYG sharpe 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.4165399617946892,
+  "tool_value": 0.4165399617946892,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XLE max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.149762620323185,
+  "tool_value": -0.149762620323185,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XLE max_drawdown 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.20137287372824142,
+  "tool_value": -0.20137287372824142,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XLE sharpe 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.864229958702963,
+  "tool_value": 0.864229958702963,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XLK total_return 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.9176022605135681,
+  "tool_value": 0.9176022605135681,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "USO max_drawdown 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.36232197837113556,
+  "tool_value": -0.36232197837113556,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "USO beta 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -1.5043777483603649,
+  "tool_value": -1.5043777483603649,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "VNQ total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.11723275776840625,
+  "tool_value": 0.11723275776840625,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "VNQ total_return 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.44480993571037564,
+  "tool_value": 0.44480993571037564,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "VNQ annualized_volatility 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.1642530015299278,
+  "tool_value": 0.1642530015299278,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "VNQ beta 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.5325117180291665,
+  "tool_value": 0.5325117180291665,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "VNQ sharpe 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.8512636950726149,
+  "tool_value": 0.8512636950726149,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "VNQ sharpe 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.172710252817436,
+  "tool_value": 0.172710252817436,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "EFA total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.13267314500375105,
+  "tool_value": 0.13267314500375105,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "EFA total_return 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.659343839364795,
+  "tool_value": 0.659343839364795,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.09045894433502788,
+  "tool_value": 0.09045894433502788,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.34009539965705743,
+  "tool_value": 0.34009539965705743,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN beta 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.488187048944321,
+  "tool_value": 1.488187048944321,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN sharpe 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.42458243592209094,
+  "tool_value": 0.42458243592209094,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA total_return 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.1183320098444618,
+  "tool_value": -0.1183320098444618,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA total_return 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.20649883348827247,
+  "tool_value": -0.20649883348827247,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA max_drawdown 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.5029387685844777,
+  "tool_value": -0.5029387685844777,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.4778981973668698,
+  "tool_value": -0.4778981973668698,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT beta 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.8306689457645398,
+  "tool_value": 1.8306689457645398,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT sharpe 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.8545092284292161,
+  "tool_value": 0.8545092284292161,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST beta 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.18190304492013645,
+  "tool_value": -0.18190304492013645,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST sharpe 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.8139985301386067,
+  "tool_value": 0.8139985301386067,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.38669837585106315,
+  "tool_value": 0.38669837585106315,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO total_return 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.9483112926243109,
+  "tool_value": 0.9483112926243109,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO max_drawdown 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.2725671067417025,
+  "tool_value": -0.2725671067417025,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO max_drawdown 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.36675064384976985,
+  "tool_value": -0.36675064384976985,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO beta 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.8719753658966087,
+  "tool_value": 0.8719753658966087,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS total_return 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.29520039058972447,
+  "tool_value": -0.29520039058972447,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS max_drawdown 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.32860455479296913,
+  "tool_value": -0.32860455479296913,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS sharpe 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.5431719644133999,
+  "tool_value": 0.5431719644133999,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS sharpe 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.08927310299090242,
+  "tool_value": -0.08927310299090242,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.30235577438473427,
+  "tool_value": -0.30235577438473427,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG max_drawdown 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.44601849125421,
+  "tool_value": -0.44601849125421,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG beta 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.2574318204060713,
+  "tool_value": 1.2574318204060713,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG beta 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.112371785357793,
+  "tool_value": 1.112371785357793,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG sharpe 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.11287303608840939,
+  "tool_value": 0.11287303608840939,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG sharpe 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.9887079692552813,
+  "tool_value": 0.9887079692552813,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD annualized_volatility 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.23791791253953315,
+  "tool_value": 0.23791791253953315,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD beta 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.6793934353825509,
+  "tool_value": 0.6793934353825509,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.212398607211779,
+  "tool_value": 0.212398607211779,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ annualized_volatility 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.18101123411278283,
+  "tool_value": 0.18101123411278283,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ beta 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.06950379600464028,
+  "tool_value": -0.06950379600464028,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM total_return 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.3103229581664575,
+  "tool_value": 1.3103229581664575,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM annualized_volatility 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.2332047457079059,
+  "tool_value": 0.2332047457079059,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.15471726399798635,
+  "tool_value": -0.15471726399798635,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM sharpe 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.4295934986388388,
+  "tool_value": 1.4295934986388388,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO total_return 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.977823387905888,
+  "tool_value": 0.977823387905888,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.18880596437566693,
+  "tool_value": 0.18880596437566693,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO annualized_volatility 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.16878887942111834,
+  "tool_value": 0.16878887942111834,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO beta 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.23852810580579953,
+  "tool_value": 0.23852810580579953,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT total_return 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.6793618446791414,
+  "tool_value": 0.6793618446791414,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.30534783868103943,
+  "tool_value": -0.30534783868103943,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT max_drawdown 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.3714848923892754,
+  "tool_value": -0.3714848923892754,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT beta 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.0355728722776263,
+  "tool_value": 1.0355728722776263,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT beta 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.9884073960011756,
+  "tool_value": 0.9884073960011756,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.343009532579303,
+  "tool_value": -0.343009532579303,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.3652599578593527,
+  "tool_value": 0.3652599578593527,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA max_drawdown 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.36881026996644983,
+  "tool_value": -0.36881026996644983,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA sharpe 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.1276505812866067,
+  "tool_value": 1.1276505812866067,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP annualized_volatility 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.20350952085426896,
+  "tool_value": 0.20350952085426896,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.284387995398494,
+  "tool_value": 0.284387995398494,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.21688440942579268,
+  "tool_value": 0.21688440942579268,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE annualized_volatility 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.2410649224554003,
+  "tool_value": 0.2410649224554003,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE annualized_volatility 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.248658007045389,
+  "tool_value": 0.248658007045389,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE max_drawdown 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.28997065171990477,
+  "tool_value": -0.28997065171990477,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE max_drawdown 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.5896198935886816,
+  "tool_value": -0.5896198935886816,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE sharpe 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.3845814220598805,
+  "tool_value": 0.3845814220598805,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG total_return 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.30675791614397085,
+  "tool_value": 0.30675791614397085,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG max_drawdown 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.21153570025310175,
+  "tool_value": -0.21153570025310175,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG beta 5y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.27232505770333754,
+  "tool_value": 0.27232505770333754,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH sharpe 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.9239974727294504,
+  "tool_value": 0.9239974727294504,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH sharpe 3y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.011379990580743429,
+  "tool_value": -0.011379990580743429,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.23341506413434499,
+  "tool_value": -0.23341506413434499,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT beta 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.052399831915589196,
+  "tool_value": -0.052399831915589196,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT sharpe 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.9264080365448316,
+  "tool_value": 0.9264080365448316,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DGS10 level",
+  "oracle": "macro_level",
+  "as_of": "2026-11-10",
+  "oracle_value": 4.88,
+  "tool_value": 4.88,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DGS2 level",
+  "oracle": "macro_level",
+  "as_of": "2026-11-10",
+  "oracle_value": 4.56,
+  "tool_value": 4.56,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNRATE level",
+  "oracle": "macro_level",
+  "as_of": "2026-11-10",
+  "oracle_value": 4.1,
+  "tool_value": 4.1,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DFF level",
+  "oracle": "macro_level",
+  "as_of": "2026-11-10",
+  "oracle_value": 3.88,
+  "tool_value": 3.88,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO/PEP correlation 1y",
+  "oracle": "pair_correlation",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.6179506092778361,
+  "tool_value": 0.6179506092778357,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL/MSFT correlation 1y",
+  "oracle": "pair_correlation",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.16190487862788233,
+  "tool_value": 0.16190487862788228,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "SPY/TLT correlation 1y",
+  "oracle": "pair_correlation",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.2721664228593483,
+  "tool_value": 0.2721664228593482,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GLD/TLT correlation 1y",
+  "oracle": "pair_correlation",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.154790796739191,
+  "tool_value": 0.1547907967391909,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM/XLF correlation 1y",
+  "oracle": "pair_correlation",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.8069783572806591,
+  "tool_value": 0.8069783572806594,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA/QQQ correlation 1y",
+  "oracle": "pair_correlation",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.6667505799011882,
+  "tool_value": 0.6667505799011881,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD/WMT correlation 1y",
+  "oracle": "pair_correlation",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.36850638006797287,
+  "tool_value": 0.36850638006797304,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "EEM/EFA correlation 1y",
+  "oracle": "pair_correlation",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.7842825714299161,
+  "tool_value": 0.7842825714299161,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HYG/SPY correlation 1y",
+  "oracle": "pair_correlation",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.7410706582367171,
+  "tool_value": 0.7410706582367173,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XOM net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.08681728158729586,
+  "tool_value": 0.08681728158729586,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.5560253406070261,
+  "tool_value": 0.5560253406070261,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.14948697006392286,
+  "tool_value": -0.14948697006392286,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.20196712799949157,
+  "tool_value": -0.20196712799949157,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.293324715696913,
+  "tool_value": 0.293324715696913,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN operating_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 79975000000.0,
+  "tool_value": 79975000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.41075245792378,
+  "tool_value": 0.41075245792378,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.10143695387577889,
+  "tool_value": 0.10143695387577888,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.18199341406677394,
+  "tool_value": -0.18199341406677394,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 93925000000.0,
+  "tool_value": 93925000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.04774242143232987,
+  "tool_value": 0.04774242143232987,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.28031611850753657,
+  "tool_value": 0.28031611850753657,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.062345164737332315,
+  "tool_value": 0.062345164737332315,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.5238446283170894,
+  "tool_value": 0.5238446283170894,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.07867643728225082,
+  "tool_value": -0.07867643728225082,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 2.1,
+  "tool_value": 2.1,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.3853832073277675,
+  "tool_value": 0.3853832073277675,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.32957584677063884,
+  "tool_value": 0.32957584677063884,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.24953179107496523,
+  "tool_value": 0.24953179107496523,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.109591224616155,
+  "tool_value": -0.109591224616155,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XOM revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 332238000000.0,
+  "tool_value": 332238000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.23615585875028522,
+  "tool_value": 0.23615585875028522,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.1572428487530516,
+  "tool_value": -0.1572428487530516,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.23007780489447194,
+  "tool_value": 0.23007780489447194,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.11000458366791888,
+  "tool_value": -0.11000458366791888,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.17133582326705654,
+  "tool_value": 0.17133582326705654,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 132175000000.0,
+  "tool_value": 132175000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.026936749134766416,
+  "tool_value": 0.026936749134766416,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.26729450143165356,
+  "tool_value": -0.26729450143165356,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.10024991067607392,
+  "tool_value": 0.10024991067607392,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.27366344485787125,
+  "tool_value": 0.27366344485787125,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.2725671067417025,
+  "tool_value": -0.2725671067417025,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.3472840736173326,
+  "tool_value": 0.3472840736173326,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.1177498499664631,
+  "tool_value": 0.1177498499664631,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 13267000000.0,
+  "tool_value": 13267000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.29405619665698335,
+  "tool_value": -0.29405619665698335,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.03274249151628328,
+  "tool_value": 0.03274249151628328,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 62579000000.0,
+  "tool_value": 62579000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA operating_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.0478521847020556,
+  "tool_value": 0.0478521847020556,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.3517795493891913,
+  "tool_value": 0.3517795493891913,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.41403114506554056,
+  "tool_value": 0.41403114506554056,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 26804000000.0,
+  "tool_value": 26804000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.368149694087376,
+  "tool_value": 0.368149694087376,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.5965231508603998,
+  "tool_value": 0.5965231508603998,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.016952363102620938,
+  "tool_value": -0.016952363102620938,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD revenue growth",
+  "oracle": "revenue_growth",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.032404679213109855,
+  "tool_value": 0.03240467921310982,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.2654292209448498,
+  "tool_value": -0.2654292209448498,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.19282099583856827,
+  "tool_value": 0.19282099583856827,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA max_drawdown 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.3371405772935905,
+  "tool_value": -0.3371405772935905,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.20292854714033579,
+  "tool_value": 0.20292854714033579,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT eps_diluted",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 18.81,
+  "tool_value": 18.81,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP annualized_volatility 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.21641548591106205,
+  "tool_value": 0.21641548591106205,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA net_income",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 2235000000.0,
+  "tool_value": 2235000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD total_return 1y",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.02561916425448374,
+  "tool_value": -0.02561916425448374,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT operating_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.041820733829433104,
+  "tool_value": 0.041820733829433104,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG operating_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.32032638592380025,
+  "tool_value": 0.32032638592380025,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE gross_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.42913487650329757,
+  "tool_value": 0.42913487650329757,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.31268258727192005,
+  "tool_value": 0.31268258727192005,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS operating_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.18587238549113053,
+  "tool_value": 0.18587238549113053,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG operating_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.22690504641970768,
+  "tool_value": 0.22690504641970768,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DE net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.1100385255231591,
+  "tool_value": 0.1100385255231591,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS net_margin",
+  "oracle": "ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.1313635160180037,
+  "tool_value": 0.1313635160180037,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.024706973019592137,
+  "tool_value": 0.024706973019592137,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.023301136190263565,
+  "tool_value": 0.023301136190263565,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01800914200993681,
+  "tool_value": 0.01800914200993681,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.015930686815254107,
+  "tool_value": 0.015930686815254107,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.009010762188811692,
+  "tool_value": 0.009010762188811692,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.02412292457417216,
+  "tool_value": 0.02412292457417216,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.027282438813840848,
+  "tool_value": 0.027282438813840848,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01971372745007517,
+  "tool_value": 0.01971372745007517,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01882294203044166,
+  "tool_value": 0.01882294203044166,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.026645016764331442,
+  "tool_value": 0.026645016764331442,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.024283532442466334,
+  "tool_value": 0.024283532442466334,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio taper_tantrum_2013",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.06679205042840906,
+  "tool_value": -0.06679205042840906,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.022135894069448884,
+  "tool_value": 0.022135894069448884,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.020049003437607047,
+  "tool_value": 0.020049003437607047,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.03286616630765019,
+  "tool_value": 0.03286616630765019,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01533328558887815,
+  "tool_value": 0.01533328558887815,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.008490379858499734,
+  "tool_value": 0.008490379858499734,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.011350712491355804,
+  "tool_value": 0.011350712491355804,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.011422036522116723,
+  "tool_value": 0.011422036522116723,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.03280531985804274,
+  "tool_value": 0.03280531985804274,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.014026802300110877,
+  "tool_value": 0.014026802300110877,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio rates_2022",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.22646568018058527,
+  "tool_value": -0.22646568018058527,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.015518516274535505,
+  "tool_value": 0.015518516274535505,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.014962321176056146,
+  "tool_value": 0.014962321176056146,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.017187472516445715,
+  "tool_value": 0.017187472516445715,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.0163401985048977,
+  "tool_value": 0.0163401985048977,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01193946633285544,
+  "tool_value": 0.01193946633285544,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio gfc_2008",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.042068332786617646,
+  "tool_value": -0.042068332786617646,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio gfc_2008",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.021698631693189113,
+  "tool_value": -0.021698631693189113,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.011516666329574633,
+  "tool_value": 0.011516666329574633,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01291494689963419,
+  "tool_value": 0.01291494689963419,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.020556550281948725,
+  "tool_value": 0.020556550281948725,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio rates_2022",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.016049759351923834,
+  "tool_value": -0.016049759351923834,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.0247715619934529,
+  "tool_value": 0.0247715619934529,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01743394221814661,
+  "tool_value": 0.01743394221814661,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio rates_2022",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.24085044075389872,
+  "tool_value": -0.24085044075389872,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.017656005936493423,
+  "tool_value": 0.017656005936493423,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.014627380042107419,
+  "tool_value": 0.014627380042107419,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.02407866643619416,
+  "tool_value": 0.02407866643619416,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.017225651288984182,
+  "tool_value": 0.017225651288984182,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.013070980861253396,
+  "tool_value": 0.013070980861253396,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01929981064426428,
+  "tool_value": 0.01929981064426428,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.02371881697993,
+  "tool_value": 0.02371881697993,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.014480604458811658,
+  "tool_value": 0.014480604458811658,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.017513181818669482,
+  "tool_value": 0.017513181818669482,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.012873717621943863,
+  "tool_value": 0.012873717621943863,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.031543279648847566,
+  "tool_value": 0.031543279648847566,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.019169690657904206,
+  "tool_value": 0.019169690657904206,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.014980647903703334,
+  "tool_value": 0.014980647903703334,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01816547519116933,
+  "tool_value": 0.01816547519116933,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.027133542331588104,
+  "tool_value": 0.027133542331588104,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio covid_2020",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.05564856575985952,
+  "tool_value": 0.05564856575985952,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.011245169466408533,
+  "tool_value": 0.011245169466408533,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.02108813988568573,
+  "tool_value": 0.02108813988568573,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.013020124659349663,
+  "tool_value": 0.013020124659349663,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.012054774468105451,
+  "tool_value": 0.012054774468105451,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio taper_tantrum_2013",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.12539974450784372,
+  "tool_value": -0.12539974450784372,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.02361908241514822,
+  "tool_value": 0.02361908241514822,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.023884000152000193,
+  "tool_value": 0.023884000152000193,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.013451109360276851,
+  "tool_value": 0.013451109360276851,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio covid_2020",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.30805253008931566,
+  "tool_value": -0.30805253008931566,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.030374632058281295,
+  "tool_value": 0.030374632058281295,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.019392208050684548,
+  "tool_value": 0.019392208050684548,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.027128097376252613,
+  "tool_value": 0.027128097376252613,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.015999874456893045,
+  "tool_value": 0.015999874456893045,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.026497049341754057,
+  "tool_value": 0.026497049341754057,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio gfc_2008",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.1581255471890977,
+  "tool_value": 0.1581255471890977,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.009599038440930395,
+  "tool_value": 0.009599038440930395,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio gfc_2008",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.40808072765997233,
+  "tool_value": -0.40808072765997233,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio taper_tantrum_2013",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.06380223399010357,
+  "tool_value": -0.06380223399010357,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01365773123410847,
+  "tool_value": 0.01365773123410847,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio gfc_2008",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.4347248894798782,
+  "tool_value": -0.4347248894798782,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.014468716369427212,
+  "tool_value": 0.014468716369427212,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.010507133065362401,
+  "tool_value": 0.010507133065362401,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.02055525377775751,
+  "tool_value": 0.02055525377775751,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio covid_2020",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.058900184122173196,
+  "tool_value": -0.058900184122173196,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio gfc_2008",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.2828723588760025,
+  "tool_value": -0.2828723588760025,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio taper_tantrum_2013",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.07952607074578755,
+  "tool_value": -0.07952607074578755,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.009684861705955245,
+  "tool_value": 0.009684861705955245,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01343560401250313,
+  "tool_value": 0.01343560401250313,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.017286813279686862,
+  "tool_value": 0.017286813279686862,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01138897743111544,
+  "tool_value": 0.01138897743111544,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio taper_tantrum_2013",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.1102377917153968,
+  "tool_value": -0.1102377917153968,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.013132203859666326,
+  "tool_value": 0.013132203859666326,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.024723369672518595,
+  "tool_value": 0.024723369672518595,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio taper_tantrum_2013",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.05965810774664829,
+  "tool_value": -0.05965810774664829,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.028891456958349455,
+  "tool_value": 0.028891456958349455,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio gfc_2008",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.16464965459817446,
+  "tool_value": -0.16464965459817446,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.008008925757575043,
+  "tool_value": 0.008008925757575043,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio covid_2020",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.2605691833349433,
+  "tool_value": -0.2605691833349433,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.02880909690636598,
+  "tool_value": 0.02880909690636598,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01575333031017775,
+  "tool_value": 0.01575333031017775,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.012914375882313846,
+  "tool_value": 0.012914375882313846,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.02249343746012573,
+  "tool_value": 0.02249343746012573,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio rates_2022",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.2526668256311451,
+  "tool_value": 0.2526668256311451,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01605842323349011,
+  "tool_value": 0.01605842323349011,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio cvar",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.0201076870749899,
+  "tool_value": 0.0201076870749899,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio covid_2020",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.2907302047801754,
+  "tool_value": -0.2907302047801754,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "portfolio var",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.01735420737587886,
+  "tool_value": 0.01735420737587886,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP net_income",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 9578000000.0,
+  "tool_value": 9578000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DE revenue",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 51716000000.0,
+  "tool_value": 51716000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": -2222000000.0,
+  "tool_value": -2222000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DE net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 7100000000.0,
+  "tool_value": 7100000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DE net_income",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 7100000000.0,
+  "tool_value": 7100000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ revenue",
+  "oracle": "annual_line",
+  "as_of": "2024-03-28",
+  "oracle_value": 85159000000.0,
+  "tool_value": 85159000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT revenue",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 245122000000.0,
+  "tool_value": 245122000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE net_income",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 5700000000.0,
+  "tool_value": 5700000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XOM net_income",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 33680000000.0,
+  "tool_value": 33680000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-03-28",
+  "oracle_value": 15143000000.0,
+  "tool_value": 15143000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG revenue",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 84039000000.0,
+  "tool_value": 84039000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 88136000000.0,
+  "tool_value": 88136000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS net_income",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 4972000000.0,
+  "tool_value": 4972000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DE revenue",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 51716000000.0,
+  "tool_value": 51716000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT revenue",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 680985000000.0,
+  "tool_value": 680985000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 14879000000.0,
+  "tool_value": 14879000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG net_income",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 14879000000.0,
+  "tool_value": 14879000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG revenue",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 350018000000.0,
+  "tool_value": 350018000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-03-28",
+  "oracle_value": 35153000000.0,
+  "tool_value": 35153000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE revenue",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 51362000000.0,
+  "tool_value": 51362000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 15143000000.0,
+  "tool_value": 15143000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST revenue",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 254453000000.0,
+  "tool_value": 254453000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 2119000000.0,
+  "tool_value": 2119000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XOM revenue",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 349585000000.0,
+  "tool_value": 349585000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD revenue",
+  "oracle": "annual_line",
+  "as_of": "2024-03-28",
+  "oracle_value": 152669000000.0,
+  "tool_value": 152669000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ revenue",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 85159000000.0,
+  "tool_value": 85159000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA revenue",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 60922000000.0,
+  "tool_value": 60922000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 5700000000.0,
+  "tool_value": 5700000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 7367000000.0,
+  "tool_value": 7367000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM revenue",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 158104000000.0,
+  "tool_value": 158104000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA revenue",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 130497000000.0,
+  "tool_value": 130497000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT revenue",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 64809000000.0,
+  "tool_value": 64809000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-03-28",
+  "oracle_value": 22381000000.0,
+  "tool_value": 22381000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-03-28",
+  "oracle_value": 30425000000.0,
+  "tool_value": 30425000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN net_income",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 59248000000.0,
+  "tool_value": 59248000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS revenue",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 91361000000.0,
+  "tool_value": 91361000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 4972000000.0,
+  "tool_value": 4972000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 49552000000.0,
+  "tool_value": 49552000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD revenue",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 159514000000.0,
+  "tool_value": 159514000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT net_income",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 88136000000.0,
+  "tool_value": 88136000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 9074000000.0,
+  "tool_value": 9074000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 93736000000.0,
+  "tool_value": 93736000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH net_income",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 14405000000.0,
+  "tool_value": 14405000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP net_income",
+  "oracle": "annual_line",
+  "as_of": "2024-03-28",
+  "oracle_value": 9074000000.0,
+  "tool_value": 9074000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE net_income",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 8031000000.0,
+  "tool_value": 8031000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP revenue",
+  "oracle": "annual_line",
+  "as_of": "2024-03-28",
+  "oracle_value": 91471000000.0,
+  "tool_value": 91471000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP revenue",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 91471000000.0,
+  "tool_value": 91471000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD revenue",
+  "oracle": "annual_line",
+  "as_of": "2024-12-31",
+  "oracle_value": 152669000000.0,
+  "tool_value": 152669000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST revenue",
+  "oracle": "annual_line",
+  "as_of": "2025-06-30",
+  "oracle_value": 254453000000.0,
+  "tool_value": 254453000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "USO total_return 1y",
+  "oracle": "stat",
+  "as_of": "2024-03-28",
+  "oracle_value": 0.2196746651399175,
+  "tool_value": 0.2196746651399175,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "QQQ total_return 1y",
+  "oracle": "stat",
+  "as_of": "2025-06-30",
+  "oracle_value": 0.1511318495240186,
+  "tool_value": 0.1511318495240186,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "EFA total_return 1y",
+  "oracle": "stat",
+  "as_of": "2024-03-28",
+  "oracle_value": 0.18480599418194288,
+  "tool_value": 0.18480599418194288,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "VNQ total_return 1y",
+  "oracle": "stat",
+  "as_of": "2025-06-30",
+  "oracle_value": 0.11498715225112832,
+  "tool_value": 0.11498715225112832,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "TLT total_return 1y",
+  "oracle": "stat",
+  "as_of": "2025-06-30",
+  "oracle_value": 0.019754921078095844,
+  "tool_value": 0.019754921078095844,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "VNQ total_return 1y",
+  "oracle": "stat",
+  "as_of": "2024-12-31",
+  "oracle_value": 0.0391788655769707,
+  "tool_value": 0.0391788655769707,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "USO total_return 1y",
+  "oracle": "stat",
+  "as_of": "2023-06-30",
+  "oracle_value": -0.2090852464978149,
+  "tool_value": -0.2090852464978149,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "SPY total_return 1y",
+  "oracle": "stat",
+  "as_of": "2024-03-28",
+  "oracle_value": 0.34136654356058593,
+  "tool_value": 0.34136654356058593,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "TLT total_return 1y",
+  "oracle": "stat",
+  "as_of": "2024-12-31",
+  "oracle_value": -0.07519973689980397,
+  "tool_value": -0.07519973689980397,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "EEM total_return 1y",
+  "oracle": "stat",
+  "as_of": "2024-03-28",
+  "oracle_value": 0.0813846644487497,
+  "tool_value": 0.0813846644487497,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XLK total_return 1y",
+  "oracle": "stat",
+  "as_of": "2023-06-30",
+  "oracle_value": 0.3809196065229643,
+  "tool_value": 0.3809196065229643,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "VNQ total_return 1y",
+  "oracle": "stat",
+  "as_of": "2024-03-28",
+  "oracle_value": 0.14839503854736202,
+  "tool_value": 0.14839503854736202,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GLD total_return 1y",
+  "oracle": "stat",
+  "as_of": "2024-03-28",
+  "oracle_value": 0.12145659879400172,
+  "tool_value": 0.12145659879400172,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "IWM total_return 1y",
+  "oracle": "stat",
+  "as_of": "2023-06-30",
+  "oracle_value": 0.12382295209763061,
+  "tool_value": 0.12382295209763061,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "EEM total_return 1y",
+  "oracle": "stat",
+  "as_of": "2023-06-30",
+  "oracle_value": 0.009416792183473133,
+  "tool_value": 0.009416792183473133,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "TLT total_return 1y",
+  "oracle": "stat",
+  "as_of": "2023-06-30",
+  "oracle_value": -0.07815222643782305,
+  "tool_value": -0.07815222643782305,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "XLE total_return 1y",
+  "oracle": "stat",
+  "as_of": "2024-12-31",
+  "oracle_value": 0.0443809683086509,
+  "tool_value": 0.0443809683086509,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "VNQ total_return 1y",
+  "oracle": "stat",
+  "as_of": "2023-06-30",
+  "oracle_value": -0.03968325822050367,
+  "tool_value": -0.03968325822050367,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "USO total_return 1y",
+  "oracle": "stat",
+  "as_of": "2024-12-31",
+  "oracle_value": 0.14870012023517964,
+  "tool_value": 0.14870012023517964,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HYG total_return 1y",
+  "oracle": "stat",
+  "as_of": "2024-12-31",
+  "oracle_value": 0.0832999392004532,
+  "tool_value": 0.0832999392004532,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HYG total_return 1y",
+  "oracle": "stat",
+  "as_of": "2024-03-28",
+  "oracle_value": 0.12386192039674815,
+  "tool_value": 0.12386192039674815,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HYG total_return 1y",
+  "oracle": "stat",
+  "as_of": "2025-06-30",
+  "oracle_value": 0.10898576897906609,
+  "tool_value": 0.10898576897906609,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST revenue",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 303154000000.0,
+  "tool_value": 303154000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 38.78011045052373,
+  "tool_value": 38.78011045052373,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 37.77824199681833,
+  "tool_value": 37.77824199681833,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "BA trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 69.91129229145665,
+  "tool_value": 69.91129229145665,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CAT trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 31.077618677523592,
+  "tool_value": 31.077618677523592,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "COST trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 51.355492035088496,
+  "tool_value": 51.355492035088496,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "CSCO trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 29.474474932696367,
+  "tool_value": 29.474474932696367,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "DIS trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 17.40291957437557,
+  "tool_value": 17.40291957437557,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "GOOG trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 26.357078022917147,
+  "tool_value": 26.357078022917147,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "HD trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 24.666198172874203,
+  "tool_value": 24.666198172874203,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JNJ trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 25.45602890111486,
+  "tool_value": 25.45602890111486,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "JPM trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 17.086413952258678,
+  "tool_value": 17.086413952258678,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "KO trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 31.87829067832545,
+  "tool_value": 31.87829067832545,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "MSFT trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 29.702505467661915,
+  "tool_value": 29.702505467661915,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NKE trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 18.414284842354906,
+  "tool_value": 18.414284842354906,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "NVDA trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 34.46734681421396,
+  "tool_value": 34.46734681421396,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PEP trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 23.935000101725254,
+  "tool_value": 23.935000101725254,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PFE trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 21.588235742905553,
+  "tool_value": 21.588235742905553,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "PG trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 25.477341942916826,
+  "tool_value": 25.477341942916826,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "UNH trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 30.621314823672527,
+  "tool_value": 30.621314823672527,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "WMT trailing P/E",
+  "oracle": "pe_ratio",
+  "as_of": "2026-11-10",
+  "oracle_value": 45.989012106871,
+  "tool_value": 45.989012106871,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AMZN operating cash flow",
+  "oracle": "annual_line",
+  "as_of": "2026-11-10",
+  "oracle_value": 139514000000.0,
+  "tool_value": 139514000000.0,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL gross margin",
+  "oracle": "gross_margin",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.48785591666423017,
+  "tool_value": 0.48785591666423017,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "AAPL YTD return",
+  "oracle": "ytd_return",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.28543596991397524,
+  "tool_value": null,
+  "agree": null,
+  "error": null
+ },
+ {
+  "spec": "KO 1y Sharpe",
+  "oracle": "stat",
+  "as_of": "2026-11-10",
+  "oracle_value": 1.9246550154493176,
+  "tool_value": 1.9246550154493176,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "SPY close",
+  "oracle": "close_on",
+  "as_of": "2026-11-10",
+  "oracle_value": 749.9199829101564,
+  "tool_value": null,
+  "agree": null,
+  "error": null
+ },
+ {
+  "spec": "60/40 SPY/TLT volatility",
+  "oracle": "portfolio_vol",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.12598110855599465,
+  "tool_value": null,
+  "agree": null,
+  "error": null
+ },
+ {
+  "spec": "60/40 SPY/TLT 1d 95% VaR",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.012926917475636712,
+  "tool_value": 0.012926917475636712,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "60/40 SPY/AGG 10d 99% VaR on $1m",
+  "oracle": "portfolio_tail",
+  "as_of": "2026-11-10",
+  "oracle_value": 54873.813773422655,
+  "tool_value": 54873.813773422655,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "60/40 SPY/AGG 2022",
+  "oracle": "scenario_return",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.1611388107990463,
+  "tool_value": -0.1611388107990463,
+  "agree": true,
+  "error": null
+ },
+ {
+  "spec": "50/30/20 SPY -20% factor impact",
+  "oracle": "factor_impact",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.1121877211837885,
+  "tool_value": null,
+  "agree": null,
+  "error": null
+ },
+ {
+  "spec": "AAPL P/E on supplied EPS 6.42",
+  "oracle": "price_multiple",
+  "as_of": "2026-11-10",
+  "oracle_value": 54.243830505561235,
+  "tool_value": null,
+  "agree": null,
+  "error": null
+ },
+ {
+  "spec": "real GDP QoQ annualized",
+  "oracle": "gdp_qoq_annualized",
+  "as_of": "2026-11-10",
+  "oracle_value": 3.369618941355945,
+  "tool_value": null,
+  "agree": null,
+  "error": null
+ },
+ {
+  "spec": "UNRATE 1y change",
+  "oracle": "macro_change",
+  "as_of": "2026-11-10",
+  "oracle_value": -0.3000000000000007,
+  "tool_value": null,
+  "agree": null,
+  "error": null
+ },
+ {
+  "spec": "10y-2y spread",
+  "oracle": "treasury_spread",
+  "as_of": "2026-11-10",
+  "oracle_value": 0.3200000000000003,
+  "tool_value": null,
+  "agree": null,
+  "error": null
+ },
+ {
+  "spec": "real GDP level known on 2020-04-30",
+  "oracle": "macro_level",
+  "as_of": "2020-04-30",
+  "oracle_value": 18987.877,
+  "tool_value": 18987.877,
+  "agree": true,
+  "error": null
+ }
+]

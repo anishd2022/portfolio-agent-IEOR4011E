@@ -30,7 +30,24 @@ _SP500 = Path(__file__).resolve().parent / "data" / "sp500.csv"
 _SUFFIX = {"inc", "corp", "corporation", "co", "company", "the", "class", "cl", "a", "b", "c",
            "group", "plc", "ltd", "holdings", "holding", "com", "incorporated", "and"}
 _ALIASES = {"google": "GOOG", "jp morgan": "JPM", "jpmorgan": "JPM", "facebook": "META",
-            "meta": "META", "berkshire": "BRK-B", "j j": "JNJ", "coke": "KO", "unitedhealthcare": "UNH"}
+            "meta": "META", "berkshire": "BRK-B", "j j": "JNJ", "coke": "KO", "unitedhealthcare": "UNH",
+            # Short names people use for the covered companies (from Mo's Trading-project name table)
+            "costco": "COST", "cisco": "CSCO", "disney": "DIS", "jp morgan chase": "JPM",
+            "pepsi": "PEP", "p g": "PG", "procter and gamble": "PG", "exxon": "XOM", "exxon mobil": "XOM",
+            "unitedhealth": "UNH", "home depot": "HD", "johnson and johnson": "JNJ", "coca cola": "KO",
+            "john deere": "DE", "walt disney": "DIS"}
+# Names and tickers that also count in lower case ("what was nvda revenue"). Ordinary English words
+# ("cat", "cost", "de", "ko", "dis", "hd", "pg", "ba", "pep", "apple") still need a capital letter.
+_ANY_CASE_NAMES = {"amazon", "boeing", "caterpillar", "costco", "cisco", "deere", "disney", "alphabet", "google",
+                   "jpmorgan", "coca cola", "coke", "microsoft", "nike", "nvidia", "pepsico", "pepsi", "pfizer",
+                   "unitedhealth", "walmart", "exxon", "exxon mobil", "exxonmobil", "home depot",
+                   "johnson and johnson", "procter and gamble"}
+_ANY_CASE_TICKERS = {"AAPL", "AMZN", "CSCO", "GOOG", "GOOGL", "JNJ", "JPM", "MSFT", "NKE", "NVDA", "PFE", "UNH",
+                     "WMT", "XOM"}
+# Common misspellings seen in questions, mapped to the name they mean
+_TYPOS = {"wallmart": "walmart", "microsft": "microsoft", "nvida": "nvidia", "amazn": "amazon", "pfzer": "pfizer",
+          "exon": "exxon", "costo": "costco", "cisko": "cisco", "disny": "disney",
+          "cocacola": "coca cola", "unitedhealthcare": "unitedhealth", "mircosoft": "microsoft", "aple": "apple"}
 _NOT_TICKERS = {"IT", "ON", "ALL", "NOW", "ARE", "SO", "KEY", "LOW", "PM", "MA", "DE", "EG", "CEO", "EPS"}
 
 
@@ -57,13 +74,20 @@ def find_tickers(question: str, tickers: set[str], names: dict[str, str]) -> tup
         word = word.replace(".", "-")
         if word in tickers and word not in _NOT_TICKERS:
             found.append(word)
+    for word in re.findall(r"\b[a-z]{3,5}\b", question):  # lowercase tickers that are not English words
+        if word.upper() in _ANY_CASE_TICKERS and word.upper() in tickers:
+            found.append(word.upper())
     text = _norm(question)
+    for typo, name in _TYPOS.items():
+        text = text.replace(f" {typo} ", f" {name} ")
     for name, ticker in names.items():
         if f" {name} " not in text:
             continue
         pattern = r"\b" + r"[^a-z0-9]+".join(map(re.escape, name.split())) + r"\b"
-        if any(m.group(0)[0].isupper() for m in re.finditer(pattern, question, re.I)):
-            found.append(ticker)  # company names count only when capitalized
+        if name in _ANY_CASE_NAMES or any(m.group(0)[0].isupper() for m in re.finditer(pattern, question, re.I)):
+            found.append(ticker)  # other company names count only when capitalized
+        elif any(typo for typo, fixed in _TYPOS.items() if fixed == name and re.search(rf"\b{typo}\b", question, re.I)):
+            found.append(ticker)
     return tuple(dict.fromkeys(found))
 
 

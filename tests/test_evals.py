@@ -495,7 +495,10 @@ def test_token_budget_stops_new_runs(tmp_path, monkeypatch):
     assert len((tmp_path / "runs.jsonl").read_text().splitlines()) == 9
 
 
-def test_cost_budget_requires_prices():
+def test_cost_budget_requires_prices(tmp_path, monkeypatch):
     from evals import run as runner
+    empty = tmp_path / "prices.yaml"
+    empty.write_text("models: {}\n")
+    monkeypatch.setattr(runner, "PRICES", empty)  # prices.yaml now has gpt-5.6-luna; test the empty case explicitly
     with pytest.raises(SystemExit):
-        runner.Budget(max_cost=5.0)                  # prices.yaml is empty: refuse rather than guess
+        runner.Budget(max_cost=5.0)                  # no prices: refuse rather than guess

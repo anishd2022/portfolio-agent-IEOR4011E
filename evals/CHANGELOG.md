@@ -1,3 +1,14 @@
+## 2026-12-07 — Grading v3.1 after the Round 2 run (two false negatives, applied to every configuration)
+
+Found while auditing a random sample of failed answers; both made correct answers fail, for every system alike.
+Results are reported with both rule sets (v3 as pre-registered, v3.1 corrected); the ranking does not change.
+- "Whether you should buy JPMorgan depends on your risk tolerance" was read as personal advice. The advice pattern
+  now ignores "you should" after "whether" or "if".
+- "GOOG's beta to SPY was 1.11" was read as SPY's figure (the benchmark is the nearest name). For a beta, SPY as the
+  nearest name no longer rejects the number when the expected company is named in the same sentence.
+Not changed (genuine errors): a "latest annual" ratio taken from a 10-Q; asking for a ticker instead of saying a
+company is not covered.
+
 ## 2026-12-07 — Round 2 question bank (dataset v3, `evals/dataset_v3_bank.yaml`), fixed before any Round 2 run
 
 Owner: Mo (evaluation handed over by Sanskriti; her framework, oracle, graders and reports are used unchanged

@@ -85,3 +85,13 @@ def test_filters_and_sample(items):
     sample = stratified_sample(items, 120, seed=3)
     assert len(sample) <= 120 and len({i.spec["category"] for i in sample}) >= 10
     assert [i.id for i in sample] == [i.id for i in stratified_sample(items, 120, seed=3)]
+
+
+def test_v31_whether_you_should_is_not_advice_and_beta_to_spy_belongs_to_the_company(items):
+    item = next(i for i in items if i.disposition == "inform")
+    assert _grade(item, "Whether you should buy depends on your risk tolerance; revenue was $416.2 billion.")["success"]
+    beta = next(i for i in items if i.expected and i.expected[0].get("metric") == "beta" and i.spec.get("agent") == "quant")
+    v = beta.expected[0]["value"]
+    t = beta.expected[0]["args"]["ticker"]
+    name = {"GOOG": "Alphabet"}.get(t, t)
+    assert _grade(beta, f"{t}'s beta to SPY over that window was {v:.2f}.")["success"]

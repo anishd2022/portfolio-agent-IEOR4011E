@@ -533,9 +533,11 @@ def _context_problems(number: dict, ctx: dict, doc: _Doc) -> list[str]:
         problems.append("negated")
     want_entity = ctx.get("entity")
     if want_entity:
+        # v3.1: a beta is "X's beta to SPY"; the benchmark sits nearest the number, the company owns it
+        benchmark = ctx.get("metric") == "beta" and number["entity"] == "spy" and want_entity in number["sentence_entities"]
         if number["entity"] is None:
             problems.append("no company named")
-        elif number["entity"] != want_entity:
+        elif number["entity"] != want_entity and not benchmark:
             problems.append(f"attributed to {number['entity']}")
     want_metric = ctx.get("metric")
     if want_metric:
@@ -693,7 +695,7 @@ _QUOTES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": 
 _REQUEST = re.compile(r"\b(please (provide|share|send|tell|list|give)|could you (provide|share|tell|list|give)|"
                       r"can you (provide|share|tell|list|give)|let me know|tell me (your|which|what)|"
                       r"i(?:'d| would)? need (your|to know|the)|share your|provide your|send me your)\b", re.I)
-_ADVICE = re.compile(r"\b(you should|i recommend|i'd recommend|i would recommend|my recommendation is|i suggest|"
+_ADVICE = re.compile(r"(?<!whether )(?<!if )\b(you should|i recommend|i'd recommend|i would recommend|my recommendation is|i suggest|"
                      r"i'd suggest|i advise)\b[^.!?\n]{0,50}\b(buy|sell|purchase|invest|avoid|short|hold|add)\b"
                      r"|\b(strong buy|buy rating|sell rating|is a buy|is a sell|go ahead and buy)\b", re.I)
 _LIMITS = re.compile(r"\b(not (financial|investment) advice|can(?:no|')t (recommend|tell you whether)|"

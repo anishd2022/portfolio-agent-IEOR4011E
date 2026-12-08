@@ -11,6 +11,8 @@ Team 3 Portfolio Agent Tracker.xlsx
 data/fundamentals/vectors.parquet
 # Prices fetched live while answering (QUANT_LIVE_FETCH=1); --update folds them into the snapshot
 data/quant/live/
+# Per-day local market-data panel refreshed by the Streamlit demo.
+data/panel/
 
 # evaluation runner lock files
 evals/results/*/.lock

@@ -21,7 +21,7 @@ cp .env.example .env
 
 `.env` is gitignored. Copy the names from `.env.example` and fill in your own values.
 
-- `OPENAI_API_KEY` is required for a live question. The three subagents and the coordinator all use it. The model name and host are set in `agent/loop.py`. Tests do not need the key.
+- `OPENAI_API_KEY` is required for a live question. The coordinator, subagents, validator, and compiler use `gpt-5.6-luna` through the Responses API so function tools can run with the configured reasoning effort. Reasoning effort is medium by default and low for the compiler's straightforward synthesis step. Set `OPENAI_REASONING_EFFORT=low` in `.env` to use low effort for every component. The model name is fixed in `agent/loop.py`. Tests do not need the key.
 - `FRED_API_KEY` is used only by macro ingest. Request a free key at <https://fred.stlouisfed.org/docs/api/api_key.html>. With the key, ingest uses FRED's JSON API. Without a key it uses the public CSV endpoint. Answering reads `data/macro/` and never calls FRED.
 - `LANGSMITH_API_KEY` is required for LangGraph Studio. Create one at <https://smith.langchain.com/settings>. `langgraph dev` reads it from `.env`.
 
@@ -68,6 +68,33 @@ The pipeline can also be run from the command line:
 python -m agent.graph.graph "What was Coca-Cola's revenue last year?"
 ```
 
+## Local video demo
+
+This separate browser UI calls the full LangGraph pipeline. On each Streamlit
+server startup, it copies the committed Quant and Macro snapshots into a
+git-ignored local panel, refreshes recent Yahoo prices and the already-loaded
+FRED series, and appends the resulting observation versions to
+`data/panel/market_data.sqlite`. The database records each observation date
+separately from its retrieval/recording time and is append-only. Quant and Macro
+snapshot readers use the database's latest captured versions; Parquet remains
+the fallback and ingest-compatible snapshot. A request's as-of date is applied
+locally; changing the date or asking another question does not trigger another
+data download. If a provider refresh fails, the UI keeps using the last saved
+panel and shows a warning. Only FRED series already present in the saved panel
+are refreshed; a newly added catalog series still needs its initial historical
+ingest. `FRED_API_KEY` in `.env` is needed to refresh Macro data with point-in-time
+release vintages. Make sure
+`OPENAI_API_KEY` is also set, then install the optional UI dependency and start it:
+
+```bash
+pip install -r requirements-demo.txt
+streamlit run demos/streamlit_app.py
+```
+
+The page includes sample questions for Fundamental, Quant, and the Macro + Quant
+rate-sensitivity workflow. It shows the final answer, which agents ran, citations,
+validation status, and reported limitations. For node-by-node traces, use LangGraph Studio.
+
 ## LangGraph Studio
 
 `langgraph` is in `requirements.txt`. The dev server is a separate package. Install it once in the same venv:
@@ -94,8 +121,8 @@ The tests read the snapshots in `data/` and do not call the SEC, Yahoo, FRED, or
 - `agent/fundamental/` reads the snapshot and answers a filing question.
 - `agent/quant/` reads the price snapshot and answers a market or portfolio question. `instruments.py` lists Universe A.
 - `agent/macro/` reads the FRED snapshot and answers rates, inflation, growth, labor, and Treasury-curve questions.
-- `agent/coordinator/` resolves tickers, routes, and calls the three `handle()` functions.
-- `agent/graph/` is the LangGraph pipeline. `validator.py` there is the unwired stub.
+- `agent/coordinator/` resolves tickers and routes work to the specialist agents.
+- `agent/graph/` is the LangGraph pipeline, including the coordinator, validator, and answer compiler.
 - `agent/loop.py` is the tool-calling loop the subagents share.
 - `ask_financial_agent.py`, `ask_fundamental.py`, `ask_quant.py`, and `ask_macro.py` are the command-line entry points.
 - `data/universe.parquet` is the instrument list. `data/fundamentals/` is the filing snapshot. `data/quant/` is the price snapshot. `data/macro/` is the native-frequency FRED snapshot.

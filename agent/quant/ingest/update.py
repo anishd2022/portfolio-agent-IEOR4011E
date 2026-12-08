@@ -38,6 +38,7 @@ def update_snapshot(
     end: str,
     fetch,
     yahoo_symbol,
+    force_recent_refresh: bool = False,
 ) -> dict:
     """Update the snapshot in place. Returns a report, which is also stored in the manifest."""
     from agent.quant.tools.live import absorb_live
@@ -64,6 +65,8 @@ def update_snapshot(
 
     parts = []
     behind = [name for name in known if last[name] < stop]
+    if force_recent_refresh:
+        behind = sorted(set(behind) | set(known))
     if behind:
         since = last[behind].min() - pd.Timedelta(days=RECENT_OVERLAP_DAYS)
         parts.append(fetch(behind, since.date().isoformat(), end))

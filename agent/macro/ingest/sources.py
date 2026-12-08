@@ -190,6 +190,59 @@ def fetch_fred_vintage_window(
     return frame
 
 
+def fetch_fred_as_of_snapshot(
+    series: str,
+    *,
+    observation_start: str,
+    observation_end: str,
+    as_of: str,
+    key: str | None = None,
+    timeout: int = 30,
+) -> pd.DataFrame:
+    """Fetch one series exactly as known on an arbitrary as-of date.
+
+    This uses the observations endpoint directly, so a date with no new release
+    does not depend on the vintage-dates endpoint returning a non-empty list.
+    Rows are intended for comparison with the saved latest values; callers must
+    not treat ``as_of`` as the actual publication date of every value.
+    """
+
+    api_key = (key if key is not None else load_fred_api_key()).strip()
+    if not api_key:
+        raise RuntimeError("FRED_API_KEY is required for point-in-time API ingestion")
+    series = normalize_series(series)
+    vintage = pd.Timestamp(as_of).strftime("%Y%m%d")
+    params = {
+        "series_id": series,
+        "api_key": api_key,
+        "file_type": "json",
+        "observation_start": observation_start,
+        "observation_end": observation_end,
+        "vintage_dates": as_of,
+        "output_type": 2,
+        "sort_order": "asc",
+        "limit": 100000,
+    }
+    label = f"FRED as-of observations {series}"
+    raw = _read(_request(FRED_API_URL, params), timeout, label)
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"{label} returned invalid JSON") from exc
+    if payload.get("error_code"):
+        raise RuntimeError(f"{label} failed: {payload.get('error_message', 'unknown API error')}")
+    observations = payload.get("observations")
+    if not isinstance(observations, list):
+        raise RuntimeError(f"{label} returned no observations list")
+    value_column = f"{series}_{vintage}"
+    records = [
+        {"date": item.get("date"), "value": item.get(value_column)}
+        for item in observations
+        if item.get(value_column) not in (None, "", ".")
+    ]
+    return _clean(pd.DataFrame(records, columns=["date", "value"]))
+
+
 def _fetch_vintage_dates(
     series: str, start: str, end: str | None, key: str, timeout: int
 ) -> list[str]:
@@ -276,7 +329,7 @@ def _request(base: str, params: dict) -> Request:
     )
 
 
-def _read(request: Request, timeout: int, label: str, attempts: int = 3) -> str:
+def _read(request: Request, timeout: int, label: str, attempts: int = 5) -> str:
     last_error: Exception | None = None
     context = ssl.create_default_context(cafile=certifi.where())
     for attempt in range(attempts):
@@ -284,6 +337,19 @@ def _read(request: Request, timeout: int, label: str, attempts: int = 3) -> str:
             with urlopen(request, timeout=timeout, context=context) as response:
                 return response.read().decode("utf-8")
         except HTTPError as exc:
+            if exc.code == 429:
+                last_error = exc
+                if attempt + 1 < attempts:
+                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                    try:
+                        delay = float(retry_after) if retry_after else 10 * (2**attempt)
+                    except ValueError:
+                        delay = 10 * (2**attempt)
+                    time.sleep(delay)
+                    continue
+                raise RuntimeError(
+                    f"{label} exceeded the FRED API rate limit after {attempts} attempts"
+                ) from exc
             message = _http_error_message(exc)
             raise RuntimeError(f"{label} returned HTTP {exc.code}: {message}") from exc
         except (TimeoutError, URLError, OSError) as exc:

@@ -101,9 +101,101 @@ def test_live_model_is_refused_without_the_env(monkeypatch, tmp_path):
 def test_the_openai_key_is_the_only_setting(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     monkeypatch.setattr("agent.loop._env_file", lambda: tmp_path / "missing.env")
+    monkeypatch.delenv("OPENAI_REASONING_EFFORT", raising=False)
     model = live_model()
     assert model._model == OPENAI_MODEL
-    assert model._url == OPENAI_BASE_URL + "/chat/completions"
+    assert model._url == OPENAI_BASE_URL + "/responses"
+    assert model._reasoning_effort == "medium"
+
+
+def test_compiler_defaults_to_low_reasoning_effort(monkeypatch, tmp_path):
+    import agent.loop as loop
+
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr(loop, "_env_file", lambda: tmp_path / "missing.env")
+    monkeypatch.delenv("OPENAI_REASONING_EFFORT", raising=False)
+    monkeypatch.delenv("COMPILER_REASONING_EFFORT", raising=False)
+    assert loop.live_model("compiler")._reasoning_effort == "low"
+
+
+def test_openai_request_uses_gpt_56_luna_and_selected_effort(monkeypatch):
+    import agent.loop as loop
+
+    sent = {}
+    monkeypatch.setattr(
+        loop,
+        "_post",
+        lambda url, body, key: sent.update(body) or {
+            "output": [{"type": "message", "content": [{"type": "output_text", "text": "ok"}]}]
+        },
+    )
+    model = loop._CompatibleModel("test-key", loop.OPENAI_MODEL, loop.OPENAI_BASE_URL, "low")
+    turn = model.complete([{"role": "user", "content": "hi"}], [])
+    assert sent["model"] == "gpt-5.6-luna"
+    assert sent["reasoning"] == {"effort": "low"}
+    assert turn.text == "ok"
+
+
+def test_responses_request_converts_tools_and_tool_call_history(monkeypatch):
+    import agent.loop as loop
+
+    sent = {}
+    monkeypatch.setattr(
+        loop,
+        "_post",
+        lambda url, body, key: sent.update(body) or {
+            "output": [{
+                "type": "function_call",
+                "call_id": "call_1",
+                "name": "ping",
+                "arguments": "{\"value\": 3}",
+            }]
+        },
+    )
+    model = loop._CompatibleModel("test-key", loop.OPENAI_MODEL, loop.OPENAI_BASE_URL, "medium")
+    tool = loop.Tool("ping", "test tool", {"type": "object", "properties": {}}, lambda: 1, strict=True)
+    turn = model.complete(
+        [
+            {"role": "system", "content": "system"},
+            {"role": "assistant", "tool_calls": [{
+                "id": "call_previous",
+                "type": "function",
+                "function": {"name": "ping", "arguments": "{}"},
+            }]},
+            {"role": "tool", "tool_call_id": "call_previous", "content": "1"},
+        ],
+        [loop._schema(tool)],
+    )
+    assert sent["tools"] == [{
+        "type": "function",
+        "name": "ping",
+        "description": "test tool",
+        "parameters": {"type": "object", "properties": {}},
+        "strict": True,
+    }]
+    assert sent["input"][1] == {
+        "type": "function_call",
+        "call_id": "call_previous",
+        "name": "ping",
+        "arguments": "{}",
+    }
+    assert sent["input"][2] == {
+        "type": "function_call_output",
+        "call_id": "call_previous",
+        "output": "1",
+    }
+    assert sent["parallel_tool_calls"] is False
+    assert turn.tool_calls[0].arguments == {"value": 3}
+
+
+def test_reasoning_effort_rejects_other_levels(monkeypatch, tmp_path):
+    import agent.loop as loop
+
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("OPENAI_REASONING_EFFORT", "high")
+    monkeypatch.setattr(loop, "_env_file", lambda: tmp_path / "missing.env")
+    with pytest.raises(RuntimeError, match="low.*medium"):
+        loop.live_model()
 
 
 def test_a_strict_tool_is_marked_and_turns_off_parallel_calls(monkeypatch):

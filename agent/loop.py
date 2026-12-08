@@ -25,6 +25,7 @@ from agent import telemetry
 LIMIT = 8
 OPENAI_MODEL = "gpt-5.6-luna"
 OPENAI_BASE_URL = "https://api.openai.com/v1"
+OPENAI_REASONING_EFFORT = "medium"
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 # A number in answer text with its scale word or suffix and an optional percent sign:
 # "47 billion", "$47.0B", "45,684 million", "48.8%". A one-letter suffix must touch the digits.
@@ -207,20 +208,26 @@ def _traced(number: str, scale: float | None, percent: bool, values: set[float])
 def live_model(component: str | None = None):
     """OpenAI chat completions. The only required setting is OPENAI_API_KEY.
 
-    Optional, for evaluation experiments: a component (the graph node's tag, e.g. "validator")
-    can use another model or provider through <COMPONENT>_MODEL, <COMPONENT>_BASE_URL and
-    <COMPONENT>_API_KEY_ENV (the name of the variable that holds that provider's key).
-    With none of these set, every component uses the default model, as before.
+    All components use the fixed gpt-5.6-luna model. Reasoning defaults to medium,
+    with low reserved for the simple compiler synthesis step; either can be adjusted
+    with OPENAI_REASONING_EFFORT or <COMPONENT>_REASONING_EFFORT in .env.
     """
     _load_env()
     name = (component or telemetry.current_component() or "").upper()
-    model = _setting(name, "MODEL") or OPENAI_MODEL
     base_url = _setting(name, "BASE_URL") or OPENAI_BASE_URL
     key_env = _setting(name, "API_KEY_ENV") or "OPENAI_API_KEY"
     key = os.environ.get(key_env, "").strip()
     if not key:
         raise RuntimeError(f"Set {key_env} in .env. The value stays out of the repo.")
-    return _CompatibleModel(key, model, base_url)
+    default_effort = "low" if name == "COMPILER" else OPENAI_REASONING_EFFORT
+    effort = (
+        _setting(name, "REASONING_EFFORT")
+        or os.environ.get("OPENAI_REASONING_EFFORT", "").strip()
+        or default_effort
+    ).lower()
+    if effort not in {"low", "medium"}:
+        raise RuntimeError("Reasoning effort must be 'low' or 'medium'.")
+    return _CompatibleModel(key, OPENAI_MODEL, base_url, effort)
 
 
 def _setting(component: str, field: str) -> str:
@@ -230,23 +237,31 @@ def _setting(component: str, field: str) -> str:
 
 
 class _CompatibleModel:
-    def __init__(self, key: str, model: str, base_url: str):
+    def __init__(self, key: str, model: str, base_url: str, reasoning_effort: str = "medium"):
         self._key = key
         self._model = model
-        self._url = base_url + "/chat/completions"
+        self._responses_api = base_url.rstrip("/") == OPENAI_BASE_URL
+        self._url = base_url.rstrip("/") + ("/responses" if self._responses_api else "/chat/completions")
+        self._reasoning_effort = reasoning_effort
 
     def complete(self, messages: list[dict], tools: list[dict]) -> ModelTurn:
-        body = {
-            "model": self._model,
-            "messages": messages,
-        }
-        if self._url.startswith(OPENAI_BASE_URL):  # other providers may reject this OpenAI field
-            body["reasoning_effort"] = "none"
-        if tools:
-            body["tools"] = tools
-        if any(tool.get("function", {}).get("strict") for tool in tools):
-            # Strict arguments are only guaranteed one call at a time.
-            body["parallel_tool_calls"] = False
+        if self._responses_api:
+            body = {
+                "model": self._model,
+                "input": _responses_input(messages),
+                "reasoning": {"effort": self._reasoning_effort},
+            }
+            if tools:
+                body["tools"] = [_responses_tool(tool) for tool in tools]
+            if any(tool.get("function", {}).get("strict") for tool in tools):
+                # Strict arguments are only guaranteed one call at a time.
+                body["parallel_tool_calls"] = False
+        else:
+            body = {"model": self._model, "messages": messages}
+            if tools:
+                body["tools"] = tools
+            if any(tool.get("function", {}).get("strict") for tool in tools):
+                body["parallel_tool_calls"] = False
         telemetry.before_call()  # a budget guard may refuse the call (evals only; no guard in production)
         started = time.perf_counter()
         try:
@@ -256,15 +271,19 @@ class _CompatibleModel:
                                   error=f"{type(exc).__name__}: {exc}"[:500])
             raise
         usage = payload.get("usage") or {}
+        input_details = usage.get("input_tokens_details") or usage.get("prompt_tokens_details") or {}
+        output_details = usage.get("output_tokens_details") or usage.get("completion_tokens_details") or {}
         telemetry.record_call(
             model=payload.get("model") or self._model,
             seconds=time.perf_counter() - started,
-            input_tokens=usage.get("prompt_tokens"),
-            output_tokens=usage.get("completion_tokens"),
-            cached_tokens=(usage.get("prompt_tokens_details") or {}).get("cached_tokens"),
-            reasoning_tokens=(usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),
+            input_tokens=usage.get("input_tokens", usage.get("prompt_tokens")),
+            output_tokens=usage.get("output_tokens", usage.get("completion_tokens")),
+            cached_tokens=input_details.get("cached_tokens"),
+            reasoning_tokens=output_details.get("reasoning_tokens"),
             error=None,
         )
+        if self._responses_api:
+            return _responses_turn(payload)
         message = payload["choices"][0]["message"]
         calls = []
         for call in message.get("tool_calls") or []:
@@ -281,6 +300,70 @@ class _CompatibleModel:
                 )
             )
         return ModelTurn(tuple(calls), message.get("content") or "")
+
+
+def _responses_tool(tool: dict) -> dict:
+    """Convert a Chat Completions function schema to Responses API format."""
+    function = tool.get("function") or {}
+    response_tool = {
+        "type": "function",
+        "name": function.get("name"),
+        "description": function.get("description", ""),
+        "parameters": function.get("parameters") or {},
+    }
+    if function.get("strict"):
+        response_tool["strict"] = True
+    return response_tool
+
+
+def _responses_input(messages: list[dict]) -> list[dict]:
+    """Convert the internal chat transcript to Responses API input items."""
+    items: list[dict] = []
+    for message in messages:
+        role = message.get("role")
+        if role == "tool":
+            items.append({
+                "type": "function_call_output",
+                "call_id": message.get("tool_call_id"),
+                "output": message.get("content", ""),
+            })
+            continue
+        if role == "assistant" and message.get("tool_calls"):
+            if message.get("content"):
+                items.append({"role": "assistant", "content": message["content"]})
+            for call in message["tool_calls"]:
+                function = call.get("function") or {}
+                items.append({
+                    "type": "function_call",
+                    "call_id": call.get("id"),
+                    "name": function.get("name"),
+                    "arguments": function.get("arguments", "{}"),
+                })
+            continue
+        items.append({"role": role, "content": message.get("content", "")})
+    return items
+
+
+def _responses_turn(payload: dict) -> ModelTurn:
+    calls: list[ToolCall] = []
+    text_parts: list[str] = []
+    for item in payload.get("output") or []:
+        if item.get("type") == "function_call":
+            raw = item.get("arguments") or "{}"
+            try:
+                arguments = json.loads(raw)
+            except (TypeError, json.JSONDecodeError):
+                arguments = {}
+            calls.append(ToolCall(
+                name=item.get("name", ""),
+                arguments=arguments if isinstance(arguments, dict) else {},
+                id=str(item.get("call_id") or ""),
+            ))
+        elif item.get("type") == "message":
+            for content in item.get("content") or []:
+                if content.get("type") == "output_text" and content.get("text"):
+                    text_parts.append(content["text"])
+    return ModelTurn(tuple(calls), "\n".join(text_parts).strip())
 
 
 def _execute(by_name: dict, call: ToolCall) -> Trace:

@@ -228,6 +228,28 @@ def test_rate_sensitivity_recomputes_weekly_ols_and_cites_point_in_time_macro(
     assert estimate["citation_points"]
     assert all(point["release_date"] <= AS_OF for point in estimate["citation_points"])
     assert estimate["macro_snapshot"].startswith("macro-snapshot@")
+    assert estimate["market_adjusted_available"] is True
+    assert estimate["control_tickers"] == ["SPY"]
+
+    # Independently reconstruct the SPY-controlled coefficient from raw prices.
+    spy = prices.loc[(prices.ticker == "SPY") & (prices.date >= "2019-12-31")
+                     & (prices.date <= AS_OF)].set_index("date").close
+    weekly_spy = spy.resample("W-FRI").last().dropna().pct_change().rename("SPY")
+    controlled = pd.concat([weekly_security, weekly_spy, weekly_rate], axis=1).dropna()
+    controlled = controlled.loc["2019-12-31":"2024-12-31"]
+    controlled["rate_change"] = controlled["DGS10"].diff()
+    controlled = controlled.dropna()
+    X_control = np.column_stack([
+        np.ones(len(controlled)), controlled["rate_change"], controlled["SPY"]
+    ])
+    y_control = controlled["AAA"].to_numpy()
+    coef_control = np.linalg.lstsq(X_control, y_control, rcond=None)[0]
+    residual_control = y_control - X_control @ coef_control
+    assert estimate["market_adjusted_beta_per_100bp"] == pytest.approx(coef_control[1])
+    assert estimate["market_adjusted_impact"] == pytest.approx(coef_control[1])
+    assert 0 <= estimate["market_adjusted_r2"] <= 1
+    assert len(estimate["market_adjusted_impact_ci_95"]) == 2
+    assert estimate["standard_error_method"] == "Newey-West HAC with 4 weekly lags"
 
 
 def test_rate_sensitivity_returns_a_clear_gap_when_history_is_too_short(snapshot, rate_macro_snapshot):
@@ -246,6 +268,15 @@ def test_rate_sensitivity_portfolio_uses_only_supplied_weights(snapshot, rate_ma
     assert estimate["value"] == pytest.approx(0.7 * a + 0.3 * b)
     assert len(estimate["impact_ci_95"]) == 2
     assert estimate["impact_ci_95"][0] <= estimate["value"] <= estimate["impact_ci_95"][1]
+    assert estimate["market_adjusted_available"] is True
+
+
+def test_rate_sensitivity_disables_market_control_when_spy_is_requested(snapshot, rate_macro_snapshot):
+    row = _one(rate_sensitivity(["SPY"], 100, "5y", as_of=AS_OF,
+                                snapshot=snapshot, macro_snapshot=rate_macro_snapshot),
+               "estimated_weekly_return_impact", "SPY")
+    assert row["market_adjusted_available"] is False
+    assert "SPY is unavailable" in row["market_adjusted_reason"]
 
 
 def test_rate_sensitivity_rejects_weights_that_do_not_sum_to_one(snapshot, rate_macro_snapshot):

@@ -145,9 +145,13 @@ def _check_agent(name: str, result: dict, as_of: str, context: str, answered: se
     if untraced:
         shown = ", ".join(untraced[:6])
         checks.append(_check(name, "numbers", "fail", f"not in any tool result: {shown}"))
+        boundary = (
+            "; for Macro, report observed yield values only and do not calculate a hypothetical post-shock yield"
+            if name == "macro" else ""
+        )
         feedback.append(
             f"recheck {name}: the numbers {shown} are not in its tool results; "
-            "answer the same task again using only numbers its tools return"
+            "answer the same task again using only numbers its tools return" + boundary
         )
     else:
         checks.append(_check(name, "numbers", "pass"))

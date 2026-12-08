@@ -140,7 +140,7 @@ def tools(allowed: tuple[str, ...], as_of, snapshot=None, macro_snapshot=None) -
              _params({"weights": weights, "scenario": {"type": "string", "enum": ["factor", "custom", *SCENARIOS]},
                       "factor": text, "shock": number, "start": text, "end": text, "window": window},
                      ("weights", "scenario")), stress),
-        Tool("rate_sensitivity", "Estimate weekly security-return association with a specified 10-year Treasury yield change in basis points. Uses point-in-time DGS10 and adjusted prices; reports fit, uncertainty, sample dates, and extrapolation. Not causal or a forecast.",
+        Tool("rate_sensitivity", "Estimate weekly security-return association with a specified 10-year Treasury yield change in basis points. Uses point-in-time DGS10 and adjusted prices; reports a univariate model and a second model controlling for SPY when available, Newey-West HAC uncertainty, fit, sample dates, and extrapolation. Historical association, not causal or a forecast.",
              _params({"tickers": names, "shock_bps": number, "window": window,
                       "start": text, "end": text, "weights": weights}, ("tickers", "shock_bps")), rate_stress),
         Tool("compute_multiple", "P/E, P/B, dividend yield, or market cap from the price and a supplied filing figure.",
@@ -169,6 +169,11 @@ def _citations(rows: list[dict]) -> list[Citation]:
             source_records.extend(
                 ("price", str(ticker), str(row.get("snapshot", "")), str(row["end"]))
                 for ticker in row["weights"]
+            )
+        if row.get("control_tickers"):
+            source_records.extend(
+                ("price", str(ticker), str(row.get("snapshot", "")), str(row["end"]))
+                for ticker in row["control_tickers"]
             )
         if row.get("series") and row.get("citation_points"):
             source_records.extend(

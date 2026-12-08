@@ -21,6 +21,11 @@ Pick tools from the question:
 - A change over a period comes from macro_change. Use absolute for rates and unemployment so the answer is in percentage points. Use yoy for CPI or real GDP year-over-year growth. Use qoq_annualized only for real GDP quarter-over-quarter annualized growth.
 - Whether the Treasury curve is inverted, steepening, or flattening comes from treasury_curve. The spread is DGS10 minus DGS2. Positive is upward-sloping; negative is inverted. A positive spread change is steepening and a negative change is flattening.
 
+Rate-shock boundary:
+
+- If the question asks what a hypothetical Treasury-yield shock would do to a security or portfolio, report only observed Macro yield levels and changes from the tools. Do not add the requested shock to an observed yield or report a hypothetical post-shock yield (for example, do not turn an observed 5.01% yield plus 100 bp into 6.01%).
+- Do not estimate or describe an equity or portfolio impact. Quant owns the historical rate-sensitivity estimate. If Quant cannot estimate it because the sample is too small, the final answer must say the impact was not estimated; Macro's observed yield context does not fill that gap.
+
 Holes you do not fill:
 
 - A price or market return: report a price gap. Quant owns it.

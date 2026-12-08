@@ -52,14 +52,16 @@ def _fetch_chunks(args) -> None:
             print(f"[{number}/{len(ranges)}] checkpoint exists: {key}", flush=True)
             continue
         print(f"[{number}/{len(ranges)}] fetching {series} vintages {lower} to {upper}", flush=True)
-        frame = fetch_fred_vintage_window(
+        frame = _fetch_vintage_window_resumable(
             series,
-            observation_start=args.observation_start,
-            observation_end=args.observation_end,
-            vintage_start=lower,
-            vintage_end=upper,
-            timeout=args.timeout,
-            vintage_batch_size=args.vintage_batch_size,
+            args.observation_start,
+            args.observation_end,
+            lower,
+            upper,
+            api_key,
+            args.timeout,
+            args.vintage_batch_size,
+            root / "_parts",
         )
         temp_path = parquet_path.with_suffix(".tmp.parquet")
         frame.to_parquet(temp_path, index=False)
@@ -74,6 +76,62 @@ def _fetch_chunks(args) -> None:
             "source": "FRED API / ALFRED vintage intervals",
         }, indent=2) + "\n")
         print(f"    checkpointed {len(frame):,} rows", flush=True)
+
+
+def _fetch_vintage_window_resumable(
+    series: str,
+    observation_start: str,
+    observation_end: str,
+    vintage_start: str,
+    vintage_end: str,
+    api_key: str,
+    timeout: int,
+    batch_size: int,
+    parts_dir: Path,
+) -> pd.DataFrame:
+    """Fetch one vintage window, splitting server failures into resumable parts."""
+    parts_dir.mkdir(parents=True, exist_ok=True)
+    part = parts_dir / f"{vintage_start}_{vintage_end}.parquet"
+    if part.is_file():
+        return pd.read_parquet(part)
+    try:
+        frame = fetch_fred_vintage_window(
+            series,
+            observation_start=observation_start,
+            observation_end=observation_end,
+            vintage_start=vintage_start,
+            vintage_end=vintage_end,
+            key=api_key,
+            timeout=timeout,
+            vintage_batch_size=batch_size,
+        )
+    except RuntimeError as error:
+        message = str(error)
+        if "returned no dates" in message:
+            frame = pd.DataFrame(columns=["date", "value", "realtime_start", "realtime_end"])
+        elif ("HTTP 500" in message or "HTTP 429" in message) and (
+            pd.Timestamp(vintage_end) - pd.Timestamp(vintage_start)
+        ).days > 2:
+            start = pd.Timestamp(vintage_start)
+            end = pd.Timestamp(vintage_end)
+            midpoint = start + (end - start) // 2
+            left = _fetch_vintage_window_resumable(
+                series, observation_start, observation_end, vintage_start,
+                midpoint.strftime("%Y-%m-%d"), api_key, timeout, batch_size, parts_dir,
+            )
+            right_start = (midpoint + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+            right = _fetch_vintage_window_resumable(
+                series, observation_start, observation_end, right_start,
+                vintage_end, api_key, timeout, batch_size, parts_dir,
+            )
+            frame = pd.concat([left, right], ignore_index=True)
+            frame = frame.drop_duplicates(["date", "realtime_start"], keep="last")
+        else:
+            raise
+    temporary = part.with_suffix(".tmp.parquet")
+    frame.to_parquet(temporary, index=False)
+    temporary.replace(part)
+    return frame
 
 
 def _parse_series_coverage(values: list[str]) -> dict[str, tuple[str, str]]:

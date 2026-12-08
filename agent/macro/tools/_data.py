@@ -44,10 +44,14 @@ def snapshot_id(snapshot: Path | str | None = None) -> str:
 
 def cutoff(as_of: date | str | None, snapshot=None) -> pd.Timestamp:
     frame = observations(snapshot)
+    manifest = read_manifest(snapshot)
     retrieved = frame["retrieved_at"].max()
-    last_known = pd.Timestamp(retrieved).tz_localize(None).normalize()
-    manifest_cutoff = pd.Timestamp(read_manifest(snapshot).get("extraction_date", last_known))
-    available_through = min(last_known, manifest_cutoff)
+    last_retrieved = pd.Timestamp(retrieved).tz_localize(None).normalize()
+    # The panel may have been successfully checked through a later date even if
+    # no series had a new release. In that case, keep each row's original
+    # retrieved_at while using the panel check date as the valid as-of horizon.
+    checked = manifest.get("checked_through") or manifest.get("extraction_date")
+    available_through = pd.Timestamp(checked or last_retrieved).normalize()
     return available_through if as_of is None else min(pd.Timestamp(str(as_of)), available_through)
 
 

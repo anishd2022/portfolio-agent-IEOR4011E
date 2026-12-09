@@ -8,6 +8,13 @@ fairness fixes on branch `eval/fairness-fixes` (see the sections below); before 
 2 Dec 2026, session 4 (review fixes, grading rules v2.1). Tests: run `python -m pytest -q` (all passing at push). Commands: `evals/README.md`.
 Before any paid run read `evals/PRE_EXECUTION_AUDIT.md`.
 
+## Final execution plan, 9 Dec 2026 (branch `eval/final-execution-plan`, not merged)
+Plan: `findings/final_execution_plan.md` · script: `final_plan.sh` (phases 0-7) · lists: `final/`.
+- ✅ Inventory: no reusable paid results (Round 2 folders not in repo; Round 1 A2 is history only); all regenerate
+- ✅ Two-layer design: 1,104 x A/B/C5/C1 x 1; 240 x A/A2/B/C1/C2/C2R1/C5/C6 x 3 (+S); all 8 phases dry-run
+- ⛔ A2 on the bank: `context.py` has data for 166 of 837 answer items; phase 3 skips A2 until extended
+- ▶ Pilot → layer 1 → layer 2 → Score 2 → validator (paid; ~254M tokens, <= ~$65 upper estimate, ~10 h)
+
 ## Grading methodology, 9 Dec 2026 (branch `eval/scoring-methodology`, not merged)
 Definitions, formulas, edge cases and limitations: `findings/grading_methodology.md`.
 - ✅ Score 1: grading rules v3.2 (unit declarations, bare decimal ratios, significant-figure floor, "net loss" sign,

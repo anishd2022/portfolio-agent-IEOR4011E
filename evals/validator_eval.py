@@ -188,8 +188,11 @@ def main() -> None:
     parser.add_argument("--recovery", type=Path)
     from evals.budget import add_arguments, from_args
     add_arguments(parser)
+    from evals import settings
+    settings.add_argument(parser)
     args = parser.parse_args()
     loop._load_env()
+    settings.apply(args.reasoning_effort)  # one reasoning effort for every component, as in evals.run
     if args.mode:
         if args.mode != "deterministic" and not os.environ.get("OPENAI_API_KEY"):
             raise SystemExit("ai and combined modes call the model: set OPENAI_API_KEY")

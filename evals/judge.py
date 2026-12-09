@@ -283,6 +283,10 @@ def judge_dir(run_dir: Path, judge_id: str = DEFAULT_JUDGE, concurrency: int = 2
                 done.add(j["run_id"])
     todo = [r for r in latest.values() if r["status"] == "ok" and r["run_id"] not in done
             and items[r["item_id"]].spec.get("grading") == "code+judge"]
+    no_rubric = sorted({r["item_id"] for r in todo if not items[r["item_id"]].spec.get("rubric")})
+    if no_rubric:  # e.g. the 8 code+judge items of dataset_v3_bank: no written claims to judge against
+        print(f"skipped (no rubric written): {', '.join(no_rubric)}")
+        todo = [r for r in todo if items[r["item_id"]].spec.get("rubric")]
     print(f"judge {judge_id}: {len(todo)} answers to grade ({len(done)} cached)")
     from concurrent.futures import FIRST_COMPLETED, wait
     with ThreadPoolExecutor(concurrency) as pool, out.open("a") as fh:

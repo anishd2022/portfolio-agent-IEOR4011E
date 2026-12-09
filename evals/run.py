@@ -166,7 +166,7 @@ def meta(out_dir: Path, configs: list[str], trials: int, path: Path, dry_run: bo
     sha = _git("rev-parse", "HEAD")
     info = {
         "created": datetime.now(timezone.utc).isoformat(),
-        "git_commit": sha, "git_dirty": bool(_git("status", "--porcelain")),
+        "git_commit": sha, "git_dirty": bool(_git("status", "--porcelain", "--", ".", ":(exclude)evals/results")),  # result folders are outputs
         "dataset": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path), "dataset_hash": dataset.dataset_hash(path),
         "snapshots": oracle.snapshot_hashes(), "prompts": systems.prompt_hashes(),
         "oracle_hash": _file_hash(ROOT / "evals" / "oracle.py"),  # expected values are computed at load time

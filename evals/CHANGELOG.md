@@ -1,3 +1,10 @@
+## 2026-12-09 — Final execution plan (branch `eval/final-execution-plan`)
+
+Plan only; no paid run. `findings/final_execution_plan.md`, `final_plan.sh`, `final_items.py` + `final/` lists.
+Fixes needed to run the plan on the bank: `run.py` git_dirty ignores `evals/results/`; `validator_eval.py` and
+`bias.py` take `--reasoning-effort`; `judge.py` skips code+judge items with no rubric; `specialists.py` and `bias.py`
+load the run folder's dataset (`dataset.for_run`) instead of dataset_v2.
+
 ## 2026-12-09 — Grading methodology: Score 1 v3.2, Score 2 rubric, Score 3 provenance (branch `eval/scoring-methodology`)
 
 Requested by Sanskriti. Full definitions in `findings/grading_methodology.md`. No paid run; no dataset change.

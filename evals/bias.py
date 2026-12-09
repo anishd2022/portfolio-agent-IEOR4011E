@@ -154,6 +154,8 @@ def parse_winner(text: str) -> str | None:
 def run_position(run_dir: Path | None, judges: list[str], model=None, limit: int = 20) -> Path:
     """Pairs: reference correct vs incorrect (truth known) and, if a run is given, A vs C1 answers to the same item/trial."""
     items = {i.id: i for i in dataset.load()}
+    if run_dir:
+        items.update({i.id: i for i in dataset.for_run(run_dir)})
     pairs = [(iid, ref["correct"], ref["incorrect"], "correct_vs_incorrect") for iid, ref in REFERENCE.items()]
     if run_dir:
         runs = _latest_runs(run_dir)
@@ -194,7 +196,7 @@ def position_metrics(rows: list[dict]) -> list[dict]:
 # ---------------------------------------------------------------- consistency
 
 def run_consistency(run_dir: Path, judge_id: str, repeats: int, model=None, limit: int = 30) -> Path:
-    items = {i.id: i for i in dataset.load()}
+    items = {i.id: i for i in dataset.for_run(run_dir)}
     runs = [r for r in _latest_runs(run_dir).values() if r["status"] == "ok" and items[r["item_id"]].spec.get("rubric")]
     random.Random(7).shuffle(runs)
     rows = []
@@ -434,8 +436,11 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true")
     from evals.budget import add_arguments, from_args
     add_arguments(parser)
+    from evals import settings
+    settings.add_argument(parser)
     args = parser.parse_args()
     loop._load_env()
+    settings.apply(args.reasoning_effort)  # one reasoning effort for every component, as in evals.run
     budget = from_args(args, f"bias {args.experiment}", dry_run=args.dry_run).install()  # hard stop per judge call
     model = _FakeJudge() if args.dry_run else None
     if args.dry_run:  # scripted output must never mix with real results

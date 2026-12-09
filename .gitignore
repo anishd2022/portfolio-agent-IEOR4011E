@@ -18,3 +18,4 @@ data/panel/
 evals/results/*/.lock
 evals/results/*dryrun*/
 evals/results/dryrun*
+evals/results/round1-a2-v32/

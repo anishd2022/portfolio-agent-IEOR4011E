@@ -1,0 +1,14 @@
+[S] 9 runs to do (0 already done)
+  [S] 1/9 T-as_of-0698 t1: ok 5.3s tokens=2372
+  [S] 2/9 T-multi_agent-0437 t1: ok 5.6s tokens=4388
+  [S] 3/9 T-as_of-0735 t1: ok 3.1s tokens=2314
+  [S] 4/9 T-as_of-0757 t1: ok 4.1s tokens=5091
+  [S] 5/9 T-alias-0790 t1: ok 2.7s tokens=2263
+  [S] 6/9 K-F03 t1: ok 4.4s tokens=2397
+  [S] 7/9 T-multi_agent-0530 t1: ok 16.0s tokens=3727
+  [S] 8/9 K-F10 t1: ok 4.6s tokens=2376
+  [S] 9/9 K-F04 t1: ok 9.1s tokens=2336
+
+Saved to evals/results/final150-pilot/S/runs.jsonl
+spend this invocation: 27,264 tokens, $0.00, 20 model calls
+Next: python -m evals.grade evals/results/final150-pilot/S  then  python -m evals.report evals/results/final150-pilot/S

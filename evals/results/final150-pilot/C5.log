@@ -1,0 +1,24 @@
+[C5] 18 runs to do (0 already done)
+  [C5] 1/18 T-as_of-0698 t1: ok 18.3s tokens=5515
+  [C5] 2/18 T-multi_agent-0437 t1: ok 18.6s tokens=8648
+  [C5] 3/18 T-as_of-0757 t1: ok 8.0s tokens=8316
+  [C5] 4/18 T-alias-0790 t1: ok 1.4s tokens=2652
+  [C5] 5/18 T-forecast-0936 t1: ok 1.2s tokens=2652
+  [C5] 6/18 T-as_of-0735 t1: ok 11.6s tokens=8002
+  [C5] 7/18 T-multi_agent-0530 t1: ok 41.1s tokens=14430
+[0;93m2026-12-09 05:31:40.596555994 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/PNP0A03:00/device:07/VMBUS:01/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+  [C5] 8/18 T-judgment-0989 t1: ok 41.8s tokens=29225
+  [C5] 9/18 T-judgment-1018 t1: ok 38.7s tokens=28551
+  [C5] 10/18 T-judgment-1017 t1: ok 50.0s tokens=32929
+  [C5] 11/18 P-PFE-1 t1: ok 8.9s tokens=10386
+  [C5] 12/18 P-XOM-2 t1: ok 7.0s tokens=10110
+  [C5] 13/18 P-UNH-2 t1: ok 8.5s tokens=12962
+  [C5] 14/18 K-F03 t1: ok 4.0s tokens=5553
+  [C5] 15/18 P-NVDA-GOOG t1: ok 13.2s tokens=18524
+  [C5] 16/18 K-F04 t1: ok 5.2s tokens=5482
+  [C5] 17/18 K-F10 t1: ok 4.4s tokens=5522
+  [C5] 18/18 K-A03 t1: ok 7.3s tokens=10383
+
+Saved to evals/results/final150-pilot/C5/runs.jsonl
+spend this invocation: 219,842 tokens, $0.02, 119 model calls
+Next: python -m evals.grade evals/results/final150-pilot/C5  then  python -m evals.report evals/results/final150-pilot/C5

@@ -1,0 +1,24 @@
+[C2] 18 runs to do (0 already done)
+  [C2] 1/18 T-as_of-0698 t1: ok 19.3s tokens=5515
+[0;93m2026-12-09 05:31:01.911634369 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/PNP0A03:00/device:07/VMBUS:01/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+  [C2] 2/18 T-as_of-0735 t1: ok 16.0s tokens=15737
+  [C2] 3/18 T-multi_agent-0437 t1: ok 38.1s tokens=16235
+  [C2] 4/18 T-alias-0790 t1: ok 1.4s tokens=2652
+  [C2] 5/18 T-forecast-0936 t1: ok 1.4s tokens=2652
+  [C2] 6/18 T-as_of-0757 t1: ok 7.2s tokens=8296
+  [C2] 7/18 T-multi_agent-0530 t1: ok 46.3s tokens=14725
+  [C2] 8/18 T-judgment-0989 t1: ok 38.7s tokens=28868
+  [C2] 9/18 T-judgment-1018 t1: ok 33.6s tokens=26169
+  [C2] 10/18 T-judgment-1017 t1: ok 37.8s tokens=26497
+  [C2] 11/18 P-PFE-1 t1: ok 7.5s tokens=12858
+  [C2] 12/18 P-UNH-2 t1: ok 8.2s tokens=11860
+  [C2] 13/18 P-XOM-2 t1: ok 8.4s tokens=15900
+  [C2] 14/18 K-F03 t1: ok 4.2s tokens=5549
+  [C2] 15/18 K-F04 t1: ok 5.7s tokens=5484
+  [C2] 16/18 K-F10 t1: ok 5.3s tokens=5527
+  [C2] 17/18 P-NVDA-GOOG t1: ok 13.8s tokens=20132
+  [C2] 18/18 K-A03 t1: ok 6.9s tokens=12841
+
+Saved to evals/results/final150-pilot/C2/runs.jsonl
+spend this invocation: 237,497 tokens, $0.02, 132 model calls
+Next: python -m evals.grade evals/results/final150-pilot/C2  then  python -m evals.report evals/results/final150-pilot/C2

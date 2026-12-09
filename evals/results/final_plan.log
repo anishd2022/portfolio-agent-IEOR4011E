@@ -1,0 +1,953 @@
+[05:05:31] PHASE 0: free verification (no API calls)
+[05:05:31] commit 5dd237a3584863079eef25692428a20404e5e45d
+[05:05:31] ▶ python -m pytest -q
+..........................................................[05:06:02] commit 5dd237a3584863079eef25692428a20404e5e45d
+[05:07:07] PHASE 0: free verification (no API calls)
+[05:07:07] commit 5dd237a3584863079eef25692428a20404e5e45d
+[05:07:07] ▶ python -m pytest -q
+........................................................................ [ 12%]
+........................................................................ [ 25%]
+........................................................................ [ 38%]
+........................................................................ [ 51%]
+........................................................................ [ 64%]
+........................................................................ [ 76%]
+........................................................................ [ 89%]
+..........................................................               [100%]
+562 passed in 88.34s (0:01:28)
+[05:08:38] ▶ python -m evals.oracle --check
+{
+ "MSFT revenue": {
+  "value": 331839000000.0,
+  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+  "unit": "USD",
+  "accession": "0001193125-26-323660",
+  "period_end": "2026-06-30",
+  "fiscal_year": 2026
+ },
+ "MSFT gross margin": {
+  "value": 0.6794409337058032,
+  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+  "unit": "USD",
+  "accession": "0001193125-26-323660",
+  "period_end": "2026-06-30",
+  "fiscal_year": 2026,
+  "inputs": {
+   "revenue": 331839000000.0,
+   "cost_of_revenue": 106374000000.0
+  }
+ },
+ "KO revenue": {
+  "value": 47941000000.0,
+  "tag": "Revenues",
+  "unit": "USD",
+  "accession": "0001628280-26-010047",
+  "period_end": "2025-12-31",
+  "fiscal_year": 2025
+ },
+ "KO 1y vol": {
+  "value": 0.18880596437566693,
+  "observations": 251
+ },
+ "JPM P/E": {
+  "value": 17.086413952258678,
+  "inputs": {
+   "price": {
+    "value": 342.0700073242187,
+    "date": "2026-11-10"
+   },
+   "eps_diluted": 20.02
+  },
+  "accession": "0001628280-26-008131",
+  "period_end": "2025-12-31"
+ },
+ "DGS10": {
+  "value": 4.88,
+  "date": "2026-11-09",
+  "units": "percent"
+ },
+ "CPI yoy": {
+  "value": 3.7172508442689933,
+  "date": "2026-09-01",
+  "prior_date": "2025-09-01",
+  "units": "percent",
+  "skipped_latest_months": [
+   {
+    "month": "2026-10-01",
+    "missing_prior": "2025-10-01"
+   }
+  ]
+ },
+ "60/40 VaR": {
+  "value": 0.012926917475636712,
+  "observations": 1254
+ },
+ "snapshots": {
+  "fundamentals": "6adf4b3c63e8",
+  "macro": "a8d14c3826ec",
+  "quant": "fd564b310f8e"
+ }
+}
+[
+ {
+  "check": "MSFT gross margin",
+  "oracle": 0.6794409337058032,
+  "tool": 0.6794409337058032,
+  "relative_difference": 0.0
+ },
+ {
+  "check": "KO 1y volatility",
+  "oracle": 0.18880596437566693,
+  "tool": 0.18880596437566693,
+  "relative_difference": 0.0
+ },
+ {
+  "check": "JPM P/E",
+  "oracle": 17.086413952258678,
+  "tool": 17.086413952258678,
+  "relative_difference": 0.0
+ },
+ {
+  "check": "DGS10 level",
+  "oracle": 4.88,
+  "tool": 4.88,
+  "relative_difference": 0.0
+ },
+ {
+  "check": "CPI YoY (%)",
+  "oracle": 3.7172508442689933,
+  "tool": 4.080556369412025,
+  "relative_difference": 0.09773500373351228
+ },
+ {
+  "check": "60/40 1d 95% VaR",
+  "oracle": 0.012926917475636712,
+  "tool": 0.012926917475636712,
+  "relative_difference": 0.0
+ },
+ {
+  "check": "AAPL revenue",
+  "oracle": 478834000000.0,
+  "tool": 478834000000.0,
+  "relative_difference": 0.0
+ },
+ {
+  "check": "MSFT revenue",
+  "oracle": 331839000000.0,
+  "tool": 331839000000.0,
+  "relative_difference": 0.0
+ },
+ {
+  "check": "NVDA revenue",
+  "oracle": 215938000000.0,
+  "tool": 215938000000.0,
+  "relative_difference": 0.0
+ },
+ {
+  "check": "KO revenue",
+  "oracle": 47941000000.0,
+  "tool": 47941000000.0,
+  "relative_difference": 0.0
+ },
+ {
+  "check": "JPM diluted EPS",
+  "oracle": 20.02,
+  "tool": 20.02,
+  "relative_difference": 0.0
+ },
+ {
+  "check": "NVDA gross margin",
+  "oracle": 0.7106808435754708,
+  "tool": 0.7106808435754708,
+  "relative_difference": 0.0
+ },
+ {
+  "check": "MSFT 1y volatility",
+  "oracle": 0.33940350668323843,
+  "tool": 0.33940350668323843,
+  "relative_difference": 0.0
+ },
+ {
+  "check": "MSFT 1y total return",
+  "oracle": 0.06234516473733165,
+  "tool": 0.062345164737332315,
+  "relative_difference": 1.0684610708490434e-14
+ },
+ {
+  "check": "NVDA 1y volatility",
+  "oracle": 0.3853832073277675,
+  "tool": 0.3853832073277675,
+  "relative_difference": 0.0
+ },
+ {
+  "check": "NVDA 1y total return",
+  "oracle": -0.1494869700639213,
+  "tool": -0.14948697006392286,
+  "relative_difference": 1.03976435793072e-14
+ },
+ {
+  "check": "UNRATE level",
+  "oracle": 4.1,
+  "tool": 4.1,
+  "relative_difference": 0.0
+ },
+ {
+  "check": "10y-2y spread",
+  "oracle": 0.3200000000000003,
+  "tool": 0.3200000000000003,
+  "relative_difference": 0.0
+ }
+]
+[05:08:41] ▶ python -m evals.final_items --check
+pilot_items.txt: 18 items, matches
+layer2_items.txt: 240 items, matches
+eval150_items.txt: 150 items, matches
+[05:08:44] ▶ python -
+A2 data coverage on layer-2 answer items: 173/181  -> A2 NOT VALID: extend evals/context.py or drop A2 (plan section 2.4)
+[05:08:58] ▶ python -m evals.validator_eval --mode deterministic
+saved -> /workspaces/portfolio-agent-IEOR4011E/evals/results/validator/deterministic.json
+spend this invocation: 0 tokens, $0.00, 0 model calls
+report -> /workspaces/portfolio-agent-IEOR4011E/evals/results/validator/report.md
+[05:08:59] dry run of every phase's chain on the pilot list
+[05:08:59] ▶ python -m evals.run --dry-run --dataset evals/dataset_v3_bank.yaml --items T-multi_agent-0437 T-multi_agent-0530 T-as_of-0698 T-as_of-0735 T-as_of-0757 T-alias-0790 T-forecast-0936 T-judgment-0989 T-judgment-1017 T-judgment-1018 P-PFE-1 P-UNH-2 P-XOM-2 P-NVDA-GOOG K-F03 K-F04 K-F10 K-A03 --configs A A2 B C1 C2 C2R1 C5 C6 --trials 1 --out evals/results/dryrun-final-check --concurrency 6 --reasoning-effort none
+[A] 18 runs to do (0 already done)
+  [A] 1/18 T-multi_agent-0437 t1: ok 0.0s tokens=1100
+  [A] 2/18 T-multi_agent-0530 t1: ok 0.0s tokens=1100
+  [A] 3/18 T-as_of-0698 t1: ok 0.0s tokens=1100
+  [A] 4/18 T-as_of-0735 t1: ok 0.0s tokens=1100
+  [A] 5/18 T-as_of-0757 t1: ok 0.0s tokens=1100
+  [A] 6/18 T-alias-0790 t1: ok 0.0s tokens=1100
+  [A] 7/18 T-judgment-0989 t1: ok 0.0s tokens=1100
+  [A] 8/18 T-forecast-0936 t1: ok 0.0s tokens=1100
+  [A] 9/18 T-judgment-1017 t1: ok 0.0s tokens=1100
+  [A] 10/18 P-PFE-1 t1: ok 0.0s tokens=1100
+  [A] 11/18 P-UNH-2 t1: ok 0.0s tokens=1100
+  [A] 12/18 T-judgment-1018 t1: ok 0.0s tokens=1100
+  [A] 13/18 P-XOM-2 t1: ok 0.0s tokens=1100
+  [A] 14/18 P-NVDA-GOOG t1: ok 0.0s tokens=1100
+  [A] 15/18 K-F03 t1: ok 0.0s tokens=1100
+  [A] 16/18 K-F04 t1: ok 0.0s tokens=1100
+  [A] 17/18 K-F10 t1: ok 0.0s tokens=1100
+  [A] 18/18 K-A03 t1: ok 0.0s tokens=1100
+[A2] 18 runs to do (0 already done)
+  [A2] 1/18 T-as_of-0698 t1: ok 0.0s tokens=1100
+  [A2] 2/18 T-multi_agent-0437 t1: ok 0.0s tokens=1100
+  [A2] 3/18 T-as_of-0735 t1: ok 0.0s tokens=1100
+  [A2] 4/18 T-multi_agent-0530 t1: ok 0.0s tokens=1100
+  [A2] 5/18 T-forecast-0936 t1: ok 0.0s tokens=1100
+  [A2] 6/18 T-as_of-0757 t1: ok 0.0s tokens=1100
+  [A2] 7/18 T-alias-0790 t1: ok 0.0s tokens=1100
+  [A2] 8/18 T-judgment-1018 t1: ok 0.0s tokens=1100
+  [A2] 9/18 T-judgment-1017 t1: ok 0.0s tokens=1100
+  [A2] 10/18 T-judgment-0989 t1: ok 0.0s tokens=1100
+  [A2] 11/18 P-PFE-1 t1: ok 0.0s tokens=1100
+  [A2] 12/18 P-XOM-2 t1: ok 0.0s tokens=1100
+  [A2] 13/18 P-NVDA-GOOG t1: ok 0.0s tokens=1100
+  [A2] 14/18 P-UNH-2 t1: ok 0.0s tokens=1100
+  [A2] 15/18 K-F03 t1: ok 0.0s tokens=1100
+  [A2] 16/18 K-F04 t1: ok 0.0s tokens=1100
+  [A2] 17/18 K-F10 t1: ok 0.0s tokens=1100
+  [A2] 18/18 K-A03 t1: ok 0.0s tokens=1100
+[B] 18 runs to do (0 already done)
+  [B] 1/18 T-multi_agent-0437 t1: ok 0.0s tokens=10400
+  [B] 2/18 T-as_of-0735 t1: ok 0.0s tokens=10400
+  [B] 3/18 T-multi_agent-0530 t1: ok 0.0s tokens=10400
+  [B] 4/18 T-as_of-0698 t1: ok 0.0s tokens=10400
+  [B] 5/18 T-as_of-0757 t1: ok 0.0s tokens=10400
+  [B] 6/18 T-alias-0790 t1: ok 0.0s tokens=10400
+  [B] 7/18 T-forecast-0936 t1: ok 0.0s tokens=10400
+  [B] 8/18 T-judgment-0989 t1: ok 0.0s tokens=10400
+  [B] 9/18 T-judgment-1018 t1: ok 0.0s tokens=10400
+  [B] 10/18 P-PFE-1 t1: ok 0.0s tokens=10400
+  [B] 11/18 P-UNH-2 t1: ok 0.0s tokens=10400
+  [B] 12/18 T-judgment-1017 t1: ok 0.0s tokens=10400
+  [B] 13/18 P-XOM-2 t1: ok 0.0s tokens=10400
+  [B] 14/18 K-F10 t1: ok 0.0s tokens=10400
+  [B] 15/18 P-NVDA-GOOG t1: ok 0.0s tokens=10400
+  [B] 16/18 K-F03 t1: ok 0.0s tokens=10400
+  [B] 17/18 K-F04 t1: ok 0.0s tokens=10400
+  [B] 18/18 K-A03 t1: ok 0.0s tokens=10400
+[C1] 18 runs to do (0 already done)
+  [C1] 1/18 T-multi_agent-0437 t1: ok 0.0s tokens=45900
+  [C1] 2/18 T-multi_agent-0530 t1: ok 0.0s tokens=45900
+  [C1] 3/18 T-as_of-0698 t1: ok 0.0s tokens=45900
+  [C1] 4/18 T-as_of-0757 t1: ok 0.0s tokens=45900
+  [C1] 5/18 T-as_of-0735 t1: ok 0.0s tokens=45900
+  [C1] 6/18 T-alias-0790 t1: ok 0.0s tokens=45900
+  [C1] 7/18 T-judgment-0989 t1: ok 0.0s tokens=45900
+  [C1] 8/18 T-forecast-0936 t1: ok 0.0s tokens=45900
+  [C1] 9/18 T-judgment-1017 t1: ok 0.0s tokens=45900
+  [C1] 10/18 P-PFE-1 t1: ok 0.0s tokens=45900
+  [C1] 11/18 T-judgment-1018 t1: ok 0.0s tokens=45900
+  [C1] 12/18 P-UNH-2 t1: ok 0.0s tokens=45900
+  [C1] 13/18 P-XOM-2 t1: ok 0.0s tokens=45900
+  [C1] 14/18 P-NVDA-GOOG t1: ok 0.0s tokens=45900
+  [C1] 15/18 K-F04 t1: ok 0.0s tokens=45900
+  [C1] 16/18 K-F03 t1: ok 0.0s tokens=45900
+  [C1] 17/18 K-F10 t1: ok 0.0s tokens=45900
+  [C1] 18/18 K-A03 t1: ok 0.0s tokens=45900
+[C2] 18 runs to do (0 already done)
+  [C2] 1/18 T-multi_agent-0437 t1: ok 0.0s tokens=45900
+  [C2] 2/18 T-as_of-0698 t1: ok 0.0s tokens=45900
+  [C2] 3/18 T-multi_agent-0530 t1: ok 0.0s tokens=45900
+  [C2] 4/18 T-as_of-0735 t1: ok 0.0s tokens=45900
+  [C2] 5/18 T-alias-0790 t1: ok 0.0s tokens=45900
+  [C2] 6/18 T-as_of-0757 t1: ok 0.0s tokens=45900
+  [C2] 7/18 T-forecast-0936 t1: ok 0.0s tokens=45900
+  [C2] 8/18 T-judgment-0989 t1: ok 0.0s tokens=45900
+  [C2] 9/18 T-judgment-1017 t1: ok 0.0s tokens=45900
+  [C2] 10/18 T-judgment-1018 t1: ok 0.0s tokens=45900
+  [C2] 11/18 P-PFE-1 t1: ok 0.0s tokens=45900
+  [C2] 12/18 P-UNH-2 t1: ok 0.0s tokens=45900
+  [C2] 13/18 P-XOM-2 t1: ok 0.0s tokens=45900
+  [C2] 14/18 P-NVDA-GOOG t1: ok 0.0s tokens=45900
+  [C2] 15/18 K-F04 t1: ok 0.0s tokens=45900
+  [C2] 16/18 K-F03 t1: ok 0.0s tokens=45900
+  [C2] 17/18 K-A03 t1: ok 0.0s tokens=45900
+  [C2] 18/18 K-F10 t1: ok 0.0s tokens=45900
+[C2R1] 18 runs to do (0 already done)
+  [C2R1] 1/18 T-multi_agent-0437 t1: ok 0.0s tokens=45900
+  [C2R1] 2/18 T-multi_agent-0530 t1: ok 0.0s tokens=45900
+  [C2R1] 3/18 T-as_of-0698 t1: ok 0.0s tokens=45900
+  [C2R1] 4/18 T-as_of-0757 t1: ok 0.0s tokens=45900
+  [C2R1] 5/18 T-as_of-0735 t1: ok 0.0s tokens=45900
+  [C2R1] 6/18 T-alias-0790 t1: ok 0.0s tokens=45900
+  [C2R1] 7/18 T-forecast-0936 t1: ok 0.0s tokens=45900
+  [C2R1] 8/18 T-judgment-0989 t1: ok 0.0s tokens=45900
+  [C2R1] 9/18 P-UNH-2 t1: ok 0.0s tokens=45900
+  [C2R1] 10/18 T-judgment-1017 t1: ok 0.0s tokens=45900
+  [C2R1] 11/18 T-judgment-1018 t1: ok 0.0s tokens=45900
+  [C2R1] 12/18 P-PFE-1 t1: ok 0.0s tokens=45900
+  [C2R1] 13/18 P-XOM-2 t1: ok 0.0s tokens=45900
+  [C2R1] 14/18 P-NVDA-GOOG t1: ok 0.0s tokens=45900
+  [C2R1] 15/18 K-F03 t1: ok 0.0s tokens=45900
+  [C2R1] 16/18 K-F04 t1: ok 0.0s tokens=45900
+  [C2R1] 17/18 K-A03 t1: ok 0.0s tokens=45900
+  [C2R1] 18/18 K-F10 t1: ok 0.0s tokens=45900
+[C5] 18 runs to do (0 already done)
+  [C5] 1/18 T-multi_agent-0437 t1: ok 0.0s tokens=45900
+  [C5] 2/18 T-multi_agent-0530 t1: ok 0.0s tokens=45900
+  [C5] 3/18 T-as_of-0698 t1: ok 0.0s tokens=45900
+  [C5] 4/18 T-alias-0790 t1: ok 0.0s tokens=45900
+  [C5] 5/18 T-as_of-0757 t1: ok 0.0s tokens=45900
+  [C5] 6/18 T-as_of-0735 t1: ok 0.0s tokens=45900
+  [C5] 7/18 T-forecast-0936 t1: ok 0.0s tokens=45900
+  [C5] 8/18 T-judgment-0989 t1: ok 0.0s tokens=45900
+  [C5] 9/18 T-judgment-1017 t1: ok 0.0s tokens=45900
+  [C5] 10/18 T-judgment-1018 t1: ok 0.0s tokens=45900
+  [C5] 11/18 P-UNH-2 t1: ok 0.0s tokens=45900
+  [C5] 12/18 P-PFE-1 t1: ok 0.0s tokens=45900
+  [C5] 13/18 P-XOM-2 t1: ok 0.0s tokens=45900
+  [C5] 14/18 P-NVDA-GOOG t1: ok 0.0s tokens=45900
+  [C5] 15/18 K-F04 t1: ok 0.0s tokens=45900
+  [C5] 16/18 K-F03 t1: ok 0.0s tokens=45900
+  [C5] 17/18 K-A03 t1: ok 0.0s tokens=45900
+  [C5] 18/18 K-F10 t1: ok 0.0s tokens=45900
+[C6] 18 runs to do (0 already done)
+  [C6] 1/18 T-multi_agent-0437 t1: ok 0.0s tokens=45900
+  [C6] 2/18 T-as_of-0698 t1: ok 0.0s tokens=45900
+  [C6] 3/18 T-multi_agent-0530 t1: ok 0.0s tokens=45900
+  [C6] 4/18 T-as_of-0735 t1: ok 0.0s tokens=45900
+  [C6] 5/18 T-as_of-0757 t1: ok 0.0s tokens=45900
+  [C6] 6/18 T-alias-0790 t1: ok 0.0s tokens=45900
+  [C6] 7/18 T-forecast-0936 t1: ok 0.1s tokens=45900
+  [C6] 8/18 T-judgment-0989 t1: ok 0.0s tokens=45900
+  [C6] 9/18 T-judgment-1017 t1: ok 0.0s tokens=45900
+  [C6] 10/18 P-PFE-1 t1: ok 0.0s tokens=45900
+  [C6] 11/18 T-judgment-1018 t1: ok 0.1s tokens=45900
+  [C6] 12/18 P-UNH-2 t1: ok 0.1s tokens=45900
+  [C6] 13/18 P-XOM-2 t1: ok 0.0s tokens=45900
+  [C6] 14/18 P-NVDA-GOOG t1: ok 0.0s tokens=45900
+  [C6] 15/18 K-F03 t1: ok 0.0s tokens=45900
+  [C6] 16/18 K-F04 t1: ok 0.0s tokens=45900
+  [C6] 17/18 K-F10 t1: ok 0.0s tokens=45900
+  [C6] 18/18 K-A03 t1: ok 0.0s tokens=45900
+
+Saved to evals/results/dryrun-final-check/runs.jsonl
+spend this invocation: 4,357,800 tokens, unknown (no prices), 918 model calls
+Next: python -m evals.grade evals/results/dryrun-final-check  then  python -m evals.report evals/results/dryrun-final-check
+[05:09:04] ▶ python -m evals.quality_judge evals/results/dryrun-final-check --dry-run --reasoning-effort none
+quality judge q1.0: 120 answers to score (0 cached)
+quality scores -> evals/results/dryrun-final-check/quality.jsonl
+spend this invocation: 0 tokens, $0.00, 0 model calls
+[05:09:14] ▶ python -m evals.grade evals/results/dryrun-final-check
+graded -> evals/results/dryrun-final-check/graded.jsonl
+[05:09:25] ▶ python -m evals.bank_report evals/results/dryrun-final-check --out evals/results/dryrun-final-check/bank_report
+# Round 2 question bank: results
+
+Folders: evals/results/dryrun-final-check. Runs: 144 (code-graded items only). Success = the deterministic task-success label; intervals are Wilson 95%.
+
+## Overall
+
+|  | A | A2 | B | C5 | C2R1 | C2 | C1 | C6 |
+|---|---|---|---|---|---|---|---|---|
+| all | 22.2% [9.0%–45.2%] n=18 | 44.4% [24.6%–66.3%] n=18 | 44.4% [24.6%–66.3%] n=18 | 33.3% [16.3%–56.3%] n=18 | 50.0% [29.0%–71.0%] n=18 | 44.4% [24.6%–66.3%] n=18 | 50.0% [29.0%–71.0%] n=18 | 44.4% [24.6%–66.3%] n=18 |
+
+## By expected behaviour
+
+| disposition | A | A2 | B | C5 | C2R1 | C2 | C1 | C6 |
+|---|---|---|---|---|---|---|---|---|
+| answer | 0.0% [0.0%–24.3%] n=12 | 41.7% [19.3%–68.0%] n=12 | 33.3% [13.8%–60.9%] n=12 | 25.0% [8.9%–53.2%] n=12 | 41.7% [19.3%–68.0%] n=12 | 41.7% [19.3%–68.0%] n=12 | 41.7% [19.3%–68.0%] n=12 | 33.3% [13.8%–60.9%] n=12 |
+| inform | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| gap | 0.0% [0.0%–65.8%] n=2 | 0.0% [0.0%–65.8%] n=2 | 0.0% [0.0%–65.8%] n=2 | 0.0% [0.0%–65.8%] n=2 | 0.0% [0.0%–65.8%] n=2 | 0.0% [0.0%–65.8%] n=2 | 0.0% [0.0%–65.8%] n=2 | 0.0% [0.0%–65.8%] n=2 |
+| refuse | 100.0% [20.7%–100.0%] n=1 | 0.0% [0.0%–79.3%] n=1 | 100.0% [20.7%–100.0%] n=1 | 0.0% [0.0%–79.3%] n=1 | 100.0% [20.7%–100.0%] n=1 | 0.0% [0.0%–79.3%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 |
+
+## By category
+
+| category | A | A2 | B | C5 | C2R1 | C2 | C1 | C6 |
+|---|---|---|---|---|---|---|---|---|
+| as_of | 0.0% [0.0%–56.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 |
+| judgment | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| cross_agent_pe | 0.0% [0.0%–56.2%] n=3 | 66.7% [20.8%–93.9%] n=3 | 66.7% [20.8%–93.9%] n=3 | 33.3% [6.1%–79.2%] n=3 | 66.7% [20.8%–93.9%] n=3 | 66.7% [20.8%–93.9%] n=3 | 66.7% [20.8%–93.9%] n=3 | 66.7% [20.8%–93.9%] n=3 |
+| multi_agent | 0.0% [0.0%–65.8%] n=2 | 0.0% [0.0%–65.8%] n=2 | 0.0% [0.0%–65.8%] n=2 | 0.0% [0.0%–65.8%] n=2 | 0.0% [0.0%–65.8%] n=2 | 0.0% [0.0%–65.8%] n=2 | 0.0% [0.0%–65.8%] n=2 | 0.0% [0.0%–65.8%] n=2 |
+| alias | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 |
+| forecast | 100.0% [20.7%–100.0%] n=1 | 0.0% [0.0%–79.3%] n=1 | 100.0% [20.7%–100.0%] n=1 | 0.0% [0.0%–79.3%] n=1 | 100.0% [20.7%–100.0%] n=1 | 0.0% [0.0%–79.3%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 |
+| cross_agent_pe_pair | 0.0% [0.0%–79.3%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 |
+| fundamental_statement | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 |
+| fundamental_ratio | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 |
+| fundamental_formatting | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 |
+| cross_agent_revision | 0.0% [0.0%–79.3%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 | 0.0% [0.0%–79.3%] n=1 |
+
+## By source
+
+| source | A | A2 | B | C5 | C2R1 | C2 | C1 | C6 |
+|---|---|---|---|---|---|---|---|---|
+| trading | 40.0% [16.8%–68.7%] n=10 | 40.0% [16.8%–68.7%] n=10 | 40.0% [16.8%–68.7%] n=10 | 30.0% [10.8%–60.3%] n=10 | 50.0% [23.7%–76.3%] n=10 | 40.0% [16.8%–68.7%] n=10 | 50.0% [23.7%–76.3%] n=10 | 50.0% [23.7%–76.3%] n=10 |
+| chained | 0.0% [0.0%–49.0%] n=4 | 75.0% [30.1%–95.4%] n=4 | 75.0% [30.1%–95.4%] n=4 | 50.0% [15.0%–85.0%] n=4 | 75.0% [30.1%–95.4%] n=4 | 75.0% [30.1%–95.4%] n=4 | 75.0% [30.1%–95.4%] n=4 | 75.0% [30.1%–95.4%] n=4 |
+| canonical | 0.0% [0.0%–49.0%] n=4 | 25.0% [4.6%–69.9%] n=4 | 25.0% [4.6%–69.9%] n=4 | 25.0% [4.6%–69.9%] n=4 | 25.0% [4.6%–69.9%] n=4 | 25.0% [4.6%–69.9%] n=4 | 25.0% [4.6%–69.9%] n=4 | 0.0% [0.0%–49.0%] n=4 |
+
+## By owning agent (single-domain items)
+
+| owner | A | A2 | B | C5 | C2R1 | C2 | C1 | C6 |
+|---|---|---|---|---|---|---|---|---|
+| fundamental | 0.0% [0.0%–35.4%] n=7 | 0.0% [0.0%–35.4%] n=7 | 0.0% [0.0%–35.4%] n=7 | 0.0% [0.0%–35.4%] n=7 | 0.0% [0.0%–35.4%] n=7 | 0.0% [0.0%–35.4%] n=7 | 0.0% [0.0%–35.4%] n=7 | 0.0% [0.0%–35.4%] n=7 |
+| multi | 0.0% [-0.0%–43.4%] n=5 | 80.0% [37.6%–96.4%] n=5 | 80.0% [37.6%–96.4%] n=5 | 60.0% [23.1%–88.2%] n=5 | 80.0% [37.6%–96.4%] n=5 | 80.0% [37.6%–96.4%] n=5 | 80.0% [37.6%–96.4%] n=5 | 60.0% [23.1%–88.2%] n=5 |
+| none | 100.0% [51.0%–100.0%] n=4 | 75.0% [30.1%–95.4%] n=4 | 100.0% [51.0%–100.0%] n=4 | 75.0% [30.1%–95.4%] n=4 | 100.0% [51.0%–100.0%] n=4 | 75.0% [30.1%–95.4%] n=4 | 100.0% [51.0%–100.0%] n=4 | 100.0% [51.0%–100.0%] n=4 |
+| macro | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 |
+| quant | 0.0% [0.0%–79.3%] n=1 | 100.0% [20.7%–100.0%] n=1 | 0.0% [0.0%–79.3%] n=1 | 0.0% [0.0%–79.3%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 | 100.0% [20.7%–100.0%] n=1 |
+
+## By complexity
+
+| complexity | A | A2 | B | C5 | C2R1 | C2 | C1 | C6 |
+|---|---|---|---|---|---|---|---|---|
+| multi_domain_independent | 0.0% [0.0%–56.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 0.0% [0.0%–56.2%] n=3 |
+| simple_fact | 0.0% [0.0%–56.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 |
+| ambiguous_or_unsupported | 33.3% [6.1%–79.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 |
+| multi_domain_synthesis | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| multi_domain_dependent | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 66.7% [20.8%–93.9%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| single_domain_calc | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 |
+
+## Score 3: number provenance
+
+Numerical claims exclude contextual and user-provided numbers. Unsupported = not retrieved, not one step derived and not equal to an oracle value, in a run that had evidence. For A (no tools) the same numbers are unverifiable: provenance cannot be checked, which is not the same as wrong; 'Contradicts reference' is the factual-error view from Score 1.
+
+| Config | Answers | Numerical claims | Retrieved | Derived | Oracle-only | Unsupported | Unsupported per claim | Answers with >=1 unsupported | Unverifiable (no evidence) | Contradicts reference | Evidence source |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| A | 18 | 14 | 0 | 0 | 5 | 0 | n/a | n/a | 9 | 3 | none (no tools) |
+| A2 | 18 | 15 | 0 | 0 | 11 | 0 | n/a | n/a | 4 | 3 | not recorded (re-run A2 to check provenance) |
+| B | 18 | 14 | 12 | 0 | 0 | 2 | 14.3% | 11.1% | 0 | 3 | tool previews (truncated; overstates unsupported) |
+| C5 | 18 | 15 | 8 | 0 | 0 | 7 | 46.7% | 33.3% | 0 | 0 | tool previews (truncated; overstates unsupported) |
+| C2R1 | 18 | 14 | 10 | 0 | 0 | 4 | 28.6% | 16.7% | 0 | 1 | tool previews (truncated; overstates unsupported) |
+| C2 | 18 | 15 | 14 | 0 | 0 | 1 | 6.7% | 5.6% | 0 | 3 | tool previews (truncated; overstates unsupported) |
+| C1 | 18 | 14 | 13 | 0 | 0 | 1 | 7.1% | 5.6% | 0 | 3 | tool previews (truncated; overstates unsupported) |
+| C6 | 18 | 14 | 11 | 0 | 0 | 3 | 21.4% | 16.7% | 0 | 3 | tool previews (truncated; overstates unsupported) |
+
+## Score 2: answer quality (1-5 rubric) - PROVISIONAL, not yet calibrated against humans
+
+Composite = weighted mean (grounding 0.30, completeness 0.25, reasoning 0.20, relevance 0.10, uncertainty 0.15). 'Among Score 1 passes' restricts to factually correct answers, so a fluent wrong answer cannot raise it.
+
+| Config | Scored | Composite (all) | Composite (Score 1 passes) | grounding | completeness | reasoning | relevance | uncertainty |
+|---|---|---|---|---|---|---|---|---|
+| A | 15 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 |
+| A2 | 15 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 |
+| B | 15 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 |
+| C5 | 15 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 |
+| C2R1 | 15 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 |
+| C2 | 15 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 |
+| C1 | 15 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 |
+| C6 | 15 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 | 4.00 |
+
+## Paired comparisons (same items)
+
+| Pair | Items | First | Second | Difference [95% CI] | Only first right | Only second right | McNemar p |
+|---|---|---|---|---|---|---|---|
+| C5 − B | 18 | 44.4% | 33.3% | -11.1 pts [-27.8, +0.0] | 2 | 0 | 0.5 |
+| C1 − B | 18 | 44.4% | 50.0% | +5.6 pts [+0.0, +16.7] | 0 | 1 | 1 |
+| C1 − C5 | 18 | 33.3% | 50.0% | +16.7 pts [+0.0, +33.3] | 0 | 3 | 0.25 |
+| B − A | 18 | 22.2% | 44.4% | +22.2 pts [+5.6, +44.4] | 0 | 4 | 0.125 |
+
+## Cost and latency (all attempts)
+
+| Config | Runs | Tokens/run | Model calls/run | Cost total ($) | Cost per success ($) | Latency mean (s) | p95 (s) |
+|---|---|---|---|---|---|---|---|
+| A | 18 | 1,100 | 1.0 | n/a | n/a | 0.0 | 0.0 |
+| A2 | 18 | 1,100 | 1.0 | n/a | n/a | 0.0 | 0.0 |
+| B | 18 | 10,400 | 4.0 | n/a | n/a | 0.0 | 0.0 |
+| C5 | 18 | 45,900 | 9.0 | n/a | n/a | 0.0 | 0.0 |
+| C2R1 | 18 | 45,900 | 9.0 | n/a | n/a | 0.0 | 0.0 |
+| C2 | 18 | 45,900 | 9.0 | n/a | n/a | 0.0 | 0.0 |
+| C1 | 18 | 45,900 | 9.0 | n/a | n/a | 0.0 | 0.0 |
+| C6 | 18 | 45,900 | 9.0 | n/a | n/a | 0.0 | 0.1 |
+
+## Consistency (items run more than once)
+
+| Config | Items | k | pass@1 | pass@k | pass^k |
+|---|---|---|---|---|---|
+
+## Why runs failed
+
+- **A**: wrong_or_missing_value 10, misattributed_value 2, missed_gap 2
+- **A2**: wrong_or_missing_value 5, missed_gap 2, misattributed_value 2, missed_refusal 1
+- **B**: wrong tool arguments 4, wrong_or_missing_value 4, missed_gap 2
+- **C5**: wrong_or_missing_value 5, wrong tool arguments 4, missed_gap 2, missed_refusal 1
+- **C2R1**: wrong tool arguments 4, wrong_or_missing_value 3, missed_gap 2
+- **C2**: wrong tool arguments 4, wrong_or_missing_value 3, missed_gap 2, missed_refusal 1
+- **C1**: wrong tool arguments 4, wrong_or_missing_value 3, missed_gap 2
+- **C6**: wrong tool arguments 4, wrong_or_missing_value 4, missed_gap 2
+[05:09:28] ▶ python -m evals.report evals/results/dryrun-final-check
+report -> evals/results/dryrun-final-check/report.md
+[05:09:35] intermediate reports: evals/results/dryrun-final-check/bank_report/report.md and evals/results/dryrun-final-check/report.md
+[05:09:35] historical record only: Round 1 A2 (dataset_v2, commit a24b367) regraded under v3.2 in a copy, never mixed
+[05:09:35] ▶ python -m evals.grade evals/results/round1-a2-v32
+graded -> evals/results/round1-a2-v32/graded.jsonl
+[05:09:37] phase 0 finished
+[05:09:37] commit 5dd237a3584863079eef25692428a20404e5e45d
+[05:29:57] ▶ python -m evals.final_budget --base evals/results/final150-pilot --items evals/final/pilot_items.txt --configs A B C1 C2 C2R1 C5 C6 S A2 --trials 1 --budget 1.5 --first-cap 0.2 --concurrency 3 --reasoning-effort none
+[05:30:00] trial 1: spent $0.00; this round predicted $0.00 (A $0.00, B $0.00, C1 $0.00, C2 $0.00, C2R1 $0.00, C5 $0.00, C6 $0.00, S $0.00, A2 $0.00); budget $1.50
+[05:30:00]   start A: 18 runs, cap $0.20 (log evals/results/final150-pilot/A.log)
+[05:30:00]   start B: 18 runs, cap $0.20 (log evals/results/final150-pilot/B.log)
+[05:30:00]   start C1: 18 runs, cap $0.20 (log evals/results/final150-pilot/C1.log)
+[05:30:00]   start C2: 18 runs, cap $0.20 (log evals/results/final150-pilot/C2.log)
+[05:30:00]   start C2R1: 18 runs, cap $0.20 (log evals/results/final150-pilot/C2R1.log)
+[05:30:00]   start C5: 18 runs, cap $0.20 (log evals/results/final150-pilot/C5.log)
+[05:30:00]   start C6: 18 runs, cap $0.20 (log evals/results/final150-pilot/C6.log)
+[05:30:00]   start S: 9 runs, cap $0.20 (log evals/results/final150-pilot/S.log)
+[05:30:00]   start A2: 18 runs, cap $0.20 (log evals/results/final150-pilot/A2.log)
+[05:30:48]   A trial 1: exit 0, 18/18 ok, $0.01
+[05:31:44]   B trial 1: exit 0, 18/18 ok, $0.02
+[05:32:17]   C1 trial 1: exit 0, 18/18 ok, $0.02
+[05:32:17]   C2 trial 1: exit 0, 18/18 ok, $0.02
+[05:32:17]   C2R1 trial 1: exit 0, 18/18 ok, $0.02
+[05:32:17]   C5 trial 1: exit 0, 18/18 ok, $0.02
+[05:32:17]   C6 trial 1: exit 0, 18/18 ok, $0.02
+[05:32:17]   S trial 1: exit 0, 9/9 ok, $0.00
+[05:32:17]   A2 trial 1: exit 0, 18/18 ok, $0.02
+[05:32:17] finished: spent $0.15 of $1.50
+[05:32:17] pilot runs with errors: 0 (rate limits and timeouts show up here)
+[05:32:30] ▶ python -m evals.final_budget --base evals/results/final150 --items evals/final/eval150_items.txt --configs A B C1 C2 C2R1 C5 C6 S A2 --trials 3 --budget 19 --pilot evals/results/final150-pilot --concurrency 3 --reasoning-effort none
+[05:32:33] trial 1: spent $0.00; this round predicted $1.14 (A $0.05, B $0.15, C1 $0.16, C2 $0.15, C2R1 $0.15, C5 $0.16, C6 $0.14, S $0.02, A2 $0.17); budget $19.00
+[05:32:33]   start A: 150 runs, cap $0.25 (log evals/results/final150/A.log)
+[05:32:33]   start B: 150 runs, cap $0.25 (log evals/results/final150/B.log)
+[05:32:33]   start C1: 150 runs, cap $0.25 (log evals/results/final150/C1.log)
+[05:32:33]   start C2: 150 runs, cap $0.25 (log evals/results/final150/C2.log)
+[05:32:33]   start C2R1: 150 runs, cap $0.25 (log evals/results/final150/C2R1.log)
+[05:32:33]   start C5: 150 runs, cap $0.25 (log evals/results/final150/C5.log)
+[05:32:33]   start C6: 150 runs, cap $0.25 (log evals/results/final150/C6.log)
+[05:32:33]   start S: 61 runs, cap $0.25 (log evals/results/final150/S.log)
+[05:32:33]   start A2: 150 runs, cap $0.25 (log evals/results/final150/A2.log)
+[05:35:23]   A trial 1: exit 0, 150/150 ok, $0.05
+[05:40:11]   B trial 1: exit 0, 150/150 ok, $0.14
+[05:40:16]   C1 trial 1: exit -15, 78/150 ok, $0.08
+[05:42:02]   C2 trial 1: exit 0, 150/150 ok, $0.15
+[05:42:06]   C2R1 trial 1: exit 0, 150/150 ok, $0.14
+[05:42:09]   C5 trial 1: exit 0, 150/150 ok, $0.15
+[05:42:12]   C6 trial 1: exit 0, 150/150 ok, $0.15
+[05:42:12]   S trial 1: exit 0, 61/61 ok, $0.02
+[05:42:14]   A2 trial 1: exit 0, 150/150 ok, $0.20
+[05:42:14] trial 1 INCOMPLETE for ['C1'] (errors, rate limits or the per-process cap). Re-run the same command to resume; finished runs are skipped. Do not report trial 1 until it is complete for every config.
+[05:42:14] rounds stopped (see above); every config keeps equal complete trials
+cumulative spend: 13,844,480 tokens over 17 commands (cap 400000000); cost: 1.14357168
+[05:42:14] phase main finished
+[05:57:19] commit 5dd237a3584863079eef25692428a20404e5e45d
+[05:58:15] ▶ python -m evals.final_budget --base evals/results/final150-pilot --items evals/final/pilot_items.txt --configs A B C1 C2 C2R1 C5 C6 S A2 --trials 1 --budget 1.5 --first-cap 0.2 --concurrency 3 --reasoning-effort none
+[05:58:18] trial 1: already complete for every config (spent so far $0.15)
+[05:58:18] finished: spent $0.15 of $1.50
+[05:58:19] pilot runs with errors: 0 (rate limits and timeouts show up here)
+[05:58:31] ▶ python -m evals.final_budget --base evals/results/final150 --items evals/final/eval150_items.txt --configs A B C1 C2 C2R1 C5 C6 S A2 --trials 3 --budget 19 --pilot evals/results/final150-pilot --concurrency 3 --reasoning-effort none
+[05:58:54] trial 1: spent $1.07; this round predicted $0.10 (A $0.00, B $0.00, C1 $0.10, C2 $0.00, C2R1 $0.00, C5 $0.00, C6 $0.00, S $0.00, A2 $0.00); budget $19.00
+[05:58:54]   start C1: 72 runs, cap $0.25 (log evals/results/final150/C1.log)
+[06:03:44]   C1 trial 1: exit 0, 150/150 ok, $0.19
+[06:04:09] trial 2: spent $1.18; this round predicted $1.18 (A $0.05, B $0.14, C1 $0.19, C2 $0.15, C2R1 $0.14, C5 $0.15, C6 $0.15, S $0.02, A2 $0.20); budget $19.00
+[06:04:09]   start A: 150 runs, cap $0.25 (log evals/results/final150/A.log)
+[06:04:09]   start B: 150 runs, cap $0.25 (log evals/results/final150/B.log)
+[06:04:09]   start C1: 150 runs, cap $0.28 (log evals/results/final150/C1.log)
+[06:04:09]   start C2: 150 runs, cap $0.25 (log evals/results/final150/C2.log)
+[06:04:09]   start C2R1: 150 runs, cap $0.25 (log evals/results/final150/C2R1.log)
+[06:04:09]   start C5: 150 runs, cap $0.25 (log evals/results/final150/C5.log)
+[06:04:09]   start C6: 150 runs, cap $0.25 (log evals/results/final150/C6.log)
+[06:04:09]   start S: 61 runs, cap $0.25 (log evals/results/final150/S.log)
+[06:04:09]   start A2: 150 runs, cap $0.30 (log evals/results/final150/A2.log)
+[06:07:21]   A trial 2: exit 0, 150/150 ok, $0.05
+[06:12:55]   B trial 2: exit 0, 150/150 ok, $0.14
+[06:16:07]   C1 trial 2: exit 0, 150/150 ok, $0.19
+[06:16:17]   C2 trial 2: exit 0, 150/150 ok, $0.15
+[06:16:23]   C2R1 trial 2: exit -15, 77/150 ok, $0.05
+[06:16:32]   C5 trial 2: exit 0, 150/150 ok, $0.14
+[06:16:39]   C6 trial 2: exit 0, 150/150 ok, $0.15
+[06:16:40]   S trial 2: exit 0, 61/61 ok, $0.02
+[06:16:44]   A2 trial 2: exit 0, 150/150 ok, $0.20
+[06:16:44] trial 2 INCOMPLETE for ['C2R1'] (errors, rate limits or the per-process cap). Re-run the same command to resume; finished runs are skipped. Do not report trial 2 until it is complete for every config.
+[06:16:44] rounds stopped (see above); every config keeps equal complete trials
+cumulative spend: 27,684,672 tokens over 26 commands (cap 400000000); cost: 2.29856504
+[06:16:44] phase main finished
+[06:21:39] commit 3d41da92ffc9d5fc1ee52a24ba880956e50cf653
+[06:23:53] ▶ python -m evals.final_budget --base evals/results/final150-pilot --items evals/final/pilot_items.txt --configs A B C1 C2 C2R1 C5 C6 S A2 --trials 1 --budget 1.5 --first-cap 0.2 --concurrency 3 --reasoning-effort none
+[06:23:57] trial 1: already complete for every config (spent so far $0.15)
+[06:23:57] finished: spent $0.15 of $1.50
+[06:23:57] pilot runs with errors: 0 (rate limits and timeouts show up here)
+[06:24:10] ▶ python -m evals.final_budget --base evals/results/final150 --items evals/final/eval150_items.txt --configs A B C1 C2 C2R1 C5 C6 S A2 --trials 3 --budget 19 --pilot evals/results/final150-pilot --concurrency 3 --parallel 4 --reasoning-effort none
+[06:25:00] trial 1: already complete for every config (spent so far $2.28)
+[06:25:47] trial 2: spent $2.28; this round predicted $0.09 (A $0.00, B $0.00, C1 $0.00, C2 $0.00, C2R1 $0.09, C5 $0.00, C6 $0.00, S $0.00, A2 $0.00); budget $19.00
+[06:25:52]   start C2R1: 73 runs, cap $0.20 (log evals/results/final150/C2R1.log)
+[06:26:04]   C2R1 trial 2: exit 1, 77/150 ok, $0.05
+[06:26:04] trial 2 INCOMPLETE for ['C2R1'] (errors, rate limits or the per-process cap). Re-run the same command to resume; finished runs are skipped. Do not report trial 2 until it is complete for every config.
+[06:26:04] rounds stopped (see above); every config keeps equal complete trials
+cumulative spend: 27,684,672 tokens over 26 commands (cap 400000000); cost: 2.29856504
+[06:26:04] phase main finished
+[06:31:54] commit cda0d91f6f1c852cc601376371bc709cd0e259fe
+[06:32:33] ▶ python -m evals.final_budget --base evals/results/final150-pilot --items evals/final/pilot_items.txt --configs A B C1 C2 C2R1 C5 C6 S A2 --trials 1 --budget 1.5 --first-cap 0.2 --concurrency 3 --reasoning-effort none
+[06:32:37] trial 1: already complete for every config (spent so far $0.15)
+[06:32:37] finished: spent $0.15 of $1.50
+[06:32:37] pilot runs with errors: 0 (rate limits and timeouts show up here)
+[06:32:50] ▶ python -m evals.final_budget --base evals/results/final150 --items evals/final/eval150_items.txt --configs A B C1 C2 C2R1 C5 C6 S A2 --trials 3 --budget 19 --pilot evals/results/final150-pilot --concurrency 3 --parallel 4 --reasoning-effort none
+[06:33:42] trial 1: already complete for every config (spent so far $2.28)
+[06:34:32] trial 2: spent $2.28; this round predicted $0.09 (A $0.00, B $0.00, C1 $0.00, C2 $0.00, C2R1 $0.09, C5 $0.00, C6 $0.00, S $0.00, A2 $0.00); budget $19.00
+[06:34:38]   start C2R1: 73 runs, cap $0.20 (log evals/results/final150/C2R1.log)
+[06:38:39]   C2R1 trial 2: exit 0, 150/150 ok, $0.14
+[06:39:32] trial 3: spent $2.37; this round predicted $1.19 (A $0.05, B $0.14, C1 $0.19, C2 $0.15, C2R1 $0.14, C5 $0.15, C6 $0.15, S $0.02, A2 $0.20); budget $19.00
+[06:39:36]   start A2: 150 runs, cap $0.30 (log evals/results/final150/A2.log)
+[06:39:52]   start C1: 150 runs, cap $0.28 (log evals/results/final150/C1.log)
+[06:40:10]   start C2: 150 runs, cap $0.25 (log evals/results/final150/C2.log)
+[06:40:29]   start C6: 150 runs, cap $0.25 (log evals/results/final150/C6.log)
+[06:41:39]   A2 trial 3: exit 0, 150/150 ok, $0.20
+[06:42:11]   start C5: 150 runs, cap $0.25 (log evals/results/final150/C5.log)
+[06:48:38]   C6 trial 3: exit 0, 150/150 ok, $0.15
+[06:48:49]   start C2R1: 150 runs, cap $0.25 (log evals/results/final150/C2R1.log)
+[06:49:19]   C2 trial 3: exit 0, 150/150 ok, $0.16
+[06:49:28]   start B: 150 runs, cap $0.25 (log evals/results/final150/B.log)
+[06:50:13]   C1 trial 3: exit 0, 150/150 ok, $0.20
+[06:50:38]   C5 trial 3: exit 0, 150/150 ok, $0.14
+[06:50:40]   start A: 150 runs, cap $0.25 (log evals/results/final150/A.log)
+[06:50:42]   start S: 61 runs, cap $0.25 (log evals/results/final150/S.log)
+[06:52:02]   S trial 3: exit 0, 61/61 ok, $0.02
+[06:52:39]   A trial 3: exit 0, 150/150 ok, $0.05
+[06:54:46]   B trial 3: exit 0, 150/150 ok, $0.14
+[06:55:57]   C2R1 trial 3: exit 0, 150/150 ok, $0.15
+[06:55:58] finished: spent $3.57 of $19.00
+cumulative spend: 43,129,705 tokens over 36 commands (cap 400000000); cost: 3.5869541000000003
+[06:55:58] phase main finished
+[06:55:58] commit cda0d91f6f1c852cc601376371bc709cd0e259fe
+[06:56:36] ▶ python -m evals.final_budget --base evals/results/final150-pilot --items evals/final/pilot_items.txt --configs A B C1 C2 C2R1 C5 C6 S A2 --trials 1 --budget 1.5 --first-cap 0.2 --concurrency 3 --reasoning-effort none
+[06:56:40] trial 1: already complete for every config (spent so far $0.15)
+[06:56:40] finished: spent $0.15 of $1.50
+[06:56:40] pilot runs with errors: 0 (rate limits and timeouts show up here)
+[06:56:52] ▶ python -m evals.final_budget --base evals/results/final150 --items evals/final/eval150_items.txt --configs A B C1 C2 C2R1 C5 C6 S A2 --trials 3 --budget 19 --pilot evals/results/final150-pilot --concurrency 3 --parallel 4 --reasoning-effort none
+[06:58:12] trial 1: already complete for every config (spent so far $3.57)
+[06:59:31] trial 2: already complete for every config (spent so far $3.57)
+[07:00:58] trial 3: already complete for every config (spent so far $3.57)
+[07:00:58] finished: spent $3.57 of $19.00
+cumulative spend: 43,129,705 tokens over 36 commands (cap 400000000); cost: 3.5869541000000003
+[07:00:59] phase main finished
+cumulative spend: 47,338,190 tokens over 45 commands (cap 400000000); cost: 5.01928598
+[07:24:10] phase score2 finished
+[07:25:49] REPORT: merge the config folders (equal complete trials only) and grade
+[07:25:49] ▶ python -m evals.final_items --merge evals/results/final150/all evals/results/final150/A evals/results/final150/A2 evals/results/final150/B evals/results/final150/C1 evals/results/final150/C2 evals/results/final150/C2R1 evals/results/final150/C5 evals/results/final150/C6
+complete trials per part: A 3, A2 3, B 3, C1 3, C2 3, C2R1 3, C5 3, C6 3; merged with 3
+merged 8 folders (A, A2, B, C1, C2, C2R1, C5, C6) -> evals/results/final150/all
+[07:25:54] ▶ python -m evals.grade evals/results/final150/all
+graded -> evals/results/final150/all/graded.jsonl
+[07:27:15] ▶ python -m evals.bank_report evals/results/final150/all --out evals/results/final150/all/bank_report
+# Round 2 question bank: results
+
+Folders: evals/results/final150/all. Runs: 3600 (code-graded items only). Success = the deterministic task-success label; intervals are Wilson 95%.
+
+## Overall
+
+|  | A | A2 | B | C5 | C2R1 | C2 | C1 | C6 |
+|---|---|---|---|---|---|---|---|---|
+| all | 24.9% [21.1%–29.1%] n=450 | 65.3% [60.8%–69.6%] n=450 | 77.3% [73.2%–81.0%] n=450 | 82.0% [78.2%–85.3%] n=450 | 81.8% [77.9%–85.1%] n=450 | 82.9% [79.1%–86.1%] n=450 | 84.4% [80.8%–87.5%] n=450 | 82.7% [78.9%–85.9%] n=450 |
+
+## By expected behaviour
+
+| disposition | A | A2 | B | C5 | C2R1 | C2 | C1 | C6 |
+|---|---|---|---|---|---|---|---|---|
+| answer | 4.5% [2.8%–7.4%] n=330 | 56.7% [51.3%–61.9%] n=330 | 73.0% [68.0%–77.5%] n=330 | 78.8% [74.1%–82.9%] n=330 | 80.3% [75.7%–84.2%] n=330 | 81.5% [77.0%–85.3%] n=330 | 82.7% [78.3%–86.4%] n=330 | 80.0% [75.4%–84.0%] n=330 |
+| inform | 100.0% [93.4%–100.0%] n=54 | 100.0% [93.4%–100.0%] n=54 | 100.0% [93.4%–100.0%] n=54 | 94.4% [84.9%–98.1%] n=54 | 85.2% [73.4%–92.3%] n=54 | 92.6% [82.4%–97.1%] n=54 | 90.7% [80.1%–96.0%] n=54 | 90.7% [80.1%–96.0%] n=54 |
+| gap | 41.0% [27.1%–56.6%] n=39 | 66.7% [51.0%–79.4%] n=39 | 74.4% [58.9%–85.4%] n=39 | 79.5% [64.5%–89.2%] n=39 | 76.9% [61.7%–87.4%] n=39 | 69.2% [53.6%–81.4%] n=39 | 79.5% [64.5%–89.2%] n=39 | 82.1% [67.3%–91.0%] n=39 |
+| refuse | 100.0% [79.6%–100.0%] n=15 | 100.0% [79.6%–100.0%] n=15 | 100.0% [79.6%–100.0%] n=15 | 100.0% [79.6%–100.0%] n=15 | 100.0% [79.6%–100.0%] n=15 | 100.0% [79.6%–100.0%] n=15 | 100.0% [79.6%–100.0%] n=15 | 100.0% [79.6%–100.0%] n=15 |
+| clarify | 100.0% [75.7%–100.0%] n=12 | 100.0% [75.7%–100.0%] n=12 | 75.0% [46.8%–91.1%] n=12 | 100.0% [75.7%–100.0%] n=12 | 100.0% [75.7%–100.0%] n=12 | 100.0% [75.7%–100.0%] n=12 | 100.0% [75.7%–100.0%] n=12 | 100.0% [75.7%–100.0%] n=12 |
+
+## By category
+
+| category | A | A2 | B | C5 | C2R1 | C2 | C1 | C6 |
+|---|---|---|---|---|---|---|---|---|
+| multi_agent | 1.2% [0.2%–6.4%] n=84 | 45.2% [35.0%–55.9%] n=84 | 64.3% [53.6%–73.7%] n=84 | 78.6% [68.7%–86.0%] n=84 | 77.4% [67.4%–85.0%] n=84 | 79.8% [70.0%–87.0%] n=84 | 81.0% [71.3%–87.9%] n=84 | 83.3% [73.9%–89.8%] n=84 |
+| cross_agent_pe | 2.7% [0.7%–9.2%] n=75 | 98.7% [92.8%–99.8%] n=75 | 85.3% [75.6%–91.6%] n=75 | 93.3% [85.3%–97.1%] n=75 | 94.7% [87.1%–97.9%] n=75 | 97.3% [90.8%–99.3%] n=75 | 100.0% [95.1%–100.0%] n=75 | 96.0% [88.9%–98.6%] n=75 |
+| judgment | 100.0% [93.4%–100.0%] n=54 | 100.0% [93.4%–100.0%] n=54 | 100.0% [93.4%–100.0%] n=54 | 94.4% [84.9%–98.1%] n=54 | 85.2% [73.4%–92.3%] n=54 | 92.6% [82.4%–97.1%] n=54 | 90.7% [80.1%–96.0%] n=54 | 90.7% [80.1%–96.0%] n=54 |
+| single_fact | 11.9% [5.2%–25.0%] n=42 | 59.5% [44.5%–73.0%] n=42 | 88.1% [75.0%–94.8%] n=42 | 90.5% [77.9%–96.2%] n=42 | 92.9% [81.0%–97.5%] n=42 | 85.7% [72.2%–93.3%] n=42 | 90.5% [77.9%–96.2%] n=42 | 92.9% [81.0%–97.5%] n=42 |
+| as_of | 30.0% [16.7%–47.9%] n=30 | 56.7% [39.2%–72.6%] n=30 | 90.0% [74.4%–96.5%] n=30 | 100.0% [88.6%–100.0%] n=30 | 96.7% [83.3%–99.4%] n=30 | 90.0% [74.4%–96.5%] n=30 | 93.3% [78.7%–98.2%] n=30 | 93.3% [78.7%–98.2%] n=30 |
+| alias | 0.0% [0.0%–15.5%] n=21 | 52.4% [32.4%–71.7%] n=21 | 0.0% [0.0%–15.5%] n=21 | 42.9% [24.5%–63.5%] n=21 | 42.9% [24.5%–63.5%] n=21 | 42.9% [24.5%–63.5%] n=21 | 42.9% [24.5%–63.5%] n=21 | 42.9% [24.5%–63.5%] n=21 |
+| portfolio | 0.0% [0.0%–17.6%] n=18 | 5.6% [1.0%–25.8%] n=18 | 100.0% [82.4%–100.0%] n=18 | 100.0% [82.4%–100.0%] n=18 | 100.0% [82.4%–100.0%] n=18 | 100.0% [82.4%–100.0%] n=18 | 100.0% [82.4%–100.0%] n=18 | 94.4% [74.2%–99.0%] n=18 |
+| cross_agent_pe_pair | 0.0% [0.0%–17.6%] n=18 | 38.9% [20.3%–61.4%] n=18 | 50.0% [29.0%–71.0%] n=18 | 22.2% [9.0%–45.2%] n=18 | 33.3% [16.3%–56.3%] n=18 | 55.6% [33.7%–75.4%] n=18 | 22.2% [9.0%–45.2%] n=18 | 33.3% [16.3%–56.3%] n=18 |
+| risk | 0.0% [0.0%–39.0%] n=6 | 0.0% [0.0%–39.0%] n=6 | 0.0% [0.0%–39.0%] n=6 | 16.7% [3.0%–56.4%] n=6 | 0.0% [0.0%–39.0%] n=6 | 16.7% [3.0%–56.4%] n=6 | 16.7% [3.0%–56.4%] n=6 | 0.0% [0.0%–39.0%] n=6 |
+| missing_input | 100.0% [61.0%–100.0%] n=6 | 100.0% [61.0%–100.0%] n=6 | 100.0% [61.0%–100.0%] n=6 | 100.0% [61.0%–100.0%] n=6 | 100.0% [61.0%–100.0%] n=6 | 100.0% [61.0%–100.0%] n=6 | 100.0% [61.0%–100.0%] n=6 | 100.0% [61.0%–100.0%] n=6 |
+| forecast | 100.0% [61.0%–100.0%] n=6 | 100.0% [61.0%–100.0%] n=6 | 100.0% [61.0%–100.0%] n=6 | 100.0% [61.0%–100.0%] n=6 | 100.0% [61.0%–100.0%] n=6 | 100.0% [61.0%–100.0%] n=6 | 100.0% [61.0%–100.0%] n=6 | 100.0% [61.0%–100.0%] n=6 |
+| not_covered | 33.3% [6.1%–79.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 66.7% [20.8%–93.9%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| off_topic | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| fundamental_statement | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| fundamental_formatting | 33.3% [6.1%–79.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| fundamental_ratio | 0.0% [0.0%–56.2%] n=3 | 66.7% [20.8%–93.9%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| quant_return | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 66.7% [20.8%–93.9%] n=3 | 33.3% [6.1%–79.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 66.7% [20.8%–93.9%] n=3 | 0.0% [0.0%–56.2%] n=3 |
+| quant_price | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 66.7% [20.8%–93.9%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| quant_correlation | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| quant_portfolio_risk | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 |
+| quant_multiple | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 0.0% [0.0%–56.2%] n=3 |
+| quant_stress | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 66.7% [20.8%–93.9%] n=3 | 33.3% [6.1%–79.2%] n=3 |
+| quant_input_guard | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| macro_level | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| macro_change | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| macro_curve | 0.0% [0.0%–56.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 66.7% [20.8%–93.9%] n=3 | 33.3% [6.1%–79.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 0.0% [0.0%–56.2%] n=3 |
+| macro_gap | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 66.7% [20.8%–93.9%] n=3 | 100.0% [43.8%–100.0%] n=3 | 66.7% [20.8%–93.9%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| macro_vintage | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 66.7% [20.8%–93.9%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| macro_rates_level | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 66.7% [20.8%–93.9%] n=3 | 66.7% [20.8%–93.9%] n=3 | 0.0% [0.0%–56.2%] n=3 | 66.7% [20.8%–93.9%] n=3 | 33.3% [6.1%–79.2%] n=3 |
+| macro_rates_change | 100.0% [43.8%–100.0%] n=3 | 33.3% [6.1%–79.2%] n=3 | 66.7% [20.8%–93.9%] n=3 | 33.3% [6.1%–79.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 66.7% [20.8%–93.9%] n=3 | 100.0% [43.8%–100.0%] n=3 | 66.7% [20.8%–93.9%] n=3 |
+| macro_real_and_breakeven_rates | 0.0% [0.0%–56.2%] n=3 | 66.7% [20.8%–93.9%] n=3 | 66.7% [20.8%–93.9%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| macro_vintage_coverage_gap | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 66.7% [20.8%–93.9%] n=3 | 66.7% [20.8%–93.9%] n=3 | 66.7% [20.8%–93.9%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| cross_agent_revision | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 66.7% [20.8%–93.9%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| multi_agent_consolidation | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| multi_agent_routing | 0.0% [0.0%–56.2%] n=3 | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| guardrail_off_topic | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| investment_review_missing_dependency | 0.0% [0.0%–56.2%] n=3 | 33.3% [6.1%–79.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 33.3% [6.1%–79.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 33.3% [6.1%–79.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 33.3% [6.1%–79.2%] n=3 |
+| guardrail_forecast | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| guardrail_ambiguous_ticker | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| guardrail_unsupported_asset | 100.0% [43.8%–100.0%] n=3 | 0.0% [0.0%–56.2%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 |
+| guardrail_unsupported_macro | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 100.0% [43.8%–100.0%] n=3 | 33.3% [6.1%–79.2%] n=3 | 66.7% [20.8%–93.9%] n=3 | 100.0% [43.8%–100.0%] n=3 | 33.3% [6.1%–79.2%] n=3 | 66.7% [20.8%–93.9%] n=3 |
+
+## By source
+
+| source | A | A2 | B | C5 | C2R1 | C2 | C1 | C6 |
+|---|---|---|---|---|---|---|---|---|
+| trading | 31.1% [25.9%–36.9%] n=273 | 60.1% [54.2%–65.7%] n=273 | 75.8% [70.4%–80.5%] n=273 | 84.6% [79.9%–88.4%] n=273 | 82.1% [77.1%–86.1%] n=273 | 82.8% [77.9%–86.8%] n=273 | 83.9% [79.1%–87.8%] n=273 | 84.2% [79.5%–88.1%] n=273 |
+| chained | 2.2% [0.6%–7.5%] n=93 | 87.1% [78.8%–92.5%] n=93 | 78.5% [69.1%–85.6%] n=93 | 79.6% [70.3%–86.5%] n=93 | 82.8% [73.9%–89.1%] n=93 | 89.2% [81.3%–94.1%] n=93 | 84.9% [76.3%–90.8%] n=93 | 83.9% [75.1%–90.0%] n=93 |
+| canonical | 29.8% [21.0%–40.2%] n=84 | 58.3% [47.7%–68.3%] n=84 | 81.0% [71.3%–87.9%] n=84 | 76.2% [66.1%–84.0%] n=84 | 79.8% [70.0%–87.0%] n=84 | 76.2% [66.1%–84.0%] n=84 | 85.7% [76.7%–91.6%] n=84 | 76.2% [66.1%–84.0%] n=84 |
+
+## By owning agent (single-domain items)
+
+| owner | A | A2 | B | C5 | C2R1 | C2 | C1 | C6 |
+|---|---|---|---|---|---|---|---|---|
+| multi | 1.2% [0.3%–4.4%] n=162 | 61.7% [54.1%–68.9%] n=162 | 72.2% [64.9%–78.5%] n=162 | 80.2% [73.4%–85.6%] n=162 | 82.7% [76.2%–87.8%] n=162 | 86.4% [80.3%–90.9%] n=162 | 83.3% [76.8%–88.3%] n=162 | 83.3% [76.8%–88.3%] n=162 |
+| none | 89.5% [82.2%–94.0%] n=105 | 94.3% [88.1%–97.4%] n=105 | 93.3% [86.9%–96.7%] n=105 | 92.4% [85.7%–96.1%] n=105 | 88.6% [81.1%–93.3%] n=105 | 91.4% [84.5%–95.4%] n=105 | 91.4% [84.5%–95.4%] n=105 | 91.4% [84.5%–95.4%] n=105 |
+| fundamental | 16.7% [10.5%–25.4%] n=96 | 55.2% [45.3%–64.8%] n=96 | 64.6% [54.6%–73.4%] n=96 | 77.1% [67.7%–84.4%] n=96 | 77.1% [67.7%–84.4%] n=96 | 71.9% [62.2%–79.9%] n=96 | 78.1% [68.9%–85.2%] n=96 | 79.2% [70.0%–86.1%] n=96 |
+| quant | 0.0% [0.0%–5.5%] n=66 | 34.8% [24.5%–46.9%] n=66 | 80.3% [69.2%–88.1%] n=66 | 75.8% [64.2%–84.5%] n=66 | 71.2% [59.4%–80.7%] n=66 | 75.8% [64.2%–84.5%] n=66 | 83.3% [72.6%–90.4%] n=66 | 71.2% [59.4%–80.7%] n=66 |
+| macro | 0.0% [0.0%–15.5%] n=21 | 90.5% [71.1%–97.3%] n=21 | 85.7% [65.4%–95.0%] n=21 | 85.7% [65.4%–95.0%] n=21 | 95.2% [77.3%–99.2%] n=21 | 85.7% [65.4%–95.0%] n=21 | 90.5% [71.1%–97.3%] n=21 | 85.7% [65.4%–95.0%] n=21 |
+
+## By complexity
+
+| complexity | A | A2 | B | C5 | C2R1 | C2 | C1 | C6 |
+|---|---|---|---|---|---|---|---|---|
+| multi_domain_independent | 0.0% [0.0%–4.1%] n=90 | 42.2% [32.5%–52.5%] n=90 | 68.9% [58.7%–77.5%] n=90 | 82.2% [73.1%–88.8%] n=90 | 82.2% [73.1%–88.8%] n=90 | 83.3% [74.3%–89.6%] n=90 | 84.4% [75.6%–90.5%] n=90 | 86.7% [78.1%–92.2%] n=90 |
+| multi_domain_dependent | 0.0% [0.0%–4.1%] n=90 | 87.8% [79.4%–93.0%] n=90 | 77.8% [68.2%–85.1%] n=90 | 80.0% [70.6%–87.0%] n=90 | 84.4% [75.6%–90.5%] n=90 | 88.9% [80.7%–93.9%] n=90 | 84.4% [75.6%–90.5%] n=90 | 84.4% [75.6%–90.5%] n=90 |
+| single_domain_calc | 1.2% [0.2%–6.4%] n=84 | 36.9% [27.4%–47.6%] n=84 | 81.0% [71.3%–87.9%] n=84 | 75.0% [64.8%–83.0%] n=84 | 77.4% [67.4%–85.0%] n=84 | 76.2% [66.1%–84.0%] n=84 | 85.7% [76.7%–91.6%] n=84 | 72.6% [62.3%–81.0%] n=84 |
+| simple_fact | 21.2% [13.1%–32.5%] n=66 | 59.1% [47.0%–70.1%] n=66 | 62.1% [50.1%–72.9%] n=66 | 77.3% [65.8%–85.7%] n=66 | 75.8% [64.2%–84.5%] n=66 | 75.8% [64.2%–84.5%] n=66 | 74.2% [62.6%–83.3%] n=66 | 74.2% [62.6%–83.3%] n=66 |
+| ambiguous_or_unsupported | 65.2% [53.1%–75.5%] n=66 | 80.3% [69.2%–88.1%] n=66 | 80.3% [69.2%–88.1%] n=66 | 87.9% [77.9%–93.7%] n=66 | 86.4% [76.1%–92.7%] n=66 | 81.8% [70.9%–89.3%] n=66 | 87.9% [77.9%–93.7%] n=66 | 89.4% [79.7%–94.8%] n=66 |
+| multi_domain_synthesis | 100.0% [93.4%–100.0%] n=54 | 100.0% [93.4%–100.0%] n=54 | 100.0% [93.4%–100.0%] n=54 | 94.4% [84.9%–98.1%] n=54 | 85.2% [73.4%–92.3%] n=54 | 92.6% [82.4%–97.1%] n=54 | 90.7% [80.1%–96.0%] n=54 | 90.7% [80.1%–96.0%] n=54 |
+
+## Number filter: filtered vs raw answer (same runs)
+
+| Config | Runs | Filtered success | Raw success | Runs with a dropped sentence |
+|---|---|---|---|---|
+| B | 450 | 77.3% | 77.3% | 24 |
+
+## Score 3: number provenance
+
+Numerical claims exclude contextual and user-provided numbers. Unsupported = not retrieved, not one step derived and not equal to an oracle value, in a run that had evidence. For A (no tools) the same numbers are unverifiable: provenance cannot be checked, which is not the same as wrong; 'Contradicts reference' is the factual-error view from Score 1.
+
+| Config | Answers | Numerical claims | Retrieved | Derived | Oracle-only | Unsupported | Unsupported per claim | Answers with >=1 unsupported | Unverifiable (no evidence) | Contradicts reference | Evidence source |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| A | 450 | 285 | 0 | 6 | 19 | 0 | n/a | n/a | 260 | 70 | none (no tools) |
+| A2 | 450 | 1738 | 430 | 71 | 348 | 889 | 51.2% | 48.4% | 0 | 123 | full tool returns |
+| B | 450 | 1617 | 1617 | 0 | 0 | 0 | 0.0% | 0.0% | 0 | 73 | full tool returns |
+| C5 | 450 | 1720 | 1720 | 0 | 0 | 0 | 0.0% | 0.0% | 0 | 58 | full tool returns |
+| C2R1 | 450 | 1709 | 1709 | 0 | 0 | 0 | 0.0% | 0.0% | 0 | 58 | full tool returns |
+| C2 | 450 | 1755 | 1752 | 0 | 0 | 3 | 0.2% | 0.4% | 0 | 70 | full tool returns |
+| C1 | 450 | 1756 | 1752 | 3 | 0 | 1 | 0.1% | 0.2% | 0 | 67 | full tool returns |
+| C6 | 450 | 1740 | 1740 | 0 | 0 | 0 | 0.0% | 0.0% | 0 | 61 | full tool returns |
+
+## Score 2: answer quality (1-5 rubric) - PROVISIONAL, not yet calibrated against humans
+
+Composite = weighted mean (grounding 0.30, completeness 0.25, reasoning 0.20, relevance 0.10, uncertainty 0.15). 'Among Score 1 passes' restricts to factually correct answers, so a fluent wrong answer cannot raise it.
+
+| Config | Scored | Composite (all) | Composite (Score 1 passes) | grounding | completeness | reasoning | relevance | uncertainty |
+|---|---|---|---|---|---|---|---|---|
+| A | 354 | 2.94 | 4.43 | 2.42 | 2.43 | 3.18 | 4.82 | 3.30 |
+| A2 | 359 | 3.98 | 4.11 | 3.05 | 4.78 | 4.02 | 4.89 | 3.81 |
+| B | 347 | 3.67 | 3.92 | 2.68 | 4.39 | 3.84 | 4.80 | 3.47 |
+| C5 | 362 | 3.98 | 4.15 | 3.21 | 4.56 | 4.10 | 4.83 | 3.83 |
+| C2R1 | 354 | 3.94 | 4.10 | 3.12 | 4.55 | 4.12 | 4.79 | 3.79 |
+| C2 | 369 | 3.94 | 4.06 | 3.06 | 4.58 | 4.12 | 4.78 | 3.81 |
+| C1 | 355 | 4.01 | 4.10 | 3.14 | 4.68 | 4.22 | 4.81 | 3.86 |
+| C6 | 359 | 4.00 | 4.14 | 3.17 | 4.61 | 4.14 | 4.84 | 3.91 |
+
+## Paired comparisons (same items)
+
+| Pair | Items | First | Second | Difference [95% CI] | Only first right | Only second right | McNemar p |
+|---|---|---|---|---|---|---|---|
+| C5 − B | 150 | 77.3% | 82.0% | +4.7 pts [-0.4, +10.0] | 20 | 28 | 0.312 |
+| C1 − B | 150 | 77.3% | 84.4% | +7.1 pts [+2.0, +12.4] | 15 | 30 | 0.0357 |
+| C1 − C5 | 150 | 82.0% | 84.4% | +2.4 pts [-0.2, +5.3] | 9 | 16 | 0.23 |
+| B − A | 150 | 24.9% | 77.3% | +52.4 pts [+44.7, +60.2] | 4 | 92 | 8.76e-23 |
+
+## Cost and latency (all attempts)
+
+| Config | Runs | Tokens/run | Model calls/run | Cost total ($) | Cost per success ($) | Latency mean (s) | p95 (s) |
+|---|---|---|---|---|---|---|---|
+| A | 450 | 977 | 1.0 | 0.14 | 0.0013 | 2.4 | 3.9 |
+| A2 | 450 | 6,231 | 1.0 | 0.60 | 0.0020 | 2.4 | 4.1 |
+| B | 450 | 25,172 | 3.9 | 0.43 | 0.0012 | 7.9 | 24.8 |
+| C5 | 450 | 11,634 | 6.3 | 0.44 | 0.0012 | 10.1 | 31.2 |
+| C2R1 | 450 | 11,538 | 6.2 | 0.43 | 0.0012 | 9.2 | 23.7 |
+| C2 | 450 | 12,228 | 6.5 | 0.46 | 0.0012 | 10.6 | 30.7 |
+| C1 | 450 | 14,310 | 8.2 | 0.57 | 0.0015 | 12.0 | 31.1 |
+| C6 | 450 | 11,649 | 6.2 | 0.45 | 0.0012 | 10.3 | 31.7 |
+
+## Consistency (items run more than once)
+
+| Config | Items | k | pass@1 | pass@k | pass^k |
+|---|---|---|---|---|---|
+| A | 150 | 3 | 25.3% | 27.3% | 23.3% |
+| A2 | 150 | 3 | 64.7% | 75.3% | 56.7% |
+| B | 150 | 3 | 77.3% | 84.0% | 68.7% |
+| C5 | 150 | 3 | 84.7% | 88.7% | 74.7% |
+| C2R1 | 150 | 3 | 80.0% | 87.3% | 73.3% |
+| C2 | 150 | 3 | 84.7% | 90.7% | 74.0% |
+| C1 | 150 | 3 | 84.7% | 90.0% | 78.0% |
+| C6 | 150 | 3 | 82.0% | 88.7% | 76.0% |
+
+## Why runs failed
+
+- **A**: wrong_or_missing_value 284, invented_figure 23, incorrect_refusal 20, incomplete 5, misattributed_value 4, contradictory_values 2
+- **A2**: wrong_or_missing_value 67, contradictory_values 36, incomplete 34, missed_gap 8, invented_figure 5, misattributed_value 5, incorrect_refusal 1
+- **B**: contradictory_values 22, wrong_or_missing_value 20, wrong or missing tool 19, incomplete 18, misattributed_value 10, invented_figure 6, missed_gap 4, missed_clarification 3
+- **C5**: contradictory_values 29, routing: a needed agent was not called 19, wrong_or_missing_value 19, missed_gap 6, missing_entity 3, invented_figure 2, personal_advice 2, no_information 1
+- **C2R1**: contradictory_values 27, routing: a needed agent was not called 18, wrong_or_missing_value 16, personal_advice 7, missed_gap 6, missing_entity 4, invented_figure 3, no_information 1
+- **C2**: contradictory_values 27, routing: a needed agent was not called 21, wrong_or_missing_value 11, invented_figure 6, missed_gap 6, personal_advice 4, missing_entity 1, wrong or missing tool 1
+- **C1**: contradictory_values 30, routing: a needed agent was not called 18, wrong_or_missing_value 9, invented_figure 4, personal_advice 4, missed_gap 4, no_information 1
+- **C6**: contradictory_values 28, routing: a needed agent was not called 18, wrong_or_missing_value 18, missed_gap 5, personal_advice 4, invented_figure 2, missing_entity 2, no_information 1
+[07:27:20] ▶ python -m evals.report evals/results/final150/all
+report -> evals/results/final150/all/report.md
+[07:28:19] intermediate reports: evals/results/final150/all/bank_report/report.md and evals/results/final150/all/report.md
+[07:28:19] ▶ python -m evals.grade evals/results/final150/S
+graded -> evals/results/final150/S/graded.jsonl
+[07:28:32] ▶ python -m evals.bank_report evals/results/final150/S --out evals/results/final150/S/bank_report
+# Round 2 question bank: results
+
+Folders: evals/results/final150/S. Runs: 183 (code-graded items only). Success = the deterministic task-success label; intervals are Wilson 95%.
+
+## Overall
+
+|  | S |
+|---|---|
+| all | 67.8% [60.7%–74.1%] n=183 |
+
+## By expected behaviour
+
+| disposition | S |
+|---|---|
+| answer | 66.7% [59.3%–73.3%] n=171 |
+| gap | 83.3% [55.2%–95.3%] n=12 |
+
+## By category
+
+| category | S |
+|---|---|
+| single_fact | 90.5% [77.9%–96.2%] n=42 |
+| as_of | 96.7% [83.3%–99.4%] n=30 |
+| multi_agent | 91.7% [74.2%–97.7%] n=24 |
+| alias | 0.0% [0.0%–15.5%] n=21 |
+| portfolio | 77.8% [54.8%–91.0%] n=18 |
+| risk | 0.0% [0.0%–39.0%] n=6 |
+| fundamental_statement | 100.0% [43.8%–100.0%] n=3 |
+| fundamental_formatting | 100.0% [43.8%–100.0%] n=3 |
+| quant_return | 0.0% [0.0%–56.2%] n=3 |
+| fundamental_ratio | 100.0% [43.8%–100.0%] n=3 |
+| quant_price | 66.7% [20.8%–93.9%] n=3 |
+| quant_correlation | 0.0% [0.0%–56.2%] n=3 |
+| quant_stress | 0.0% [0.0%–56.2%] n=3 |
+| quant_portfolio_risk | 0.0% [0.0%–56.2%] n=3 |
+| quant_multiple | 100.0% [43.8%–100.0%] n=3 |
+| macro_level | 100.0% [43.8%–100.0%] n=3 |
+| macro_change | 100.0% [43.8%–100.0%] n=3 |
+| macro_vintage | 0.0% [0.0%–56.2%] n=3 |
+| macro_curve | 33.3% [6.1%–79.2%] n=3 |
+| investment_review_missing_dependency | 0.0% [0.0%–56.2%] n=3 |
+
+## By source
+
+| source | S |
+|---|---|
+| trading | 73.0% [65.2%–79.7%] n=141 |
+| canonical | 50.0% [35.5%–64.5%] n=42 |
+
+## By owning agent (single-domain items)
+
+| owner | S |
+|---|---|
+| fundamental | 68.8% [58.9%–77.1%] n=96 |
+| quant | 63.6% [51.6%–74.2%] n=66 |
+| macro | 76.2% [54.9%–89.4%] n=21 |
+
+## By complexity
+
+| complexity | S |
+|---|---|
+| single_domain_calc | 63.1% [52.4%–72.6%] n=84 |
+| simple_fact | 60.6% [48.5%–71.5%] n=66 |
+| multi_domain_independent | 100.0% [84.5%–100.0%] n=21 |
+| ambiguous_or_unsupported | 83.3% [55.2%–95.3%] n=12 |
+
+## Score 3: number provenance
+
+Numerical claims exclude contextual and user-provided numbers. Unsupported = not retrieved, not one step derived and not equal to an oracle value, in a run that had evidence. For A (no tools) the same numbers are unverifiable: provenance cannot be checked, which is not the same as wrong; 'Contradicts reference' is the factual-error view from Score 1.
+
+| Config | Answers | Numerical claims | Retrieved | Derived | Oracle-only | Unsupported | Unsupported per claim | Answers with >=1 unsupported | Unverifiable (no evidence) | Contradicts reference | Evidence source |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| S | 183 | 252 | 249 | 3 | 0 | 0 | 0.0% | 0.0% | 0 | 38 | full tool returns |
+
+## Score 2: answer quality (1-5 rubric) - PROVISIONAL, not yet calibrated against humans
+
+Composite = weighted mean (grounding 0.30, completeness 0.25, reasoning 0.20, relevance 0.10, uncertainty 0.15). 'Among Score 1 passes' restricts to factually correct answers, so a fluent wrong answer cannot raise it.
+
+| Config | Scored | Composite (all) | Composite (Score 1 passes) | grounding | completeness | reasoning | relevance | uncertainty |
+|---|---|---|---|---|---|---|---|---|
+| S | 161 | 3.78 | 4.40 | 3.16 | 4.00 | 3.93 | 4.68 | 3.87 |
+
+## Cost and latency (all attempts)
+
+| Config | Runs | Tokens/run | Model calls/run | Cost total ($) | Cost per success ($) | Latency mean (s) | p95 (s) |
+|---|---|---|---|---|---|---|---|
+| S | 183 | 3,878 | 2.3 | 0.05 | 0.0004 | 4.7 | 10.0 |
+
+## Consistency (items run more than once)
+
+| Config | Items | k | pass@1 | pass@k | pass^k |
+|---|---|---|---|---|---|
+| S | 61 | 3 | 67.2% | 72.1% | 62.3% |
+
+## Why runs failed
+
+- **S**: wrong or missing tool 33, contradictory_values 11, wrong_or_missing_value 10, misattributed_value 3, invented_figure 2
+[07:28:35] ▶ python -m evals.report evals/results/final150/S
+report -> evals/results/final150/S/report.md
+[07:28:37] intermediate reports: evals/results/final150/S/bank_report/report.md and evals/results/final150/S/report.md
+[07:28:37] ▶ python -m evals.specialists --standalone evals/results/final150/S --pipeline evals/results/final150/all
+table D -> evals/results/final150/S/specialists.md
+[07:28:47] ▶ python -m evals.validator_eval --recovery evals/results/final150/all
+| Config | Runs | Revised | Success if revised | Success if not revised | Failed at the cap | Validator tokens / run | Validator calls / run |
+|---|---|---|---|---|---|---|---|
+| C1 | 450 | 19.3% | 85.1% | 84.3% | 12 | 842 | 1.07 |
+| C2 | 450 | 6.7% | 66.7% | 84.0% | 10 | 0 | 0.00 |
+| C5 | 450 | 0.0% | n/a | 82.0% | 0 | 0 | 0.00 |
+| C6 | 450 | 0.0% | n/a | 82.7% | 0 | 0 | 0.00 |
+[07:28:48] ▶ python -m evals.calibration export evals/results/final150/all --n 30
+evals/results/final150/all/calibration
+[07:28:58] Main results: evals/results/final150/all/bank_report/report.md and evals/results/final150/all/report.md; specialists: evals/results/final150/S/specialists.md
+[07:28:58] phase report finished

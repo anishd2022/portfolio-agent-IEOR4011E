@@ -1,0 +1,28 @@
+[05:30:00] trial 1: spent $0.00; this round predicted $0.00 (A $0.00, B $0.00, C1 $0.00, C2 $0.00, C2R1 $0.00, C5 $0.00, C6 $0.00, S $0.00, A2 $0.00); budget $1.50
+[05:30:00]   start A: 18 runs, cap $0.20 (log evals/results/final150-pilot/A.log)
+[05:30:00]   start B: 18 runs, cap $0.20 (log evals/results/final150-pilot/B.log)
+[05:30:00]   start C1: 18 runs, cap $0.20 (log evals/results/final150-pilot/C1.log)
+[05:30:00]   start C2: 18 runs, cap $0.20 (log evals/results/final150-pilot/C2.log)
+[05:30:00]   start C2R1: 18 runs, cap $0.20 (log evals/results/final150-pilot/C2R1.log)
+[05:30:00]   start C5: 18 runs, cap $0.20 (log evals/results/final150-pilot/C5.log)
+[05:30:00]   start C6: 18 runs, cap $0.20 (log evals/results/final150-pilot/C6.log)
+[05:30:00]   start S: 9 runs, cap $0.20 (log evals/results/final150-pilot/S.log)
+[05:30:00]   start A2: 18 runs, cap $0.20 (log evals/results/final150-pilot/A2.log)
+[05:30:48]   A trial 1: exit 0, 18/18 ok, $0.01
+[05:31:44]   B trial 1: exit 0, 18/18 ok, $0.02
+[05:32:17]   C1 trial 1: exit 0, 18/18 ok, $0.02
+[05:32:17]   C2 trial 1: exit 0, 18/18 ok, $0.02
+[05:32:17]   C2R1 trial 1: exit 0, 18/18 ok, $0.02
+[05:32:17]   C5 trial 1: exit 0, 18/18 ok, $0.02
+[05:32:17]   C6 trial 1: exit 0, 18/18 ok, $0.02
+[05:32:17]   S trial 1: exit 0, 9/9 ok, $0.00
+[05:32:17]   A2 trial 1: exit 0, 18/18 ok, $0.02
+[05:32:17] finished: spent $0.15 of $1.50
+[05:58:18] trial 1: already complete for every config (spent so far $0.15)
+[05:58:18] finished: spent $0.15 of $1.50
+[06:23:57] trial 1: already complete for every config (spent so far $0.15)
+[06:23:57] finished: spent $0.15 of $1.50
+[06:32:37] trial 1: already complete for every config (spent so far $0.15)
+[06:32:37] finished: spent $0.15 of $1.50
+[06:56:40] trial 1: already complete for every config (spent so far $0.15)
+[06:56:40] finished: spent $0.15 of $1.50

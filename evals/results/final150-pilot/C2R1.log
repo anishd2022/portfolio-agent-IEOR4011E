@@ -1,0 +1,26 @@
+[C2R1] 18 runs to do (0 already done)
+  [C2R1] 1/18 T-as_of-0698 t1: ok 19.6s tokens=5515
+[0;93m2026-12-09 05:30:58.807774380 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/PNP0A03:00/device:07/VMBUS:01/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+  [C2R1] 2/18 T-as_of-0735 t1: ok 8.5s tokens=6741
+Fetching 5 files:   0%|          | 0/5 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 5 files:  20%|██        | 1/5 [00:00<00:00,  5.03it/s]Fetching 5 files:  60%|██████    | 3/5 [00:00<00:00,  9.40it/s]Fetching 5 files: 100%|██████████| 5/5 [00:02<00:00,  1.80it/s]Fetching 5 files: 100%|██████████| 5/5 [00:02<00:00,  2.16it/s]
+  [C2R1] 3/18 T-multi_agent-0530 t1: ok 33.2s tokens=7619
+  [C2R1] 4/18 T-alias-0790 t1: ok 1.8s tokens=2652
+  [C2R1] 5/18 T-as_of-0757 t1: ok 7.2s tokens=8303
+  [C2R1] 6/18 T-forecast-0936 t1: ok 1.2s tokens=2652
+  [C2R1] 7/18 T-multi_agent-0437 t1: ok 37.9s tokens=12978
+  [C2R1] 8/18 T-judgment-1017 t1: ok 40.6s tokens=26593
+  [C2R1] 9/18 T-judgment-0989 t1: ok 41.5s tokens=26545
+  [C2R1] 10/18 T-judgment-1018 t1: ok 42.9s tokens=33859
+  [C2R1] 11/18 P-PFE-1 t1: ok 7.8s tokens=12839
+  [C2R1] 12/18 P-UNH-2 t1: ok 8.1s tokens=12959
+  [C2R1] 13/18 P-XOM-2 t1: ok 7.3s tokens=10157
+  [C2R1] 14/18 K-F03 t1: ok 4.4s tokens=5565
+  [C2R1] 15/18 K-F04 t1: ok 4.7s tokens=5484
+  [C2R1] 16/18 K-F10 t1: ok 4.2s tokens=5527
+  [C2R1] 17/18 P-NVDA-GOOG t1: ok 12.2s tokens=18555
+  [C2R1] 18/18 K-A03 t1: ok 6.4s tokens=10394
+
+Saved to evals/results/final150-pilot/C2R1/runs.jsonl
+spend this invocation: 214,937 tokens, $0.02, 116 model calls
+Next: python -m evals.grade evals/results/final150-pilot/C2R1  then  python -m evals.report evals/results/final150-pilot/C2R1

@@ -17,18 +17,26 @@ from evals import oracle
 PRICE_TAIL_DAYS = 10  # closes shown for a "price on as_of" input
 
 
-def _fy_facts(ticker: str, as_of: str) -> str:
-    """Every full-fiscal-year fact in the latest 10-K filed by as_of (the income-statement-type lines)."""
+def _fy_facts(ticker: str, as_of: str, prior: bool = False) -> str:
+    """Every full-fiscal-year fact and year-end balance in the latest 10-K filed by as_of; with prior=True, in the
+    prior fiscal year's own 10-K instead (the filing oracle.revenue_growth divides by)."""
     filing = oracle.latest_10k(ticker, as_of)
+    if prior:
+        f = oracle._filings()
+        f = f[(f.ticker == ticker) & (f.form == "10-K") & (f.fiscal_year == filing.fiscal_year - 1)
+              & (f.filing_date <= as_of)]
+        if f.empty:
+            return f"## {ticker}: no prior-year 10-K filed by {as_of}"
+        filing = f.sort_values("filing_date").iloc[-1]
     f = oracle._facts()
     f = f[(f.accession == filing.accession) & (f.period_end == filing.period_of_report)].copy()
-    if f.period_start.notna().any():
-        days = (pd.to_datetime(f.period_end) - pd.to_datetime(f.period_start)).dt.days
-        f = f[days.between(331, 379)]
+    # full-year durations (income and cash-flow lines) plus year-end instants (balance-sheet lines)
+    days = (pd.to_datetime(f.period_end) - pd.to_datetime(f.period_start)).dt.days
+    f = f[f.period_start.isna() | days.between(331, 379)]
     f = f.drop_duplicates(["tag", "unit"]).sort_values("tag")
     lines = [f"{r.tag}\t{r.unit}\t{r.value:g}" for r in f.itertuples()]
     head = (f"## {ticker} 10-K, accession {filing.accession}, fiscal year ending {filing.period_of_report} "
-            f"(filed {str(filing.filing_date)[:10]}): full-year XBRL facts\ntag\tunit\tvalue")
+            f"(filed {str(filing.filing_date)[:10]}): full-year XBRL facts and year-end balances\ntag\tunit\tvalue")
     return head + "\n" + "\n".join(lines)
 
 
@@ -37,9 +45,8 @@ def _closes(tickers: list[str], as_of: str, years: float | None = None, tail: in
     stop = pd.Timestamp(as_of)
     wide = (p[p.ticker.isin(tickers) & (p.date <= stop)]
             .pivot(index="date", columns="ticker", values="close").sort_index().dropna())
-    if years is not None:
-        start = stop - pd.Timedelta(days=round(365.25 * years))
-        wide = wide[wide.index >= wide.index[wide.index <= start].max()] if (wide.index <= start).any() else wide
+    if years is not None:  # exactly the oracle's window (same start convention, same common days)
+        wide = oracle._closes(list(tickers), as_of, years)
     if tail is not None:
         wide = wide.tail(tail)
     cols = list(wide.columns)
@@ -51,6 +58,34 @@ def _closes(tickers: list[str], as_of: str, years: float | None = None, tail: in
 
 def _macro(series: str, as_of: str, months: int) -> str:
     rows = oracle._vintage(series, as_of).tail(months)
+    units = rows.units.iloc[-1] if len(rows) else ""
+    body = "\n".join(f"{d.date()},{v:g}" for d, v in zip(rows.date, rows.value))
+    return f"## FRED {series} ({units}), observations as known on {as_of}\ndate,value\n{body}"
+
+
+def _window(tickers: list[str], start: str, end: str, as_of: str) -> str:
+    """Closes from a week before start to a week after end, never past as_of (the model finds the first and last)."""
+    p = oracle._prices()
+    lo = pd.Timestamp(start) - pd.Timedelta(days=7)
+    hi = min(pd.Timestamp(end) + pd.Timedelta(days=7), pd.Timestamp(as_of))
+    wide = (p[p.ticker.isin(tickers) & (p.date >= lo) & (p.date <= hi)]
+            .pivot(index="date", columns="ticker", values="close").sort_index())
+    cols = list(wide.columns)
+    rows = [f"{d.date()}," + ",".join("" if pd.isna(v) else f"{v:.4f}" for v in row)
+            for d, row in zip(wide.index, wide.to_numpy())]
+    return f"## Adjusted daily closes, {', '.join(cols)}, {lo.date()} to {hi.date()}\ndate," + ",".join(cols) + "\n" + "\n".join(rows)
+
+
+def _ytd(ticker: str, as_of: str) -> str:
+    """Closes from mid-December of the prior year to as_of (the base close is the prior year's last)."""
+    return _window([ticker], f"{pd.Timestamp(as_of).year - 1}-12-24", as_of, as_of)
+
+
+def _macro_since(series: str, as_of: str, years: float) -> str:
+    """Every observation known on as_of from (years + 1 month) before as_of: enough for a change over `years`."""
+    rows = oracle._vintage(series, as_of)
+    begin = pd.Timestamp(as_of) - pd.Timedelta(days=round(365.25 * years) + 31)
+    rows = rows[rows.date >= begin]
     units = rows.units.iloc[-1] if len(rows) else ""
     body = "\n".join(f"{d.date()},{v:g}" for d, v in zip(rows.date, rows.value))
     return f"## FRED {series} ({units}), observations as known on {as_of}\ndate,value\n{body}"
@@ -79,6 +114,36 @@ def _block(spec: dict, as_of: str) -> list[tuple[str, str]]:
         return [(f"macro:{s}:30", _macro(s, as_of, 30)) for s in (args.get("long", "DGS10"), args.get("short", "DGS2"))]
     if fn == "macro_yoy":
         return [(f"macro:{args['series']}:26", _macro(args["series"], as_of, 26))]
+    # round 2 bank oracles (raw inputs only, never the computed answer)
+    if fn in ("annual_line", "ratio"):
+        return [(f"facts:{t}", _fy_facts(t, as_of))]
+    if fn == "revenue_growth":
+        return [(f"facts:{t}", _fy_facts(t, as_of)), (f"prior:{t}", _fy_facts(t, as_of, prior=True))]
+    if fn == "price_multiple":
+        return [(f"tail:{t}", _closes([t], as_of, tail=PRICE_TAIL_DAYS))]
+    if fn == "ytd_return":
+        return [(f"ytd:{t}", _ytd(t, as_of))]
+    if fn == "stat":
+        y = float(args.get("years", 1.0))
+        names = [t, "SPY"] if args.get("metric") == "beta" and t != "SPY" else [t]
+        return [(f"closes:{','.join(names)}:{y}", _closes(names, as_of, years=y))]
+    if fn == "pair_correlation":
+        y = float(args.get("years", 1.0))
+        names = [args["a"], args["b"]]
+        return [(f"closes:{','.join(names)}:{y}", _closes(names, as_of, years=y))]
+    if fn in ("portfolio_tail", "portfolio_vol", "factor_impact"):
+        names = list(dict.fromkeys(list(args["weights"]) + ([args["factor"]] if fn == "factor_impact" else [])))
+        y = float(args.get("years", 5.0))
+        return [(f"closes:{','.join(names)}:{y}", _closes(names, as_of, years=y))]
+    if fn == "scenario_return":
+        names = list(args["weights"])
+        return [(f"window:{','.join(names)}:{args['start']}", _window(names, args["start"], args["end"], as_of))]
+    if fn == "macro_change":
+        y = float(args.get("years", 1))
+        return [(f"since:{args['series']}:{y}", _macro_since(args["series"], as_of, y))]
+    if fn in ("gdp_level_usd", "gdp_qoq_annualized"):
+        s = args.get("series", "GDPC1")
+        return [(f"macro:{s}:12", _macro(s, as_of, 12))]
     if fn == "filing_passages":
         res = oracle.filing_passages(t, args["contains"], as_of)
         text = "\n\n".join(f"[{p['item']}] {p['excerpt']}" for p in res["passages"])

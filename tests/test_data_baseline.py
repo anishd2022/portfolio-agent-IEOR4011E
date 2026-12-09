@@ -33,3 +33,12 @@ def test_a2_has_no_trajectory():
     from evals.graders import grade_trajectory
     item = _items()["B01-p1"]
     assert grade_trajectory(item, {"system": "standalone_data", "tools": []}, True) == {"applicable": False}
+
+
+def test_a2_has_data_for_every_eval150_answer_item():
+    """A2 must never silently fall back to plain A on the final 150 (Dec 9: context.py extended to the bank oracles)."""
+    from evals import dataset
+    ids = set(open("evals/final/eval150_items.txt").read().split())
+    items = [i for i in dataset.load("evals/dataset_v3_bank.yaml") if i.id in ids and i.disposition == "answer"]
+    assert len(items) == 110
+    assert all(not build(i).startswith("No data") for i in items)

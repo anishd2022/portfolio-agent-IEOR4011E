@@ -421,7 +421,7 @@ describe this set and not the bank's mix. Say so on the slide.
 ### 8.3 Design
 
 All of these run on the same 150 questions:
-- A, B, C1, C2, C2R1, C5, C6 (plus A2 once `context.py` is fixed: it has data for 53 of the 110 answer questions);
+- A, A2, B, C1, C2, C2R1, C5, C6. A2 was added Dec 9: `context.py` now builds raw inputs for every bank oracle (all 110 answer questions in the 150; 829 of 837 bank-wide), so `a2_ok` passes and the script includes A2 automatically;
 - S, on the 61 questions owned by one specialist.
 
 Trials:

@@ -54,6 +54,7 @@ M_CONFIGS="A B C1 C2 C2R1 C5 C6 S"
 GEN_BUDGET="${GEN_BUDGET:-19}"        # generation dollars on key 1 (pilot excluded); main2 adds KEY2_BUDGET
 KEY2_BUDGET="${KEY2_BUDGET:-20}"
 PILOT_BUDGET="${PILOT_BUDGET:-1.5}"; QUALITY_CAP="${QUALITY_CAP:-0.45}"   # Score 2 dollars per config folder
+PAR="${PAR:-4}"                       # config processes at once (all 9 at once overloads a 2-core Codespace)
 LIST150=evals/final/eval150_items.txt; PLIST=evals/final/pilot_items.txt
 
 say()  { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
@@ -118,7 +119,7 @@ configs_now() { if a2_ok; then echo "$M_CONFIGS A2"; else echo "$M_CONFIGS"; fi;
 rounds() {        # rounds BUDGET: trial rounds 1-3 on the 150 questions within BUDGET dollars (spend read from runs)
   local DB=""; [ "$DRY" = 1 ] && DB="--dry-run"
   step python -m evals.final_budget $DB --base $M --items $LIST150 --configs $(configs_now) --trials 3 \
-       --budget $1 --pilot $M-pilot --concurrency $CONC $E || say "rounds stopped (see above); every config keeps equal complete trials"
+       --budget $1 --pilot $M-pilot --concurrency $CONC --parallel $PAR $E || say "rounds stopped (see above); every config keeps equal complete trials"
 }
 same_setup() {     # never mix incompatible folders: same commit, dataset, oracle, snapshots, prompts, effort
   python - "$@" <<'EOF'

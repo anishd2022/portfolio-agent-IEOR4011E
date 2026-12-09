@@ -72,6 +72,11 @@ def main() -> None:
                     help="pilot only: dollars per config process when nothing has been measured yet")
     ap.add_argument("--concurrency", type=int, default=4)
     ap.add_argument("--reasoning-effort", default="none")
+    ap.add_argument("--parallel", type=int, default=4,
+                    help="most config processes at once (each loads its own data; a 2-core Codespace stops processes "
+                         "when all 9 run together)")
+    ap.add_argument("--restarts", type=int, default=3,
+                    help="restart a config process stopped by a signal (exit < 0), resuming where it stopped")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -111,27 +116,41 @@ def main() -> None:
             say(f"STOP before trial {t}: it would pass the budget. Every config has {t - 1} complete trial(s); "
                 "report those (equal trials for every config).")
             break
-        procs = {}
-        for c in args.configs:
-            if not todo[c]:
-                continue
-            cap = max(0.25, 1.5 * prediction[c]) if estimates[c] else args.first_cap or 0.25
+        caps = {c: (max(0.25, 1.5 * prediction[c]) if estimates[c] else args.first_cap or 0.25)
+                for c in args.configs if todo[c]}
+
+        def launch(c: str, note: str = "") -> tuple:
             cmd = [sys.executable, "-m", "evals.run", "--dataset", str(BANK), "--items", *[i.id for i in plan[c]],
                    "--configs", c, "--trials", str(t), "--out", str(args.base / c),
                    "--concurrency", str(args.concurrency), "--reasoning-effort", args.reasoning_effort]
-            cmd += ["--dry-run"] if args.dry_run else ["--max-cost", f"{cap:.2f}"]
+            # the cap is per process: a restart gets what is left of it, so restarts never raise the dollar limit
+            left_cap = max(0.01, caps[c] - sum(run_cost(r) for r in records(args.base / c) if r["trial"] == t))
+            cmd += ["--dry-run"] if args.dry_run else ["--max-cost", f"{left_cap:.2f}"]
             out = open(args.base / f"{c}.log", "a")
-            procs[c] = (subprocess.Popen(cmd, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT), out)
-            say(f"  start {c}: {len(todo[c])} runs, cap ${cap:.2f} (log {args.base / c}.log)")
-        incomplete = []
-        for c, (p, out) in procs.items():
-            p.wait()
-            out.close()
             left = [i for i in plan[c] if i.id not in done(args.base / c, t)]
-            spent_c = sum(run_cost(r) for r in records(args.base / c) if r["trial"] == t)
-            say(f"  {c} trial {t}: exit {p.returncode}, {len(plan[c]) - len(left)}/{len(plan[c])} ok, ${spent_c:.2f}")
-            if left:
-                incomplete.append(c)
+            say(f"  start {c}{note}: {len(left)} runs, cap ${left_cap:.2f} (log {args.base / c}.log)")
+            return subprocess.Popen(cmd, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT), out
+
+        queue = [c for c in args.configs if todo[c]]
+        queue.sort(key=lambda c: -prediction[c])  # heaviest first, so the slowest does not start last
+        running, tries, incomplete = {}, {c: 0 for c in queue}, []
+        while queue or running:
+            while queue and len(running) < max(1, args.parallel):
+                c = queue.pop(0)
+                running[c] = launch(c)
+            time.sleep(0.2 if args.dry_run else 2)
+            for c in [c for c, (p, _) in running.items() if p.poll() is not None]:
+                p, out = running.pop(c)
+                out.close()
+                left = [i for i in plan[c] if i.id not in done(args.base / c, t)]
+                spent_c = sum(run_cost(r) for r in records(args.base / c) if r["trial"] == t)
+                say(f"  {c} trial {t}: exit {p.returncode}, {len(plan[c]) - len(left)}/{len(plan[c])} ok, ${spent_c:.2f}")
+                if left and p.returncode < 0 and tries[c] < args.restarts:
+                    tries[c] += 1
+                    say(f"  {c} was stopped from outside (signal {-p.returncode}); restart {tries[c]}/{args.restarts}")
+                    running[c] = launch(c, f" (restart {tries[c]})")
+                elif left:
+                    incomplete.append(c)
         if incomplete:
             say(f"trial {t} INCOMPLETE for {incomplete} (errors, rate limits or the per-process cap). Re-run the same "
                 "command to resume; finished runs are skipped. Do not report trial "

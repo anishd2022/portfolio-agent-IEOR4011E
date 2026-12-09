@@ -76,6 +76,13 @@ python -m evals.bias selfpref                                 # only with GEN_AL
 # 10. Human calibration
 python -m evals.calibration export evals/results/prelim --n 30   # two blinded sheets + instructions
 python -m evals.calibration score evals/results/prelim           # after both annotators fill `label`
+python -m evals.calibration score-quality evals/results/prelim   # Score 2 vs humans (after the q_ columns are filled)
+
+# 11. Three scores (definitions: findings/grading_methodology.md). evals.grade writes Score 1 (`grade`),
+#     Score 3 (`provenance`, free) and Score 2 (`quality`, if scored); bank_report prints all three.
+python -m evals.quality_judge evals/results/<run> --dry-run           # free plumbing check on a dry-run folder
+python -m evals.quality_judge evals/results/<run> --max-tokens 400000 # PAID: Score 2 rubric judge, cached
+python -m evals.grade evals/results/<run> && python -m evals.bank_report evals/results/<run> --out evals/results/<run>/report
 
 # Spend limits on every paid command (run, judge, validator_eval, bias), shared code in evals/budget.py:
 #   --max-tokens N / --max-cost USD                this command only (dollars need prices.yaml)

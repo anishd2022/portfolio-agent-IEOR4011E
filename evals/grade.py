@@ -12,12 +12,14 @@ import json
 from pathlib import Path
 
 from evals import dataset
-from evals.graders import grade
+from evals import provenance, quality_judge
+from evals.graders import GRADING_VERSION, grade
 
 
 def grade_dir(run_dir: Path, judge_id: str = "J5") -> Path:
     from evals.judge import load_judgments
     judgments = load_judgments(run_dir, judge_id)
+    quality = quality_judge.load(run_dir)
     meta = json.loads((run_dir / "meta.json").read_text())
     items = {item.id: item for item in dataset.load(Path(meta["dataset"]) if Path(meta["dataset"]).is_absolute()
                                                     else dataset.ROOT_DIR / meta["dataset"])}
@@ -52,6 +54,13 @@ def grade_dir(run_dir: Path, judge_id: str = "J5") -> Path:
                 row["grade_raw"] = grade(item, {**run, "answer": raw}) if raw != run["answer"] else row["grade"]
                 row["number_filter"] = (run.get("detail") or {}).get("number_filter")
             g = row["grade"]
+            row["grading_version"] = GRADING_VERSION
+            # Score 3: provenance of every number (evals/provenance.py). Skipped for failed runs.
+            row["provenance"] = (provenance.for_run(item, run, g.get("checks")) if run["status"] == "ok" else None)
+            # Score 2: rubric quality (evals/quality_judge.py), PROVISIONAL until calibrated; never part of success
+            q = quality.get(run["run_id"])
+            row["quality"] = None if q is None else {k: q.get(k) for k in ("scores", "composite", "model",
+                                                                            "version", "provisional")}
             if item.spec.get("grading") == "code+judge":
                 j = judgments.get(run["run_id"])
                 g["judge"] = None if j is None else {k: j.get(k) for k in ("judge_id", "model", "pass", "error",

@@ -3,9 +3,23 @@
 Branch `feature/comprehensive-evaluation` (never merged into main). Update at the end of every session.
 Legend: ✅ done · ⏳ not started · ⛔ blocked · ▶ needs a paid run (Sanskriti, in Codespaces)
 
-Last updated: 9 Dec 2026, fairness fixes on branch `eval/fairness-fixes` (see the section below); before that
+Last updated: 9 Dec 2026, grading methodology on branch `eval/scoring-methodology` (off `eval/fairness-fixes`);
+fairness fixes on branch `eval/fairness-fixes` (see the sections below); before that
 2 Dec 2026, session 4 (review fixes, grading rules v2.1). Tests: run `python -m pytest -q` (all passing at push). Commands: `evals/README.md`.
 Before any paid run read `evals/PRE_EXECUTION_AUDIT.md`.
+
+## Grading methodology, 9 Dec 2026 (branch `eval/scoring-methodology`, not merged)
+Definitions, formulas, edge cases and limitations: `findings/grading_methodology.md`.
+- ✅ Score 1: grading rules v3.2 (unit declarations, bare decimal ratios, significant-figure floor, "net loss" sign,
+  rate changes in points only, tickers, two contradiction-detection bugs fixed); 50 format regression tests
+- ✅ Score 2: anchored 1-5 rubric judge `quality_judge.py` (5 weighted categories, blinded, J5 mitigations, strict
+  parse); merged into graded rows as `quality`; report table marked PROVISIONAL
+- ✅ Score 3: `provenance.py` (retrieved / derived / user-provided / contextual / oracle-only / unsupported /
+  unverifiable); runs now record `detail.evidence_numbers`; report table per config
+- ✅ Calibration: q_ columns in annotator sheets, `score-quality` (QWK, within-1, leniency); trust bar QWK >= 0.6
+- ✅ Free checks: 561 tests pass; dry-run quality judge, grade and report on the 24-item dry-run folder
+- ▶ Regrade (free) every result folder under v3.2; real Score 2 run (paid, small); re-run for exact Score 3 evidence
+- ⏳ Human labels: 2 annotators x 30 answers (binary label + five q_ scores)
 
 ## Fairness fixes, 9 Dec 2026 (branch `eval/fairness-fixes`, not merged)
 Audit: Dec 9 fairness audit (shared separately) · matrix: `findings/config_matrix.md` · details: `CHANGELOG.md`.

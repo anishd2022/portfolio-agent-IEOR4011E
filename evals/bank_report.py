@@ -152,6 +152,69 @@ def failures(rows, config: str) -> collections.Counter:
     return c
 
 
+def table_provenance(rows, configs: list[str]) -> tuple[list[str], dict]:
+    """Score 3 (evals/provenance.py). A has no evidence: its untraced numbers are 'unverifiable', not unsupported."""
+    md = ["## Score 3: number provenance", "",
+          "Numerical claims exclude contextual and user-provided numbers. Unsupported = not retrieved, not one step "
+          "derived and not equal to an oracle value, in a run that had evidence. For A (no tools) the same numbers "
+          "are unverifiable: provenance cannot be checked, which is not the same as wrong; 'Contradicts reference' "
+          "is the factual-error view from Score 1.", "",
+          "| Config | Answers | Numerical claims | Retrieved | Derived | Oracle-only | Unsupported | Unsupported per "
+          "claim | Answers with >=1 unsupported | Unverifiable (no evidence) | Contradicts reference | Evidence source |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    out = {}
+    for c in configs:
+        mine = [r["provenance"] for r in rows if r["config"] == c and r.get("provenance")]
+        if not mine:
+            continue
+        claims = sum(p["numerical_claims"] for p in mine)
+        k = {key: sum(p["counts"][key] for p in mine) for key in ("retrieved", "derived", "reference_supported",
+                                                                   "unsupported", "unverifiable")}
+        with_unsup = sum(1 for p in mine if p["unsupported"])
+        contra = sum(p["contradicts_reference"] for p in mine)
+        sources = sorted({p.get("evidence_source", "?") for p in mine})
+        out[c] = {"answers": len(mine), "claims": claims, **k, "contradicts_reference": contra,
+                  "unsupported_rate": k["unsupported"] / claims if claims else None,
+                  "answers_with_unsupported": with_unsup / len(mine), "evidence_source": sources}
+        no_evidence = k["unverifiable"] and not (k["retrieved"] or k["unsupported"])
+        rate = "n/a" if not claims or no_evidence else pct(k["unsupported"] / claims)
+        share = "n/a" if no_evidence else pct(with_unsup / len(mine))
+        md.append(f"| {c} | {len(mine)} | {claims} | {k['retrieved']} | {k['derived']} | {k['reference_supported']} | "
+                  f"{k['unsupported']} | {rate} | {share} | {k['unverifiable']} | {contra} | "
+                  f"{'; '.join(sources)} |")
+    return md + [""], out
+
+
+def table_quality(rows, configs: list[str]) -> tuple[list[str], dict]:
+    """Score 2 (evals/quality_judge.py), reported beside Score 1, never combined with it."""
+    from evals.quality_judge import CATEGORIES
+    scored = [r for r in rows if r.get("quality") and r["quality"].get("scores")]
+    if not scored:
+        return [], {}
+    provisional = any(r["quality"].get("provisional", True) for r in scored)
+    md = ["## Score 2: answer quality (1-5 rubric)" + (" - PROVISIONAL, not yet calibrated against humans"
+                                                         if provisional else ""), "",
+          "Composite = weighted mean (grounding 0.30, completeness 0.25, reasoning 0.20, relevance 0.10, "
+          "uncertainty 0.15). 'Among Score 1 passes' restricts to factually correct answers, so a fluent wrong answer "
+          "cannot raise it.", "",
+          "| Config | Scored | Composite (all) | Composite (Score 1 passes) | " + " | ".join(CATEGORIES) + " |",
+          "|---|---|---|---|" + "---|" * len(CATEGORIES)]
+    out = {}
+    for c in configs:
+        mine = [r for r in scored if r["config"] == c]
+        if not mine:
+            continue
+        mean = lambda xs: sum(xs) / len(xs) if xs else None
+        allc = mean([r["quality"]["composite"] for r in mine])
+        okc = mean([r["quality"]["composite"] for r in mine if r["ok"]])
+        cats = {k: mean([r["quality"]["scores"][k] for r in mine]) for k in CATEGORIES}
+        out[c] = {"scored": len(mine), "composite": allc, "composite_score1_pass": okc, **cats,
+                  "provisional": provisional}
+        fmt = lambda v: "n/a" if v is None else f"{v:.2f}"
+        md.append(f"| {c} | {len(mine)} | {fmt(allc)} | {fmt(okc)} | " + " | ".join(fmt(cats[k]) for k in CATEGORIES) + " |")
+    return md + [""], out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("folders", nargs="+", type=Path)
@@ -181,6 +244,9 @@ def main() -> None:
                 md.append(f"| {c} | {len(mine)} | {pct(sum(r['ok'] for r in mine) / len(mine))} | "
                           f"{pct(ok_raw / len(mine))} | {dropped} |")
         md.append("")
+    prov_md, prov = table_provenance(rows, configs)
+    qual_md, qual = table_quality(rows, configs)
+    md += prov_md + qual_md
     pairs = [(a, b) for a, b in (("B", "C5"), ("B", "C1"), ("C5", "C1"), ("A", "B"), ("S", "C5"), ("S", "B"))
              if a in configs and b in configs]
     summary = {"configs": {}, "pairs": [], "failures": {}, "pass_k": {}}
@@ -229,6 +295,7 @@ def main() -> None:
             if v:
                 by_cat[cat][c] = {"n": len(v), "success": sum(v) / len(v), "ci": wilson(sum(v), len(v))}
     summary["by_category"] = by_cat
+    summary["score3_provenance"], summary["score2_quality"] = prov, qual
     (args.out / "report.md").write_text("\n".join(md) + "\n")
     (args.out / "summary.json").write_text(json.dumps(summary, indent=1, default=str))
     print("\n".join(md))

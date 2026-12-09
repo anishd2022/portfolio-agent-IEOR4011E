@@ -102,6 +102,7 @@ def test_single_agent_keeps_raw_and_filtered_answers(monkeypatch):
     assert out["answer"] == "KO revenue was $47.1 billion (KO 10-K FY25)."
     assert out["detail"]["raw_answer"].endswith("Net margin was 99.9%.")
     assert out["detail"]["number_filter"]["dropped"] == 1
+    assert 47_061_000_000.0 in out["detail"]["evidence_numbers"]     # Score 3 evidence: full tool returns
     model = ScriptedModel([ModelTurn((), "Net margin was 99.9%.")])
     raw = systems.run_single_agent("q", "2026-11-10", model=model, number_filter=False)
     assert raw["answer"] == "Net margin was 99.9%."

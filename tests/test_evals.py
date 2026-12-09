@@ -50,7 +50,8 @@ def test_averaged_per_question_not_pooled():
     ("Revenue was 478,834 million dollars.", 478_834_000_000, "usd", True),
     ("Revenue was $471 billion.", 478_834_000_000, "usd", False),
     ("Gross margin was 67.9%.", 0.67944, "fraction", True),
-    ("Gross margin was 0.679.", 0.67944, "fraction", False),   # v2.1: a fraction needs an explicit %
+    ("Gross margin was 0.679.", 0.67944, "fraction", True),    # v3.2: a bare decimal ratio is the same fraction
+    ("Gross margin was 1.", 0.67944, "fraction", False),       # a whole number stays ambiguous
     ("Gross margin was 68.5%.", 0.67944, "fraction", False),
     ("The 10-year yield is 4.88%.", 4.88, "percent_points", True),
     ("The 10-year yield is 4.9%.", 4.88, "percent_points", True),   # rounded to the shown precision
@@ -299,6 +300,7 @@ def test_real_specialist_handler_with_scripted_model():
     g = grade(item, {"status": "ok", "answer": out["answer"], "system": "specialist", "tools": run.tools, "detail": {}})
     assert g["success"] and g["grounded"] and g["trajectory"]["required_tools_ok"]
     assert [t["component"] for t in run.tools] == ["fundamental"]
+    assert out["detail"]["evidence_numbers"]                            # Score 3 evidence: rows/passages/citations
 
 
 def test_specialist_items_borrow_rules_from_v2():

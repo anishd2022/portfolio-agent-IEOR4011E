@@ -194,11 +194,33 @@ def meta(out_dir: Path, configs: list[str], trials: int, path: Path, dry_run: bo
         if old.get("reasoning_effort", "none") != info["reasoning_effort"]:
             raise SystemExit(f"{out_dir} was started with reasoning effort {old.get('reasoning_effort', 'none')}; "
                              "use a new --out directory for another effort.")
-        if old.get("git_commit") != sha or old.get("dataset_hash") != info["dataset_hash"]:
-            raise SystemExit(f"{out_dir} was started on another commit or dataset version. Use a new --out directory "
-                             "so results from different code are never mixed.")
+        if old.get("dataset_hash") != info["dataset_hash"]:
+            raise SystemExit(f"{out_dir} was started on another dataset version. Use a new --out directory.")
+        if old.get("git_commit") != sha:
+            known = bool(old.get("git_commit")) and _git("cat-file", "-t", old["git_commit"]) == "commit"
+            changed = _git("diff", "--name-only", old["git_commit"], sha).split() if known else []
+            touching = [f for f in changed if not _orchestration_only(f)]
+            if not known or touching:
+                raise SystemExit(f"{out_dir} was started on commit {old.get('git_commit', '?')[:7]}; files that can change "
+                                 f"answers differ since ({', '.join(touching[:5]) or 'unknown'}). Use a new --out "
+                                 "directory so results from different code are never mixed.")
+            # Only the orchestration (budget/rounds script, this runner's bookkeeping, docs, tests) changed: the
+            # answering code is identical, so the folder keeps its original commit and records the resume.
+            info["git_commit"] = old["git_commit"]
+            info["resumed_on"] = sorted(set(old.get("resumed_on", [])) | {sha})
+            info["created"] = old.get("created", info["created"])
     existing.write_text(json.dumps(info, indent=1, default=str))
     return info
+
+
+# Files that schedule or document runs but never change an answer: a folder may resume across commits that
+# touch only these (checked with git diff against the folder's original commit).
+ORCHESTRATION = ("evals/final_budget.py", "evals/final_plan.sh", "evals/run.py", "evals/findings/", "evals/final/",
+                 "evals/CHANGELOG.md", "evals/IMPLEMENTATION_STATUS.md", "tests/", "README.md")
+
+
+def _orchestration_only(path: str) -> bool:
+    return any(path == o or (o.endswith("/") and path.startswith(o)) for o in ORCHESTRATION)
 
 
 def _file_hash(path: Path) -> str:

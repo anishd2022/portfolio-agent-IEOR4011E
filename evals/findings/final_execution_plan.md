@@ -7,7 +7,11 @@ Dec 9 fairness audit, `grading_methodology.md`, `IMPLEMENTATION_STATUS.md` and `
 
 ## 0. Summary
 
-> **Short on time? Use the fast plan (section 7).** It takes about 1.5-2 hours of wall time and about 10 minutes of
+> **The plan to run is section 8: 150 questions, $25 per API key, about 1.5 hours.** It follows the Dec 9 decision:
+> the instructor's key has a fixed rate limit and $25 of credit (a second $25 coupon is possible), and 150 diverse
+> questions are run and presented instead of the 1,104. Sections 1-7 are kept for the reasoning behind it.
+>
+> (Superseded) **Short on time? Use the fast plan (section 7).** It takes about 1.5-2 hours of wall time and about 10 minutes of
 > your attention. It runs every configuration at once in separate processes, on the 240-question set with 3 trials,
 > and drops the 1,104-question breadth layer. Sections 1-6 describe the full plan it is cut down from.
 
@@ -376,3 +380,113 @@ CONC=4 bash evals/final_plan.sh f3
 Codespaces stops an idle codespace after 30 minutes by default. Set the idle timeout to 2-4 hours in your GitHub
 Codespaces settings before f2. If it stops anyway, restart it and re-run f2: finished runs are skipped. All four
 steps were dry-run end to end on this branch.
+
+## 8. The plan to run: 150 questions, $25 per key, about 1.5 hours
+
+### 8.1 Constraints
+
+- The API key comes from the instructor, so its rate limit is fixed. Assume the lowest published limit for this model,
+  2M tokens per minute, which may also be shared with other students.
+- $25 of credit per key, with a second $25 coupon possible.
+- 150 questions, which are run and presented in place of the 1,104.
+
+### 8.2 The 150 questions (`evals/final/eval150_items.txt`; full table in `evals/final/eval150_selection.md`)
+
+Selection, deterministic with seed 11:
+- **Fixed quotas per complexity class.** Dependent and independent multi-domain questions are matched at 30 each,
+  for the key comparison.
+- **Within each class,** questions are spread across categories and expected behaviours in proportion to their size,
+  with at least one per category.
+- **Excluded:** the 8 code+judge questions, because they have no written rubric, so Score 1 cannot grade them.
+
+| Complexity | 150 | Bank |
+|---|---|---|
+| multi_domain_dependent (EPS → P/E) | 30 | 49 |
+| multi_domain_independent | 30 | 176 |
+| single_domain_calc | 28 | 351 |
+| simple_fact | 22 | 253 |
+| ambiguous_or_unsupported | 22 | 223 |
+| multi_domain_synthesis | 18 | 44 |
+
+Coverage:
+- **Categories:** all 41 of the bank's categories (single facts, multi-agent, P/E chains, as-of dates, aliases and
+  typos, portfolio risk, judgment, every guardrail, and one per canonical tool test).
+- **Expected behaviours:** 110 answer, 18 inform, 13 gap, 5 refuse, 4 clarify.
+- **Owning agent:** fundamental 32, quant 22, macro 7, and 89 multi-agent or none.
+- **Tickers:** 31. **Historical as-of dates:** 15 questions.
+
+The 150 deliberately over-weight multi-domain and hand-written questions compared with the bank, so the results
+describe this set and not the bank's mix. Say so on the slide.
+
+### 8.3 Design
+
+All of these run on the same 150 questions:
+- A, B, C1, C2, C2R1, C5, C6 (plus A2 once `context.py` is fixed: it has data for 53 of the 110 answer questions);
+- S, on the 61 questions owned by one specialist.
+
+Trials:
+- Up to 3 trials, run as **rounds**: every config does trial 1 in parallel (one process each), then trial 2, then
+  trial 3.
+- Before each round, `evals/final_budget.py` predicts the round's cost from measured cost per run (the pilot first,
+  then the previous round, by complexity). It does not start a round that would pass the budget.
+- So if money runs out, every config still has the same questions and the same number of complete trials.
+- `report` only merges complete trials.
+
+Everything else is unchanged:
+- same commit, data, model, reasoning effort and grading (Scores 1-3);
+- the merge refuses mismatched setups;
+- each process has a hard dollar cap of 1.5× its predicted share.
+
+### 8.4 Cost and time (structural estimate, upper bound with no prompt caching; the pilot measures the real values)
+
+| Config | Runs (150 × 3) | Tokens | Upper cost |
+|---|---|---|---|
+| A | 450 | ~0.8M | ~$0.28 |
+| B | 450 | ~13.9M | ~$3.13 |
+| C1 | 450 | ~15.1M | ~$3.74 |
+| C2, C2R1 | 450 each | ~12.3M each | ~$3.10 each |
+| C5, C6 | 450 each | ~10.4M each | ~$2.63 each |
+| S | 183 | ~1.9M | ~$0.48 |
+| **Generation** | **3,333** | **~77M** | **~$19.10 (~$6.40 per trial round)** |
+| Pilot (18 questions × 1 trial) | 132 | ~3M | ~$0.76 |
+| Score 2 (~2,850 answer/inform responses) | 2,850 calls | ~8M | ~$2.80 |
+| **Total** | | **~89M** | **≤ ~$23 upper; likely $12-18 with caching** |
+
+Steps and times:
+
+| Step | Key | Dollar cap | Wall time (CONC=3) |
+|---|---|---|---|
+| `bash evals/final_plan.sh 0` | none | free | ~2 min |
+| `bash evals/final_plan.sh main` (pilot + rounds) | key 1 | pilot ≤ $1.50; rounds ≤ $19 | ~5 min + ~25 min per round (C1 is the slowest) → **~80 min** |
+| `bash evals/final_plan.sh main2` (only if `main` stopped before round 3) | key 2 | rounds total ≤ $39 | ~25 min |
+| `bash evals/final_plan.sh score2` (`KEY=2` if key 1 has under ~$4 left) | key 1 or 2 | ≤ $0.45 per config | ~8 min |
+| `bash evals/final_plan.sh report` | none | free | ~3 min |
+| **Total** | | **≤ $25 on key 1 alone if caching works as expected; otherwise key 2 covers round 3 and Score 2** | **~1.5 h (~2 h at CONC=2)** |
+
+Peak load at `CONC=3`: 8 processes × 3 calls ≈ 1.5M tokens per minute, under the lowest limit. The pilot stops the
+plan if more than 5 of its runs fail (rate limit or timeout). Then re-run with `CONC=2`.
+
+### 8.5 Commands (Codespace, inside tmux)
+
+```bash
+tmux new -s eval
+git fetch origin && git checkout eval/final-execution-plan && git pull
+# .env: OPENAI_API_KEY=<instructor key>; optional OPENAI_API_KEY_2=<coupon key>
+bash evals/final_plan.sh 0
+CONC=3 bash evals/final_plan.sh main          # prints spend per round; leave it running (Ctrl+B then D to detach)
+CONC=3 bash evals/final_plan.sh main2         # only if main said "STOP before trial 3"
+CONC=3 bash evals/final_plan.sh score2        # KEY=2 CONC=3 bash ... to use the second key
+bash evals/final_plan.sh report
+bash evals/final_plan.sh status               # any time, from a second tmux window
+```
+
+Results:
+- `evals/results/final150/all/bank_report/report.md`: Scores 1-3; success by complexity, category and behaviour;
+  paired tests; pass^k; cost and latency per config.
+- `evals/results/final150/all/report.md`: trajectories, ablation pairs, complexity tables.
+- `evals/results/final150/S/specialists.md`: the specialists.
+
+What it cannot show:
+- The 150 are not a random sample of the bank.
+- With 3 trials, intervals are about ±5 points per config.
+- The paid validator experiments and the reasoning-effort sensitivity check are left out to stay within budget.

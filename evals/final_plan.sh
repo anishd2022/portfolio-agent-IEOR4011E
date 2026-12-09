@@ -12,21 +12,17 @@
 #   bash evals/final_plan.sh 7          # optional PAID: reasoning-effort sensitivity + judge bias probes
 #   DRY=1 bash evals/final_plan.sh N    # any phase with scripted answers, no API calls (dryrun-* folders)
 #
-# FAST PLAN (about 1.5-2 h wall, about 10 min of your attention; plan section 7): one process per configuration,
-# all in parallel, on the 240-question set only.
+# 150-QUESTION BUDGET PLAN (plan section 8; this is the plan to run): 150 fixed questions
+# (evals/final/eval150_items.txt) x A, B, C1, C2, C2R1, C5, C6 (+A2 once context.py is fixed) + S, run in
+# parallel, trial 1 then 2 then 3, never starting a round that would pass the dollar budget. ~1.5 h, ~$15-23.
 #   bash evals/final_plan.sh 0          # free checks (~2 min)
-#   bash evals/final_plan.sh f1         # PAID pilot, parallel (~5 min): checks errors and rate limits
-#   bash evals/final_plan.sh f2         # PAID 240 questions x 7-8 configs x 3 trials + S, parallel (~60-90 min)
-#   bash evals/final_plan.sh f3         # PAID Score 2 in parallel (~10 min), then merge + all reports (free)
-#   bash evals/final_plan.sh status     # progress of every parallel folder (run from a second window)
+#   bash evals/final_plan.sh main       # key 1: pilot (18 questions) + trial rounds within GEN_BUDGET ($19)
+#   bash evals/final_plan.sh score2     # Score 2 quality judge (<= QUALITY_CAP per config); KEY=2 to use key 2
+#   bash evals/final_plan.sh main2      # only if main stopped early: continue the same rounds on key 2
+#   bash evals/final_plan.sh report     # free: merge (equal complete trials only), Scores 1-3, all reports
+#   bash evals/final_plan.sh status     # progress, from a second window
+# Key 2 goes in .env as OPENAI_API_KEY_2=... (read by this script only; never printed).
 #
-# Settings (env): EFFORT (one reasoning effort for every component of every system; default none), CONC
-# (same concurrency for every config, for comparable latency), TOTAL_TOKENS (cumulative cap over every paid
-# command, spend ledger), and per-phase caps below. Every paid phase asks you to type RUN first.
-# Resume: re-run the same phase; finished runs, judgments and quality scores are skipped.
-# Monitor from a second terminal:
-#   watch -n 30 python -m evals.status evals/results/final-l1        # progress, failures, tokens, latency
-#   tail -f evals/results/final_plan.log
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -53,8 +49,12 @@ mkdir -p "$R"
 CAP="--max-total-tokens $TOTAL_TOKENS"
 E="--reasoning-effort $EFFORT"
 RUN="python -m evals.run $D --dataset $BANK --concurrency $CONC $E"
-FAST=$R/${P}final-fast; PER_CONFIG_TOKENS="${PER_CONFIG_TOKENS:-40000000}"
-FAST_CONFIGS="A B C1 C2 C2R1 C5 C6"
+M=$R/${P}final150
+M_CONFIGS="A B C1 C2 C2R1 C5 C6 S"
+GEN_BUDGET="${GEN_BUDGET:-19}"        # generation dollars on key 1 (pilot excluded); main2 adds KEY2_BUDGET
+KEY2_BUDGET="${KEY2_BUDGET:-20}"
+PILOT_BUDGET="${PILOT_BUDGET:-1.5}"; QUALITY_CAP="${QUALITY_CAP:-0.45}"   # Score 2 dollars per config folder
+LIST150=evals/final/eval150_items.txt; PLIST=evals/final/pilot_items.txt
 
 say()  { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 step() { say "▶ $*"; "$@" 2>&1 | tee -a "$LOG"; }
@@ -97,26 +97,28 @@ a2_ok() {         # A2 only where its data block exists for every answer item; e
   python - <<'EOF2'
 import sys
 from evals import dataset; from evals.context import build
-ids = set(open("evals/final/layer2_items.txt").read().split())
+ids = set(open("evals/final/eval150_items.txt").read().split())
 items = [i for i in dataset.load("evals/dataset_v3_bank.yaml") if i.id in ids and i.disposition == "answer"]
 sys.exit(0 if all(not build(i).startswith("No data") for i in items) else 1)
 EOF2
 }
-par_run() {      # par_run BASE ITEMS_FILE TRIALS CONFIG...: one background process per config, own folder and log
-  local base=$1 list=$2 trials=$3; shift 3
-  mkdir -p "$base"; local pids=() names=()
-  for c in "$@"; do
-    say "start $c -> $base/$c (log $base/$c.log)"
-    python -m evals.run $D --dataset $BANK --concurrency $CONC $E --items $(cat $list) --configs $c \
-      --trials $trials --out $base/$c --max-tokens $PER_CONFIG_TOKENS $CAP > $base/$c.log 2>&1 &
-    pids+=($!); names+=($c)
-  done
-  local failed=0
-  for i in "${!pids[@]}"; do
-    if wait "${pids[$i]}"; then say "${names[$i]} finished: $(grep -c '"status": "ok"' $base/${names[$i]}/runs.jsonl) ok runs"
-    else say "${names[$i]} FAILED (see $base/${names[$i]}.log); re-run this phase to resume"; failed=1; fi
-  done
-  return $failed
+use_key2() {      # read OPENAI_API_KEY_2 from .env into OPENAI_API_KEY for this process only (never printed)
+  [ "$DRY" = 1 ] && return 0
+  local k; k=$(python - <<'EOF2'
+from pathlib import Path
+for line in Path(".env").read_text().splitlines():
+    if line.strip().startswith("OPENAI_API_KEY_2="):
+        print(line.split("=", 1)[1].strip().strip('"').strip("'"))
+EOF2
+)
+  [ -n "$k" ] || { say "Put the second key in .env as OPENAI_API_KEY_2=..."; exit 1; }
+  export OPENAI_API_KEY="$k"
+}
+configs_now() { if a2_ok; then echo "$M_CONFIGS A2"; else echo "$M_CONFIGS"; fi; }
+rounds() {        # rounds BUDGET: trial rounds 1-3 on the 150 questions within BUDGET dollars (spend read from runs)
+  local DB=""; [ "$DRY" = 1 ] && DB="--dry-run"
+  step python -m evals.final_budget $DB --base $M --items $LIST150 --configs $(configs_now) --trials 3 \
+       --budget $1 --pilot $M-pilot --concurrency $CONC $E || say "rounds stopped (see above); every config keeps equal complete trials"
 }
 same_setup() {     # never mix incompatible folders: same commit, dataset, oracle, snapshots, prompts, effort
   python - "$@" <<'EOF'
@@ -246,47 +248,53 @@ EOF
   step python -m evals.bias report $D
   spent
   ;;
-f1)
+main)
   clean_tree; keys
-  approve "fast pilot: 21 questions x ${FAST_CONFIGS} (+A2 if ready) x 1 trial + S, all configs in parallel"
-  if a2_ok; then FC="$FAST_CONFIGS A2"; else FC="$FAST_CONFIGS"; say "A2 skipped (plan 2.4)"; fi
-  par_run $FAST-pilot evals/final/pilot_items.txt 1 $FC S
-  for c in $FC S; do step python -m evals.quality_judge $FAST-pilot/$c $D $E --concurrency $CONC --max-tokens $JUDGE_TOKENS $CAP; done
-  step python -m evals.final_items --merge $FAST-pilot/all $(for c in $FC; do echo $FAST-pilot/$c; done)
-  grade_report $FAST-pilot/all
-  step python -m evals.final_items --project $FAST-pilot/all --concurrency $CONC --fast
-  say "pilot runs with errors (rate limits show up here): $(cat $FAST-pilot/*/runs.jsonl | grep -c '"status": "error"' || true)"
-  spent
-  say "REVIEW: errors above (rate limits show as errors), then run f2. If many errors, lower CONC (e.g. CONC=3)."
-  ;;
-f2)
-  clean_tree; keys
-  approve "fast main run: 240 questions x ${FAST_CONFIGS} (+A2 if ready) x 3 trials (5,040+ runs) + S (285), in parallel"
-  if a2_ok; then FC="$FAST_CONFIGS A2"; else FC="$FAST_CONFIGS"; say "A2 skipped (plan 2.4)"; fi
-  par_run $FAST evals/final/layer2_items.txt 3 $FC S
+  a2_ok || say "A2 skipped: evals/context.py has data for 53 of 110 answer questions (plan 2.4)"
+  approve "pilot: 18 questions x $(configs_now) x 1 trial (<= \$$PILOT_BUDGET), then 150 questions in trial rounds (<= \$$GEN_BUDGET)"
+  DB=""; [ "$DRY" = 1 ] && DB="--dry-run"
+  step python -m evals.final_budget $DB --base $M-pilot --items $PLIST --configs $(configs_now) --trials 1 \
+       --budget $PILOT_BUDGET --first-cap 0.2 --concurrency $CONC $E
+  errs=$(cat $M-pilot/*/runs.jsonl | grep -c '"status": "error"' || true)
+  say "pilot runs with errors: $errs (rate limits and timeouts show up here)"
+  [ "$errs" -le 5 ] || { say "STOP: too many pilot errors. Re-run with CONC=2."; exit 1; }
+  rounds $GEN_BUDGET
   spent
   ;;
-f3)
+main2)
+  clean_tree; use_key2; keys
+  approve "continue the trial rounds on key 2 (total generation budget \$$GEN_BUDGET + \$$KEY2_BUDGET)"
+  rounds $(python -c "print($GEN_BUDGET + $KEY2_BUDGET)")
+  spent
+  ;;
+score2)
+  [ "${KEY:-1}" = 2 ] && use_key2
   keys
-  approve "fast Score 2: quality judge on every answer/inform response of the main run, one process per config"
+  approve "Score 2: quality judge on every answer/inform response, <= \$$QUALITY_CAP per config folder"
   pids=()
-  for d in $FAST/*/; do d=${d%/}; [ -f $d/runs.jsonl ] && [ "$(basename $d)" != all ] || continue
-    python -m evals.quality_judge $d $D $E --concurrency $CONC --max-tokens $PER_CONFIG_TOKENS $CAP > $d.quality.log 2>&1 &
+  for c in $(configs_now); do
+    [ -f $M/$c/runs.jsonl ] || continue
+    python -m evals.quality_judge $M/$c $D $E --concurrency $CONC $( [ "$DRY" = 1 ] || echo "--max-cost $QUALITY_CAP" ) \
+      > $M/$c.quality.log 2>&1 &
     pids+=($!)
   done
-  for p in "${pids[@]}"; do wait $p || say "a quality-judge process failed (see $FAST/*.quality.log); re-run f3"; done
-  rm -rf $FAST/all
-  step python -m evals.final_items --merge $FAST/all $(ls -d $FAST/*/ | grep -v -e '/all/' -e '/S/' | sed 's:/$::')
-  grade_report $FAST/all
-  grade_report $FAST/S
-  step python -m evals.specialists --standalone $FAST/S --pipeline $FAST/all
-  step python -m evals.validator_eval --recovery $FAST/all
-  step python -m evals.calibration export $FAST/all --n 30
+  for p in "${pids[@]}"; do wait $p || say "a Score 2 process stopped (cap or key); see $M/*.quality.log; re-run to resume"; done
   spent
-  say "Main results: $FAST/all/bank_report/report.md (Scores 1-3, pass^3, paired tests) and $FAST/all/report.md"
+  ;;
+report)
+  say "REPORT: merge the config folders (equal complete trials only) and grade"
+  parts=$(for c in A A2 B C1 C2 C2R1 C5 C6; do [ -f $M/$c/runs.jsonl ] && echo $M/$c; done)
+  rm -rf $M/all
+  step python -m evals.final_items --merge $M/all $parts
+  grade_report $M/all
+  [ -f $M/S/runs.jsonl ] && grade_report $M/S && step python -m evals.specialists --standalone $M/S --pipeline $M/all
+  step python -m evals.validator_eval --recovery $M/all
+  step python -m evals.calibration export $M/all --n 30
+  say "Main results: $M/all/bank_report/report.md and $M/all/report.md; specialists: $M/S/specialists.md"
   ;;
 status)
-  for d in $FAST-pilot $FAST; do [ -d $d ] || continue
+  for d in $M-pilot $M; do [ -d $d ] || continue
+    [ -f $d/budget_log.txt ] && tail -n 3 $d/budget_log.txt
     for c in $d/*/; do [ -f $c/runs.jsonl ] && [ "$(basename $c)" != all ] && python -m evals.status ${c%/} | head -n 4; done
   done
   exit 0

@@ -149,7 +149,10 @@ def cost(calls: list[dict]) -> float | None:
     for c in calls:
         if c.get("error"):
             continue
-        p = prices.get(c.get("model")) or {}
+        model = c.get("model") or ""
+        # the API may report a dated snapshot (gpt-5.6-luna-20260709): fall back to the longest matching price key
+        p = prices.get(model) or next((prices[k] for k in sorted(prices, key=len, reverse=True)
+                                       if model.startswith(k)), {})
         if p.get("input_per_m") is None or p.get("output_per_m") is None or c.get("input_tokens") is None:
             return None
         cached = c.get("cached_tokens") or 0

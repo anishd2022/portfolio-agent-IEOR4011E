@@ -13,7 +13,9 @@ Plan: `findings/final_execution_plan.md` · script: `final_plan.sh` (phases 0-7)
 - ✅ Inventory: no reusable paid results (Round 2 folders not in repo; Round 1 A2 is history only); all regenerate
 - ✅ Two-layer design: 1,104 x A/B/C5/C1 x 1; 240 x A/A2/B/C1/C2/C2R1/C5/C6 x 3 (+S); all 8 phases dry-run
 - ⛔ A2 on the bank: `context.py` has data for 166 of 837 answer items; phase 3 skips A2 until extended
-- ▶ Pilot → layer 1 → layer 2 → Score 2 → validator (paid; ~254M tokens, <= ~$65 upper estimate, ~10 h)
+- ▶ Superseded by the 150-question budget plan (plan section 8): `final_plan.sh 0 / main / main2 / score2 / report`,
+  150 fixed questions (`final/eval150_items.txt`) x A, B, C1, C2, C2R1, C5, C6 + S, trial rounds within $25 per key
+  (`final_budget.py`), ~1.5 h, <= ~$23 upper estimate
 
 ## Grading methodology, 9 Dec 2026 (branch `eval/scoring-methodology`, not merged)
 Definitions, formulas, edge cases and limitations: `findings/grading_methodology.md`.

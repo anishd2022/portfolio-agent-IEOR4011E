@@ -111,17 +111,22 @@ langgraph dev --tunnel --allow-blocking   # open the "Studio UI" link it prints;
 | Config | System |
 |---|---|
 | A | Standalone LLM: same model, no tools or data, may say it cannot verify |
-| B | One tool-calling agent with all 15 specialist tools + `report_gap`, the specialists' own prompts and the coordinator's playbook |
+| B | One tool-calling agent with all 15 specialist tools + `report_gap`, the specialists' own prompts and the coordinator's playbook; the pipeline's untraced-number filter on its answer (raw answer kept and graded) |
 | C1 | The LangGraph pipeline as built (coordinator, 3 specialists, validator with code checks + AI judge, compiler) |
 | C2 | C1 with only the validator's AI content judge off (`VALIDATOR_JUDGE=off`); deterministic checks stay |
+| C2R1 | C2 with at most one revision round (judge off). Offline ablation only |
 | C5 | C1 with no validation loop (judge off, 0 revision rounds). Offline ablation only |
 | C3 | C1 with a different-family validator model. **Blocked:** needs a second provider's key (see `configs.py`) |
 | C6 | C1 with the validator node bypassed (no checks, no judge, no revisions). Offline ablation only |
 | S | One specialist (Fundamental, Macro or Quant) given a well-formed request; with `specialists_v1.yaml` |
 | C4, C7–C12 | Reserved for the post-CA architecture experiments (`findings/architecture_experiments.md`) |
 
-All configurations get the same questions, as-of date, model, answer rules (direct answer first, under 200 words,
-figures with dates and sources) and policy (no forecasts, ask for missing holdings, label opinions).
+All configurations get the same questions, as-of date, model, one reasoning effort for every component
+(`--reasoning-effort`, default `none`; see `settings.py`), answer rules (direct answer first, under 200 words,
+figures with units, dates and sources in the compiler's citation style), finance conventions (`DOMAIN_RULES`), the
+coordinator's name resolution (Resolved/Unresolved/Not covered lines) and policy (no forecasts, ask for missing
+holdings, label opinions). Full matrix: `findings/config_matrix.md`. **Commit every result folder you report**
+(`runs.jsonl`, `graded.jsonl`, `meta.json`); dry-run folders are ignored by git.
 Unavoidable differences: B gets 24 tool steps (3 x a specialist's 8), and B's combined prompt is new text.
 
 ## Dataset (`dataset_v2.yaml`)

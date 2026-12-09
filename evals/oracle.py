@@ -344,15 +344,30 @@ def scenario_return(weights: dict[str, float], start: str, end: str, as_of: str)
 
 
 def macro_change(series: str, as_of: str, years: int = 1) -> dict:
-    """Latest known level minus the level `years` earlier (last observation on or before that date), same vintage,
-    in percentage points."""
+    """Latest level minus the level exactly `years` earlier, same vintage, in percentage points.
+
+    Fixed Dec 2026 (audit F-7): the old rule took the last observation on or before that date, so with October
+    2025 missing (UNRATE, CPI) it compared Oct 2026 with Sep 2025, a 13-month change. Now the prior observation must
+    be within PRIOR_SLACK_DAYS of the date one period back (weekends and holidays for daily series; the same month
+    for monthly ones). When the latest observation has no such partner, the latest observation that has one is used
+    and the skipped ones are listed, as macro_yoy does for CPI.
+    """
     rows = _vintage(series, as_of).set_index("date")["value"]
-    last_date = rows.index.max()
-    prior = rows[rows.index <= last_date - pd.DateOffset(years=years)]
-    if prior.empty:
-        raise LookupError(f"no {series} {years}y before {last_date.date()}")
-    return {"value": float(rows[last_date] - prior.iloc[-1]), "date": str(last_date.date()),
-            "prior_date": str(prior.index[-1].date()), "units": "percentage points"}
+    skipped = []
+    for last_date in sorted(rows.index, reverse=True):
+        target = last_date - pd.DateOffset(years=years)
+        prior = rows[(rows.index <= target) & (rows.index >= target - pd.Timedelta(days=PRIOR_SLACK_DAYS))]
+        if not prior.empty:
+            return {"value": float(rows[last_date] - prior.iloc[-1]), "date": str(last_date.date()),
+                    "prior_date": str(prior.index[-1].date()), "units": "percentage points",
+                    "skipped_latest": skipped}
+        skipped.append({"date": str(last_date.date()), "missing_prior": str(target.date())})
+        if len(skipped) > 31:  # a daily series with a month-long hole, or no history: give up rather than drift
+            break
+    raise LookupError(f"no {series} pair {years}y apart as of {as_of}")
+
+
+PRIOR_SLACK_DAYS = 7
 
 
 def ytd_return(ticker: str, as_of: str) -> dict:
@@ -400,6 +415,9 @@ def gdp_level_usd(as_of: str, series: str = "GDPC1") -> dict:
 def gdp_qoq_annualized(as_of: str, series: str = "GDPC1") -> dict:
     rows = _vintage(series, as_of).set_index("date")["value"]
     last, prev = rows.iloc[-1], rows.iloc[-2]
+    # Same check as macro_change (audit F-7): the two quarters must be adjacent, never a longer span.
+    if rows.index[-2] != rows.index[-1] - pd.DateOffset(months=3):
+        raise LookupError(f"{series}: {rows.index[-2].date()} is not the quarter before {rows.index[-1].date()}")
     return {"value": float(((last / prev) ** 4 - 1) * 100), "date": str(rows.index[-1].date()), "units": "percent"}
 
 

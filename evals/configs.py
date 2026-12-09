@@ -1,8 +1,25 @@
 """Experiment configurations. Each one is a system plus the environment it runs under.
 
-Primary comparison: A, B, C1. Diagnostic ablations: C2, C5 (offline only), C3 and C4 (prepared).
+Primary comparison: A, B, C1. Diagnostic ablations: C2, C2R1, C5, C6 (offline only), C3 (prepared).
 Configurations change process-wide settings (environment variables, the revision cap), so the
 runner executes one configuration at a time.
+
+Configuration matrix (fairness fixes, Dec 2026; evals/findings/config_matrix.md has the full table).
+Every config uses the same model (agent.loop.OPENAI_MODEL) and one reasoning effort for every component, set per
+run with --reasoning-effort (evals/settings.py; default none). Only C3 overrides one component's model.
+
+| ID   | System                 | Validator                      | Revision cap | Number filter                           |
+|------|------------------------|--------------------------------|--------------|-----------------------------------------|
+| A    | standalone LLM         | none                           | -            | none (no tools, no evidence)            |
+| A2   | LLM + raw data         | none                           | -            | none (computes from raw data)           |
+| B    | single tool agent      | none                           | -            | yes, on tool returns; raw kept + graded |
+| C1   | pipeline               | code checks + AI judge         | 2            | compiler (always)                       |
+| C2   | pipeline               | code checks                    | 2            | compiler (always)                       |
+| C2R1 | pipeline               | code checks                    | 1            | compiler (always)                       |
+| C5   | pipeline               | code checks, single pass       | 0            | compiler (always)                       |
+| C6   | pipeline               | bypassed                       | -            | compiler (always)                       |
+| C3   | pipeline               | code checks + cross-family judge | 2          | compiler (always)                       |
+| S    | one specialist         | none                           | -            | none (graded per specialist)            |
 """
 
 from __future__ import annotations
@@ -21,8 +38,10 @@ CONFIGS: dict[str, dict] = {
     },
     "B": {
         "system": "single_agent",
-        "label": "Single tool-enabled agent (all specialist tools, one agent)",
+        "label": ("Single tool-enabled agent (all specialist tools, one agent); the pipeline's untraced-number filter "
+                  "applied to its answer, raw answer kept and graded"),
         "env": {},
+        "number_filter": True,
     },
     # Pipeline configs set VALIDATOR_JUDGE and VALIDATOR_COMPOSE explicitly, so a value left in the
     # shell (tests set them to off/stitch) cannot silently change what C1 measures.
@@ -35,6 +54,13 @@ CONFIGS: dict[str, dict] = {
         "system": "pipeline",
         "label": "C1 with only the validator's AI content judge off; code checks, revision rounds and compiler kept",
         "env": {"VALIDATOR_JUDGE": "off", "VALIDATOR_COMPOSE": "model"},
+    },
+    "C2R1": {
+        "system": "pipeline",
+        # Between C2 (cap 2) and C5 (cap 0): with C2 and C5 it gives the revision-cap curve 2 -> 1 -> 0.
+        "label": "C2 with at most one revision round (judge off, code checks, compiler kept)",
+        "env": {"VALIDATOR_JUDGE": "off", "VALIDATOR_COMPOSE": "model"},
+        "max_revisions": 1,
     },
     "C5": {
         "system": "pipeline",
@@ -70,12 +96,14 @@ CONFIGS: dict[str, dict] = {
 
 PRIMARY = ["A", "B", "C1"]
 DATA_BASELINE = ["A2"]  # Round 2: separates the value of having the data from the value of tools and agents
-ABLATIONS = ["C2", "C5", "C6"]  # judge off · C2 without revision rounds · validator bypassed
+ABLATIONS = ["C2", "C2R1", "C5", "C6"]  # judge off · one revision round · no revision rounds · validator bypassed
 
 # Which component each ablation pair isolates (new vs base: they differ only in that component).
 ABLATION_PAIRS = [
     ("C1", "C2", "AI content judge"),
     ("C2", "C5", "revision loop (C5 is an ablation of C2)"),
+    ("C2", "C2R1", "second revision round"),
+    ("C2R1", "C5", "first revision round"),
     ("C5", "C6", "single-pass validator checks"),
     ("C1", "C6", "whole validator node (checks + judge + revisions)"),
 ]

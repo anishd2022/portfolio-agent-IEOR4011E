@@ -323,8 +323,11 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="scripted judge, no API calls (dry-run folders only)")
     from evals.budget import add_arguments, from_args
     add_arguments(parser)
+    from evals import settings
+    settings.add_argument(parser)
     args = parser.parse_args()
     loop._load_env()
+    settings.apply(args.reasoning_effort)  # same effort as the runs it grades; J1's model override is honoured
     model = _FakeJudge() if args.dry_run else None
     budget = from_args(args, f"judge {args.judge_id} {args.run_dir.name}", dry_run=args.dry_run)
     with budget.install():  # hard stop: a judge call past the limit is refused and recorded as an error

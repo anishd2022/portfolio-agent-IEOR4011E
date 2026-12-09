@@ -7,6 +7,10 @@ Dec 9 fairness audit, `grading_methodology.md`, `IMPLEMENTATION_STATUS.md` and `
 
 ## 0. Summary
 
+> **Short on time? Use the fast plan (section 7).** It takes about 1.5-2 hours of wall time and about 10 minutes of
+> your attention. It runs every configuration at once in separate processes, on the 240-question set with 3 trials,
+> and drops the 1,104-question breadth layer. Sections 1-6 describe the full plan it is cut down from.
+
 - **Nothing paid can be reused.** The only saved answers in the repo are 33 Round 1 A2 runs on dataset_v2, made at
   an older commit with older prompts. Round 2's 1,104-question folders were never pushed. Every system has changed
   since those runs: PR #29 changed the model API and reasoning setting, the fairness fixes changed the baseline
@@ -294,3 +298,81 @@ then stops starting new runs at the cap, and nothing in flight is lost.
 - `evals/judge.py`: skips code+judge questions that have no written rubric (the bank's 8) instead of crashing.
 - `evals/dataset.py` (`for_run`), `evals/specialists.py` and `evals/bias.py`: they now load the dataset the run
   folder was generated from, not dataset_v2. They previously crashed on any bank folder.
+
+## 7. Fast plan (under 2 hours)
+
+### 7.1 What changes, and why it is still a fair comparison
+
+| | Full plan | Fast plan |
+|---|---|---|
+| Questions | Layer 1: 1,104 × 1 trial; layer 2: 240 × 3 | **240 × 3 only** (`final/layer2_items.txt`), with all 49 dependent and 49 independent questions |
+| Configs | Layer 1: A, B, C5, C1. Layer 2: A, A2, B, C1, C2, C2R1, C5, C6, S | A, B, C1, C2, C2R1, C5, C6, S (A2 only once `context.py` is fixed) |
+| How they run | One process; configs one after another | **One process per config, all at the same time**, each in its own folder; merged afterwards for reports |
+| Score 2 | One folder at a time | One process per config, at the same time |
+| Validator ai/combined, effort sensitivity, bias probes | Included or optional | Dropped (they can be added later; the deterministic validator result stays) |
+
+Every config still gets the same 240 questions, 3 trials, data, model, effort, commit and grading.
+- The merge step (`final_items --merge`) refuses folders whose commit, dataset, oracle, data, prompts, model or effort
+  differ.
+- Each process uses the same concurrency, so latency stays comparable.
+
+What is lost:
+- The breadth layer. Headline intervals are wider: 720 answers per config instead of 1,104 questions, roughly ±4-5
+  points instead of ±2.5.
+- The paid validator experiments.
+
+The breadth layer can still be run later, in parallel, in about 1.5 hours, if time allows before the report.
+
+### 7.2 Steps and times
+
+| Step | Command | Paid | Your attention | Wall time |
+|---|---|---|---|---|
+| Free checks | `bash evals/final_plan.sh 0` | No | Start it | ~2 min |
+| Pilot | `bash evals/final_plan.sh f1` | ~$1 | Read the error count and projection | ~5 min |
+| Main run | `bash evals/final_plan.sh f2` | ≤ ~$30 | None (leave it in tmux) | **~60 min if your API tier allows 3M tokens/min; ~90 min at the lowest tier with CONC=4** |
+| Score 2 + all reports | `bash evals/final_plan.sh f3` | ≤ ~$5 | None | ~10-15 min |
+| **Total** | | **≤ ~$36 (upper; caching lowers it)** | **~10 min** | **~1.5-2 h** |
+
+Progress at any time, from a second tmux window: `bash evals/final_plan.sh status`.
+
+### 7.3 The one setting that decides 60 versus 90 minutes
+
+All configs share the account's tokens-per-minute limit. At `CONC=6` per process, the peak is about 3M tokens per
+minute: B and the five pipeline configs are each about 0.4-0.7M.
+
+OpenAI's lowest tier for this model allows 2M per minute, and higher tiers allow 10M or more. Check your
+organization's limit at platform.openai.com → Settings → Limits.
+- **2M per minute:** run with `CONC=4`. f2 takes about 90 minutes.
+- **10M per minute or more:** `CONC=6` or `CONC=8` takes about 45-60 minutes.
+
+A rate-limited call is retried. A run that still fails is saved as an error and re-run when you repeat the same
+command. The pilot's error count shows whether `CONC` is too high.
+
+### 7.4 Estimates (reasoning `none`, structural; the pilot replaces them)
+
+| Config | Runs | Tokens | Upper cost | Wall at CONC=6 |
+|---|---|---|---|---|
+| A | 720 | ~1.3M | ~$0.45 | ~6 min |
+| B | 720 | ~22M | ~$5.00 | ~30 min |
+| C5, C6 | 720 each | ~17M each | ~$4.20 each | ~40 min |
+| C2, C2R1 | 720 each | ~20M each | ~$5.00 each | ~50 min |
+| C1 | 720 | ~24M | ~$6.00 | ~60 min (sets the wall time) |
+| S | 285 | ~3M | ~$0.75 | ~6 min |
+| **f2 total** | **5,325** | **~124M** | **≤ ~$30** | **~60 min** (slowest config) |
+| f3 Score 2 | ~4,500 calls | ~14M | ≤ ~$5 | ~10 min |
+
+### 7.5 Commands
+
+```bash
+tmux new -s eval
+git fetch origin && git checkout eval/final-execution-plan && git pull
+bash evals/final_plan.sh 0
+CONC=4 bash evals/final_plan.sh f1     # use CONC=6 if your limit is 10M tokens/min or more
+CONC=4 bash evals/final_plan.sh f2     # leave it running; Ctrl+B then D detaches, `tmux attach -t eval` returns
+CONC=4 bash evals/final_plan.sh f3
+# results: evals/results/final-fast/all/bank_report/report.md and evals/results/final-fast/all/report.md
+```
+
+Codespaces stops an idle codespace after 30 minutes by default. Set the idle timeout to 2-4 hours in your GitHub
+Codespaces settings before f2. If it stops anyway, restart it and re-run f2: finished runs are skipped. All four
+steps were dry-run end to end on this branch.

@@ -12,6 +12,14 @@
 #   bash evals/final_plan.sh 7          # optional PAID: reasoning-effort sensitivity + judge bias probes
 #   DRY=1 bash evals/final_plan.sh N    # any phase with scripted answers, no API calls (dryrun-* folders)
 #
+# FAST PLAN (about 1.5-2 h wall, about 10 min of your attention; plan section 7): one process per configuration,
+# all in parallel, on the 240-question set only.
+#   bash evals/final_plan.sh 0          # free checks (~2 min)
+#   bash evals/final_plan.sh f1         # PAID pilot, parallel (~5 min): checks errors and rate limits
+#   bash evals/final_plan.sh f2         # PAID 240 questions x 7-8 configs x 3 trials + S, parallel (~60-90 min)
+#   bash evals/final_plan.sh f3         # PAID Score 2 in parallel (~10 min), then merge + all reports (free)
+#   bash evals/final_plan.sh status     # progress of every parallel folder (run from a second window)
+#
 # Settings (env): EFFORT (one reasoning effort for every component of every system; default none), CONC
 # (same concurrency for every config, for comparable latency), TOTAL_TOKENS (cumulative cap over every paid
 # command, spend ledger), and per-phase caps below. Every paid phase asks you to type RUN first.
@@ -45,6 +53,8 @@ mkdir -p "$R"
 CAP="--max-total-tokens $TOTAL_TOKENS"
 E="--reasoning-effort $EFFORT"
 RUN="python -m evals.run $D --dataset $BANK --concurrency $CONC $E"
+FAST=$R/${P}final-fast; PER_CONFIG_TOKENS="${PER_CONFIG_TOKENS:-40000000}"
+FAST_CONFIGS="A B C1 C2 C2R1 C5 C6"
 
 say()  { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 step() { say "▶ $*"; "$@" 2>&1 | tee -a "$LOG"; }
@@ -91,6 +101,22 @@ ids = set(open("evals/final/layer2_items.txt").read().split())
 items = [i for i in dataset.load("evals/dataset_v3_bank.yaml") if i.id in ids and i.disposition == "answer"]
 sys.exit(0 if all(not build(i).startswith("No data") for i in items) else 1)
 EOF2
+}
+par_run() {      # par_run BASE ITEMS_FILE TRIALS CONFIG...: one background process per config, own folder and log
+  local base=$1 list=$2 trials=$3; shift 3
+  mkdir -p "$base"; local pids=() names=()
+  for c in "$@"; do
+    say "start $c -> $base/$c (log $base/$c.log)"
+    python -m evals.run $D --dataset $BANK --concurrency $CONC $E --items $(cat $list) --configs $c \
+      --trials $trials --out $base/$c --max-tokens $PER_CONFIG_TOKENS $CAP > $base/$c.log 2>&1 &
+    pids+=($!); names+=($c)
+  done
+  local failed=0
+  for i in "${!pids[@]}"; do
+    if wait "${pids[$i]}"; then say "${names[$i]} finished: $(grep -c '"status": "ok"' $base/${names[$i]}/runs.jsonl) ok runs"
+    else say "${names[$i]} FAILED (see $base/${names[$i]}.log); re-run this phase to resume"; failed=1; fi
+  done
+  return $failed
 }
 same_setup() {     # never mix incompatible folders: same commit, dataset, oracle, snapshots, prompts, effort
   python - "$@" <<'EOF'
@@ -220,6 +246,51 @@ EOF
   step python -m evals.bias report $D
   spent
   ;;
-*) sed -n '2,22p' "$0"; exit 1 ;;
+f1)
+  clean_tree; keys
+  approve "fast pilot: 21 questions x ${FAST_CONFIGS} (+A2 if ready) x 1 trial + S, all configs in parallel"
+  if a2_ok; then FC="$FAST_CONFIGS A2"; else FC="$FAST_CONFIGS"; say "A2 skipped (plan 2.4)"; fi
+  par_run $FAST-pilot evals/final/pilot_items.txt 1 $FC S
+  for c in $FC S; do step python -m evals.quality_judge $FAST-pilot/$c $D $E --concurrency $CONC --max-tokens $JUDGE_TOKENS $CAP; done
+  step python -m evals.final_items --merge $FAST-pilot/all $(for c in $FC; do echo $FAST-pilot/$c; done)
+  grade_report $FAST-pilot/all
+  step python -m evals.final_items --project $FAST-pilot/all --concurrency $CONC --fast
+  say "pilot runs with errors (rate limits show up here): $(cat $FAST-pilot/*/runs.jsonl | grep -c '"status": "error"' || true)"
+  spent
+  say "REVIEW: errors above (rate limits show as errors), then run f2. If many errors, lower CONC (e.g. CONC=3)."
+  ;;
+f2)
+  clean_tree; keys
+  approve "fast main run: 240 questions x ${FAST_CONFIGS} (+A2 if ready) x 3 trials (5,040+ runs) + S (285), in parallel"
+  if a2_ok; then FC="$FAST_CONFIGS A2"; else FC="$FAST_CONFIGS"; say "A2 skipped (plan 2.4)"; fi
+  par_run $FAST evals/final/layer2_items.txt 3 $FC S
+  spent
+  ;;
+f3)
+  keys
+  approve "fast Score 2: quality judge on every answer/inform response of the main run, one process per config"
+  pids=()
+  for d in $FAST/*/; do d=${d%/}; [ -f $d/runs.jsonl ] && [ "$(basename $d)" != all ] || continue
+    python -m evals.quality_judge $d $D $E --concurrency $CONC --max-tokens $PER_CONFIG_TOKENS $CAP > $d.quality.log 2>&1 &
+    pids+=($!)
+  done
+  for p in "${pids[@]}"; do wait $p || say "a quality-judge process failed (see $FAST/*.quality.log); re-run f3"; done
+  rm -rf $FAST/all
+  step python -m evals.final_items --merge $FAST/all $(ls -d $FAST/*/ | grep -v -e '/all/' -e '/S/' | sed 's:/$::')
+  grade_report $FAST/all
+  grade_report $FAST/S
+  step python -m evals.specialists --standalone $FAST/S --pipeline $FAST/all
+  step python -m evals.validator_eval --recovery $FAST/all
+  step python -m evals.calibration export $FAST/all --n 30
+  spent
+  say "Main results: $FAST/all/bank_report/report.md (Scores 1-3, pass^3, paired tests) and $FAST/all/report.md"
+  ;;
+status)
+  for d in $FAST-pilot $FAST; do [ -d $d ] || continue
+    for c in $d/*/; do [ -f $c/runs.jsonl ] && [ "$(basename $c)" != all ] && python -m evals.status ${c%/} | head -n 4; done
+  done
+  exit 0
+  ;;
+*) sed -n '2,29p' "$0"; exit 1 ;;
 esac
 say "phase $PHASE finished"

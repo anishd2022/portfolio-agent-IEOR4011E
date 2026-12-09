@@ -208,26 +208,43 @@ def _traced(number: str, scale: float | None, percent: bool, values: set[float])
 def live_model(component: str | None = None):
     """OpenAI chat completions. The only required setting is OPENAI_API_KEY.
 
-    All components use the fixed gpt-5.6-luna model. Reasoning defaults to medium,
-    with low reserved for the simple compiler synthesis step; either can be adjusted
-    with OPENAI_REASONING_EFFORT or <COMPONENT>_REASONING_EFFORT in .env.
+    Every component uses gpt-5.6-luna unless <COMPONENT>_MODEL is set. Reasoning defaults to
+    medium, with low reserved for the simple compiler synthesis step; either can be adjusted
+    with OPENAI_REASONING_EFFORT or <COMPONENT>_REASONING_EFFORT in .env ("none" is allowed so
+    evaluations can reproduce runs made before reasoning was switched on).
+
+    For evaluation experiments a component (the graph node's tag, e.g. "validator" or "judge_alt")
+    can use another model or provider through <COMPONENT>_MODEL, <COMPONENT>_BASE_URL and
+    <COMPONENT>_API_KEY_ENV (the name of the variable that holds that provider's key). Configs C3
+    and judge J1 depend on this.
     """
     _load_env()
     name = (component or telemetry.current_component() or "").upper()
+    model = _setting(name, "MODEL") or OPENAI_MODEL
     base_url = _setting(name, "BASE_URL") or OPENAI_BASE_URL
     key_env = _setting(name, "API_KEY_ENV") or "OPENAI_API_KEY"
     key = os.environ.get(key_env, "").strip()
     if not key:
         raise RuntimeError(f"Set {key_env} in .env. The value stays out of the repo.")
+    effort = effective_reasoning_effort(name)
+    return _CompatibleModel(key, model, base_url, effort)
+
+
+REASONING_EFFORTS = ("none", "low", "medium")
+
+
+def effective_reasoning_effort(component: str | None = None) -> str:
+    """The reasoning effort live_model() uses for a component (upper-case tag or "")."""
+    name = (component or "").upper()
     default_effort = "low" if name == "COMPILER" else OPENAI_REASONING_EFFORT
     effort = (
         _setting(name, "REASONING_EFFORT")
         or os.environ.get("OPENAI_REASONING_EFFORT", "").strip()
         or default_effort
     ).lower()
-    if effort not in {"low", "medium"}:
-        raise RuntimeError("Reasoning effort must be 'low' or 'medium'.")
-    return _CompatibleModel(key, OPENAI_MODEL, base_url, effort)
+    if effort not in REASONING_EFFORTS:
+        raise RuntimeError(f"Reasoning effort must be one of {', '.join(REASONING_EFFORTS)}.")
+    return effort
 
 
 def _setting(component: str, field: str) -> str:

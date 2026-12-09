@@ -31,7 +31,7 @@ from pathlib import Path
 import yaml
 
 from agent import loop, telemetry
-from evals import dataset, oracle, systems
+from evals import dataset, oracle, settings, systems
 from evals.budget import Budget, add_arguments as add_budget_arguments
 from evals.configs import CONFIGS, PRIMARY
 
@@ -99,7 +99,7 @@ def _dispatch(config: dict, item) -> dict:
         from evals.context import build
         return systems.run_standalone_data(item.question, item.as_of, build(item))
     if system == "single_agent":
-        return systems.run_single_agent(item.question, item.as_of)
+        return systems.run_single_agent(item.question, item.as_of, number_filter=config.get("number_filter", False))
     if system == "pipeline":
         graph = None
         if config.get("graph"):  # an offline variant: a fresh graph from evals/variants.py for every trial
@@ -169,12 +169,18 @@ def meta(out_dir: Path, configs: list[str], trials: int, path: Path, dry_run: bo
         "git_commit": sha, "git_dirty": bool(_git("status", "--porcelain")),
         "dataset": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path), "dataset_hash": dataset.dataset_hash(path),
         "snapshots": oracle.snapshot_hashes(), "prompts": systems.prompt_hashes(),
+        "oracle_hash": _file_hash(ROOT / "evals" / "oracle.py"),  # expected values are computed at load time
         "default_model": loop.OPENAI_MODEL,
         "model_overrides": {k: v for k, v in os.environ.items() if k.endswith(("_MODEL", "_BASE_URL", "_API_KEY_ENV"))
                             and not k.startswith("OPENAI")},
+        # What each component actually used (model, endpoint, reasoning effort); C3/J1 overrides show here.
+        "reasoning_effort": os.environ.get("OPENAI_REASONING_EFFORT") or loop.effective_reasoning_effort(),
+        "components": settings.describe(),
         "configs": {c: CONFIGS[c] for c in configs}, "trials": trials, "retries": RETRIES,
         "dry_run": dry_run,   # scripted fake answers: never mixed with paid results (checked on resume, judge, report)
-        "seed": None, "notes": "Model temperature/seed are not set by the system; reasoning_effort=none for OpenAI.",
+        "seed": None, "notes": ("Model temperature/seed are not set by the system; reasoning effort is one value for "
+                                "every component (see reasoning_effort and components). Commit this folder "
+                                "(runs.jsonl, graded.jsonl, meta.json) with any result you report."),
     }
     existing = out_dir / "meta.json"
     if existing.is_file():
@@ -182,11 +188,19 @@ def meta(out_dir: Path, configs: list[str], trials: int, path: Path, dry_run: bo
         if bool(old.get("dry_run")) != dry_run:
             raise SystemExit(f"{out_dir} holds {'dry-run' if old.get('dry_run') else 'paid'} results; a "
                              f"{'dry' if dry_run else 'paid'} run may not write there. Use another --out.")
+        if old.get("reasoning_effort", "none") != info["reasoning_effort"]:
+            raise SystemExit(f"{out_dir} was started with reasoning effort {old.get('reasoning_effort', 'none')}; "
+                             "use a new --out directory for another effort.")
         if old.get("git_commit") != sha or old.get("dataset_hash") != info["dataset_hash"]:
             raise SystemExit(f"{out_dir} was started on another commit or dataset version. Use a new --out directory "
                              "so results from different code are never mixed.")
     existing.write_text(json.dumps(info, indent=1, default=str))
     return info
+
+
+def _file_hash(path: Path) -> str:
+    import hashlib
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:12] if path.is_file() else ""
 
 
 def _git(*args) -> str:
@@ -416,9 +430,11 @@ def main() -> None:
     parser.add_argument("--stop-after", type=float, default=None,
                         help="seconds after which no new run starts (runs in flight finish); repeat the command to resume")
     add_budget_arguments(parser)
+    settings.add_argument(parser)
     args = parser.parse_args()
 
     loop._load_env()
+    settings.apply(args.reasoning_effort)
     if args.stop_after:
         global _DEADLINE
         _DEADLINE = time.monotonic() + args.stop_after

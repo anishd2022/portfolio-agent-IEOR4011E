@@ -46,6 +46,11 @@ def grade_dir(run_dir: Path, judge_id: str = "J5") -> Path:
                                         + (run["seconds"] if run["status"] == "ok" else 0),
                 "answer": run["answer"], "grade": grade(item, run),
             }
+            raw = (run.get("detail") or {}).get("raw_answer")
+            if raw is not None:  # B with the number filter: the unfiltered answer is graded too (fairness fixes)
+                row["raw_answer"] = raw
+                row["grade_raw"] = grade(item, {**run, "answer": raw}) if raw != run["answer"] else row["grade"]
+                row["number_filter"] = (run.get("detail") or {}).get("number_filter")
             g = row["grade"]
             if item.spec.get("grading") == "code+judge":
                 j = judgments.get(run["run_id"])

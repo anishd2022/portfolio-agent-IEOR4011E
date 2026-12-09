@@ -23,7 +23,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent
 BANK = ROOT / "dataset_v3_bank.yaml"
-ORDER = ["S", "A", "B", "C5", "C2", "C1", "C6"]
+ORDER = ["S", "A", "A2", "B", "C5", "C2R1", "C2", "C1", "C6"]
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -169,6 +169,18 @@ def main() -> None:
                        ("source", "By source"), ("owner", "By owning agent (single-domain items)"),
                        ("complexity", "By complexity")):
         md += [f"## {title}", ""] + table_success(rows, key, configs) + [""]
+    raw = [r for r in rows if r.get("grade_raw") is not None]
+    if raw:  # configs with the number filter (B): filtered answer (the config's result) vs the raw answer
+        md += ["## Number filter: filtered vs raw answer (same runs)", "",
+               "| Config | Runs | Filtered success | Raw success | Runs with a dropped sentence |", "|---|---|---|---|---|"]
+        for c in configs:
+            mine = [r for r in raw if r["config"] == c]
+            if mine:
+                ok_raw = sum(bool(r["grade_raw"].get("success")) for r in mine)
+                dropped = sum(1 for r in mine if (r.get("number_filter") or {}).get("dropped"))
+                md.append(f"| {c} | {len(mine)} | {pct(sum(r['ok'] for r in mine) / len(mine))} | "
+                          f"{pct(ok_raw / len(mine))} | {dropped} |")
+        md.append("")
     pairs = [(a, b) for a, b in (("B", "C5"), ("B", "C1"), ("C5", "C1"), ("A", "B"), ("S", "C5"), ("S", "B"))
              if a in configs and b in configs]
     summary = {"configs": {}, "pairs": [], "failures": {}, "pass_k": {}}

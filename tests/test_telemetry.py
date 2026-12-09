@@ -41,7 +41,9 @@ def test_graph_nodes_tag_parallel_agents(monkeypatch):
     assert {"coordinator", "validator", "compiler", *agents} <= {n["component"] for n in run.nodes}
 
 
-def test_component_configuration_cannot_change_model(monkeypatch):
+def test_component_configuration_can_change_model(monkeypatch):
+    # Restored Dec 2026 (eval fairness fixes): configs C3 and judge J1 need a per-component model.
+    # PR #29 had pinned every component to OPENAI_MODEL; with no <COMPONENT>_MODEL set nothing changes.
     monkeypatch.setenv("OPENAI_API_KEY", "default-key")
     monkeypatch.setenv("OTHER_KEY", "other-key")
     default = loop.live_model()
@@ -51,5 +53,5 @@ def test_component_configuration_cannot_change_model(monkeypatch):
     monkeypatch.setenv("VALIDATOR_API_KEY_ENV", "OTHER_KEY")
     with telemetry.component("validator"):
         judge = loop.live_model()
-    assert (judge._model, judge._key, judge._url) == (loop.OPENAI_MODEL, "other-key", "https://example.test/v1/chat/completions")
+    assert (judge._model, judge._key, judge._url) == ("judge-model", "other-key", "https://example.test/v1/chat/completions")
     assert loop.live_model()._model == loop.OPENAI_MODEL  # other components unchanged

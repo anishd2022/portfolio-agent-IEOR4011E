@@ -1,3 +1,30 @@
+## 2026-12-09 — Fairness fixes after the Round 2 audit (branch `eval/fairness-fixes`, not merged)
+
+Requested by Sanskriti after the Dec 9 fairness audit. No dataset questions changed; no paid run.
+- **Baselines get what the pipeline got, where it is not architecture** (`systems.py`): A, A2 and B receive the
+  coordinator's name-resolution lines (Resolved / Unresolved / Not covered, from `agent.coordinator.resolve`, Mo's
+  name table included); the compiler's unit, no-rounding and citation rules are in `ANSWER_RULES`; the coordinator
+  prompt's finance conventions are in the new `DOMAIN_RULES`. A still has no tools and no data.
+- **Number filter for B** (`number_filter.py`): the pipeline's untraced-number rule applied to B's answer, sentence by
+  sentence, against B's own tool returns. `answer` = filtered; `detail.raw_answer` keeps the original; `grade.py`
+  writes `grade_raw` beside `grade`; `bank_report.py` adds a filtered-vs-raw table. Not applied to A (no evidence) or
+  A2 (computes from raw data by design). Citation labels such as "FY25" are masked before checking.
+- **One model and reasoning setting** (`settings.py`, `run.py`, `judge.py`): `--reasoning-effort` (default `none`, the
+  setting of every earlier result) for every component, including the compiler that PR #29 set to `low`; a differing
+  `<COMPONENT>_REASONING_EFFORT` is refused. `meta.json` records the effort, each component's model and endpoint, and
+  an `oracle_hash`; the stale "reasoning_effort=none" note is replaced. A folder refuses a second effort.
+- **C3 and J1 overrides restored** (`agent/loop.py::live_model`): `<COMPONENT>_MODEL` is honoured again (PR #29 had
+  pinned every component to gpt-5.6-luna); `"none"` is an accepted effort. `tests/test_telemetry.py` updated.
+- **New config C2R1**: C2 with one revision round, between C2 (2) and C5 (0).
+- **Ground truth** (`oracle.py`): `macro_change` no longer spans 13 months when a month is missing. UNRATE 1-year change
+  (K-M05) was Oct 2026 vs Sep 2025 = -0.30 pp; now Sep 2026 vs Sep 2025 = -0.20 pp, with the skipped month listed.
+  `gdp_qoq_annualized` now refuses non-adjacent quarters (none today). CPI (`macro_yoy`) was already correct; daily
+  series and price windows were checked and are unaffected. `results/bank_oracle_check.json` regenerated: 555 agree,
+  0 disagree, 9 without a tool value (the extra one is the GDP-in-dollars item changed on 2026-12-07 before the paid
+  run; the committed file predated it). The macro tool's own fallback (`agent/macro/tools/series.py`) is unchanged
+  and still labels a 13-month change as one year; that is a tool limitation every system shares.
+- Tests: `tests/test_eval_fairness.py` (10). Full suite: 488 pass.
+
 ## 2026-12-07 — Grading v3.1 after the Round 2 run (two false negatives, applied to every configuration)
 
 Found while auditing a random sample of failed answers; both made correct answers fail, for every system alike.

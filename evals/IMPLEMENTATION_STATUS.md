@@ -3,8 +3,25 @@
 Branch `feature/comprehensive-evaluation` (never merged into main). Update at the end of every session.
 Legend: ✅ done · ⏳ not started · ⛔ blocked · ▶ needs a paid run (Sanskriti, in Codespaces)
 
-Last updated: 2 Dec 2026, session 4 (review fixes, grading rules v2.1). Tests: run `python -m pytest -q` (all passing at push). Commands: `evals/README.md`.
+Last updated: 9 Dec 2026, fairness fixes on branch `eval/fairness-fixes` (see the section below); before that
+2 Dec 2026, session 4 (review fixes, grading rules v2.1). Tests: run `python -m pytest -q` (all passing at push). Commands: `evals/README.md`.
 Before any paid run read `evals/PRE_EXECUTION_AUDIT.md`.
+
+## Fairness fixes, 9 Dec 2026 (branch `eval/fairness-fixes`, not merged)
+Audit: Dec 9 fairness audit (shared separately) · matrix: `findings/config_matrix.md` · details: `CHANGELOG.md`.
+- ✅ Baselines A/A2/B: coordinator name resolution (Mo's table) as message lines, compiler formatting rules,
+  coordinator finance conventions (`DOMAIN_RULES`); A keeps no tools
+- ✅ B: pipeline's untraced-number filter; raw answer kept and graded (`grade_raw`); report table filtered vs raw
+- ✅ One reasoning effort for all components and systems (`--reasoning-effort`, default none); recorded in meta.json
+- ✅ C3 / J1 per-component model override restored in `agent/loop.py`
+- ✅ C2R1 (one revision round) added; ladder C2 (2) → C2R1 (1) → C5 (0) → C6 (bypassed)
+- ✅ Oracle: UNRATE 1-year change no longer 13 months; GDP quarter adjacency guarded; CPI already correct
+- ✅ Free checks: 488 tests pass; dry run of A, A2, B, C1, C2, C2R1, C5, C6 on a 24-item bank sample graded and reported
+- ▶ Results to regenerate (paid, team decision): every Round 2 config (A, B, C1, C5, S and the name-fix run) and
+  any Round 1/A2 number you want beside them. Prompts for A/A2/B changed, B's answer is filtered, and PR #29 changed
+  the model call for every system since those runs. **Regrade only** (free, if the folders exist): Round 2 and Round 1
+  folders under the corrected oracle (K-M05) and grading v3.1, for a historical record of those runs.
+- ⏳ Commit every reported result folder (runs.jsonl, graded.jsonl, meta.json). Round 2 folders are not in the repo.
 
 ## Infrastructure
 - ✅ Telemetry (calls, tokens, latency, tool calls, per component); per-component model/provider override via env
@@ -22,8 +39,8 @@ Before any paid run read `evals/PRE_EXECUTION_AUDIT.md`.
 - ⏳ Cheryl's 48 canonical questions → v2 schema (Stage 5)
 
 ## Configurations
-- ✅ A · B · C1 · C2 (judge off) · C5 (no revisions) · C6 (validator bypassed) · S (specialist)
-- ⛔ C3 cross-family validator (wired; needs a second key)
+- ✅ A · A2 · B · C1 · C2 (judge off) · C2R1 (one revision) · C5 (no revisions) · C6 (validator bypassed) · S (specialist)
+- ⛔ C3 cross-family validator (wired, override restored 9 Dec; needs a second key)
 - ⏳ Reserved, documented, not built: C4, C7–C12 (`findings/architecture_experiments.md`)
 
 ## Grading, judges, calibration
@@ -52,7 +69,8 @@ Before any paid run read `evals/PRE_EXECUTION_AUDIT.md`.
 - ✅ validator deterministic (free, done)
 
 ## Known findings
-- CPI: Oct 2025 missing (data limitation); `macro_change(yoy)` reports a 13-month change as YoY (labelling issue)
+- CPI: Oct 2025 missing (data limitation); `macro_change(yoy)` reports a 13-month change as YoY (labelling issue,
+  tool unchanged; the oracle no longer copies it, 9 Dec)
 - Coordinator prompt line 35 stale (10 companies for filing search); not changed (Anish's file)
 - Fixed overhead of the pipeline on a simple question: coordinator + AI judge + compiler = 3 model calls
 

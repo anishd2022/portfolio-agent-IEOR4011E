@@ -1,3 +1,27 @@
+## 2026-12-09 — Grading methodology: Score 1 v3.2, Score 2 rubric, Score 3 provenance (branch `eval/scoring-methodology`)
+
+Requested by Sanskriti. Full definitions in `findings/grading_methodology.md`. No paid run; no dataset change.
+- **Score 1, grading rules v3.2** (`graders.py`, `GRADING_VERSION` written into graded rows): units declared for a
+  sentence or table ("$ in millions") count; bare decimal ratios (0.2435) pass for fractions; a bare number labelled EPS
+  passes; rounding credit needs at least two significant figures ("$9 billion" for 8.884 now fails); "a net loss of"
+  is a negative sign; macro rate changes need points or bps ("fell 0.2%" fails); upper-case tickers name the company;
+  U+2212 minus read as "-". Bugs fixed: bold "**" was read as a multiplication operand (every bold number skipped in
+  contradiction checks); "net"/"operating" in the metric name hid contradictions in that sentence. Components ("$X
+  from <segment>") and clause years prevent new false contradictions. Tests: `tests/test_scoring_v32.py` (50); two
+  older expectations updated (a bare decimal margin now passes; "0.68%" replaces it as a failing case).
+  Committed A2 runs regraded: 0 verdict changes.
+- **Score 2** (`quality_judge.py`, new): anchored 1-5 rubric, weights G 0.30 / C 0.25 / R 0.20 / V 0.10 / U 0.15,
+  one-error-one-category rule, same judge, prompt and evidence for every architecture, blinded, no Score 1 verdict
+  shown, J5 mitigations, strict parsing with quote checks. Offline on saved answers; `--dry-run` scripted judge.
+  `grade.py` merges it as `quality`; `bank_report.py` prints it PROVISIONAL, overall and among Score 1 passes.
+- **Score 3** (`provenance.py`, new): every answer number classed contextual / user_provided / retrieved / derived
+  (one step) / reference_supported / unsupported / unverifiable (A), plus `contradicts_reference` from Score 1.
+  `systems.py` records `detail.evidence_numbers` for A2, B, S and the pipeline (full specialist rows, passages and
+  citations before slimming); older runs fall back to truncated tool previews, labelled in the report.
+- **Calibration** (`calibration.py`): q_ columns and `quality_rubric.md` in the export; `score-quality` reports exact,
+  within-1, quadratic-weighted kappa and leniency per category; trust bar QWK >= 0.6, within-1 >= 90%, n >= 10.
+- Tests: `tests/test_scores_2_3.py` (22). Full suite: 561 pass.
+
 ## 2026-12-09 — Fairness fixes after the Round 2 audit (branch `eval/fairness-fixes`, not merged)
 
 Requested by Sanskriti after the Dec 9 fairness audit. No dataset questions changed; no paid run.

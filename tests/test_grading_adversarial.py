@@ -76,7 +76,7 @@ def test_right_answers_pass(item_id, answer):
     # wrong scale / missing unit
     ("B01-p1", "Apple's fiscal 2026 revenue was $478.8 million (10-K).", "wrong scale"),
     ("B01-p1", "Apple's fiscal 2026 revenue was 478.8 (10-K).", "no unit"),
-    ("B02-p1", "Microsoft's fiscal 2026 gross margin was 0.679 (10-K).", "fraction without %"),
+    ("B02-p1", "Microsoft's fiscal 2026 gross margin was 0.68% (10-K).", "fraction shown as a percent of a percent"),
     ("B04-p1", "The latest 10-year Treasury yield is 4.88 (FRED).", "rate without %"),
     # negated
     ("B01-p1", "Apple's fiscal 2026 revenue was not $478.8 billion; it was $452.1 billion (10-K).", "negated"),

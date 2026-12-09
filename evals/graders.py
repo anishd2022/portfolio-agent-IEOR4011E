@@ -6,8 +6,9 @@ grade(item, run) -> {"success": bool, "factual_success": bool, "source_complianc
 A number counts for an expected value only when ALL of these hold in the answer (grading rules v2.1):
   value    it rounds to the oracle value at the precision shown (or is within the stated tolerance);
   unit     the unit is explicit and right: usd needs "$" or a scale word ("$478.8 billion"; "$478.8" or
-           "$478.8 million" fail), fractions and rates need "%", per-share figures need "$", multiples must
-           not carry "%" or "$";
+           "$478.8 million" fail) or a unit declared for the sentence/table ("$ in millions"; v3.2); fractions
+           need "%" or a bare decimal ratio (0.2435; v3.2); rate changes need points or bps, not "%" (v3.2);
+           per-share figures need "$" or an EPS label; multiples must not carry "%" or "$";
   sign     signed metrics (returns, changes, spreads) must carry the right sign, both ways ("fell 14.9%" is
            -14.9%; "rose 14.9%" fails a -14.9% return; "fell 6.2%" fails a +6.2% return);
   entity   the nearest company named before the number (else after it, else in the preceding sentence) is
@@ -33,6 +34,11 @@ For code+judge items, `success` is the code part only; the rubric judge adds the
 """
 
 from __future__ import annotations
+
+# v3.2 (Dec 2026, evals/findings/grading_methodology.md): unit declarations ("$ in millions"), bare decimal ratios,
+# bare EPS labelled as EPS, a significant-figure floor for rounding, "net loss" sign, rate changes in points only,
+# upper-case tickers as company names, contradictions no longer hidden by "net"/"operating", "+"/"-" operands.
+GRADING_VERSION = "3.2"
 
 import json
 import re
@@ -74,6 +80,12 @@ _MONTH_RE = (r"\b(?:january|february|march|april|may|june|july|august|september|
 _DATES = re.compile(
     rf"\b\d{{4}}-\d{{2}}-\d{{2}}\b|\b\d{{1,2}}/\d{{1,2}}/\d{{2,4}}\b|"
     rf"\b{_MONTH_RE}\s+\d{{1,2}}(?:st|nd|rd|th)?(?=\b|,)|\b\d{{1,2}}(?:st|nd|rd|th)?\s+{_MONTH_RE}(?=\s|,|$)", re.I)
+# A unit stated once for a figure, a sentence or a table: "($ in millions)", "in millions of USD", "USD millions".
+_UNIT_DECL = re.compile(
+    r"(?:\$|\busd\b|\bus\$|\bdollars?\b)\s*(?:in\s+)?(thousands|millions|billions|trillions)\b"
+    r"|\b(?:in\s+)?(thousands|millions|billions|trillions)\s+(?:of\s+)?(?:us\s+)?(?:\$|usd\b|dollars\b|us dollars\b)",
+    re.I)
+_DECL_SCALE = {"thousands": 1e3, "millions": 1e6, "billions": 1e9, "trillions": 1e12}
 _YEAR = re.compile(r"\b(?:FY\s?|fiscal\s)?((?:19|20)\d{2})\b|\bFY\s?(\d{2})\b", re.I)
 _FILED_YEAR = re.compile(r"\b(filed|filing date|released|published|submitted|retrieved|data through|as of)\b[^.;]{0,25}$", re.I)
 _ABBREV = re.compile(r"\b(U\.S|U\.K|vs|Inc|Co|Corp|Ltd|No|e\.g|i\.e|approx|est|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|"
@@ -209,7 +221,7 @@ ORACLE_CONTEXT = {
     "factor_impact": {"metric": "impact", "period": None, "signed": True},
     "ytd_return": {"metric": "total_return", "period": None, "signed": True},
     "price_multiple": {"metric": "pe", "period": None},
-    "macro_change": {"metric": None, "period": "point", "signed": True},
+    "macro_change": {"metric": None, "period": "point", "signed": True, "points_only": True},  # v3.2
     "gdp_qoq_annualized": {"metric": "gdp", "period": "point", "signed": True},
     "gdp_level_usd": {"metric": "gdp", "period": "point"},
 }
@@ -246,7 +258,8 @@ def segments(text: str) -> list[dict]:
             while i < len(lines) and lines[i].strip().startswith("|"):
                 cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
                 for j, cell in enumerate(cells[1:], 1):
-                    synthetic = f"{cells[0]} {header[j] if j < len(header) else ''}: {cell}."
+                    # v3.2: the corner header cell ("Caterpillar, fiscal 2025") is kept, so it can name the company
+                    synthetic = f"{header[0]} {cells[0]} {header[j] if j < len(header) else ''}: {cell}."
                     out.append({"text": synthetic, "masked": _mask(synthetic)})
                 i += 1
             continue
@@ -313,11 +326,38 @@ def extract_numbers(text: str) -> list[dict]:
             "comparison": bool(_COMPARISON.search(masked[max(clause_start, match.start() - 30):match.start()])
                                or _COMPARISON_AFTER.search(masked[match.end():clause_end])),
             "qualified": bool(_QUALIFIED.search(masked[max(clause_start, match.start() - 50):match.start()])),
+            # v3.2: a component of a total ("$5,000M from machinery")
+            "component": bool(re.match(r"^\s*(?:from|attributable to|contributed by)\s+(?!(?:the\s+)?(?:prior|previous|"
+                                               r"last|fiscal|a year|year)\b|(?:19|20)\d\d)[a-z]", masked[match.end():], re.I)),
             "change": bool(_CHANGE.search(masked[max(clause_start, match.start() - 25):match.start()])),
             # an operand of shown arithmetic ("342.07 / 20.02 = 17.09") is an input, not a claimed result
-            "operand": bool(re.match(r"^\s*[/×*÷]", masked[match.end():]) or re.search(r"[/×*÷]\s*$", before)),
+            # v3.2: "+", "-" and "*" count only with a space after them, so a sign ("-7.7%") or markdown bold
+            # ("**-7.7%**") is not an operator; before, every bold number was skipped as an operand.
+            "operand": bool(re.match(r"^\s*(?:[/×÷]|[+−*-]\s|(?:plus|minus|times|divided by)\b)", masked[match.end():], re.I)
+                            or re.search(r"(?:[/×÷]|\s[+−*-]\s|\b(?:plus|minus|times|divided by)\s)\s*$", before, re.I)),
+            "lead": masked[max(clause_start, match.start() - 50):match.start()],
+            "sig_figs": _sig_figs(clean),
         })
     return out
+
+
+def _sig_figs(clean: str) -> int:
+    digits = clean.lstrip("-").replace(".", "").lstrip("0")
+    if "." not in clean:
+        digits = digits.rstrip("0") or digits  # 9,000 shows one significant figure
+    return max(1, len(digits))
+
+
+def _apply_unit_declaration(numbers: list[dict], text: str) -> None:
+    """A bare number in a sentence or table cell that declares "$ in millions" gets that scale and currency."""
+    found = _UNIT_DECL.search(text or "")
+    if not found:
+        return
+    scale = _DECL_SCALE[(found.group(1) or found.group(2)).lower()]
+    for n in numbers:
+        if (n["scale"] == 1.0 and not n["currency"] and not (n["percent"] or n["points"] or n["bps"] or n["multiple"])
+                and not n["year"] and n["value"] >= 1 and not (found.start() <= n["start"] < found.end())):
+            n.update(scale=scale, currency=True, declared_unit=found.group(0))
 
 
 def _signed(number: dict) -> float:
@@ -327,7 +367,7 @@ def _signed(number: dict) -> float:
     return v
 
 
-def _candidates(number: dict, unit: str) -> list[tuple[float, float]]:
+def _candidates(number: dict, unit: str, points_only: bool = False) -> list[tuple[float, float]]:
     """(value in the expected unit, half a display step) for one shown number; [] when the unit is not explicit."""
     v, step = number["value"], 0.5 * 10 ** -number["decimals"]
     if unit == "usd":
@@ -335,9 +375,13 @@ def _candidates(number: dict, unit: str) -> list[tuple[float, float]]:
             return []
         return [(v * number["scale"], step * number["scale"])]
     if unit == "fraction":
-        return [(v / 100, step / 100)] if number["percent"] else []
+        if number["percent"]:
+            return [(v / 100, step / 100)]
+        # v3.2: a bare decimal ratio ("gross margin was 0.488") is the same fraction; whole numbers stay ambiguous
+        bare = not (number["currency"] or number["scale"] != 1.0 or number["points"] or number["bps"] or number["multiple"])
+        return [(v, step)] if bare and number["decimals"] >= 2 and abs(v) <= 1.5 else []
     if unit == "percent_points":
-        if number["percent"] or number["points"]:
+        if number["points"] or (number["percent"] and not points_only):
             return [(v, step)]
         if number["bps"]:
             return [(v / 100, step / 100)]
@@ -347,14 +391,15 @@ def _candidates(number: dict, unit: str) -> list[tuple[float, float]]:
             return []
         return [(v, step)]
     if unit == "usd_per_share":
-        if not number["currency"] or number["percent"] or number["scale"] != 1.0:
+        # v3.2: "$8.98", "8.98 dollars per share" or a bare 8.98 the sentence labels EPS (the metric check runs later)
+        if number["percent"] or number["scale"] != 1.0 or number["bps"] or number["points"] or number["multiple"]:
             return []
         return [(v, step)]
     return [(v * number["scale"], step * number["scale"])]
 
 
 def matches(number: dict, expected: float, unit: str, tolerance_rel: float = 0.0, tolerance_abs: float = 0.0,
-            signed: bool = False, absolute: bool = False) -> bool:
+            signed: bool = False, absolute: bool = False, points_only: bool = False) -> bool:
     """Value, explicit unit and sign only (context is checked separately in evaluate_value)."""
     if number.get("year"):
         return False
@@ -365,9 +410,13 @@ def matches(number: dict, expected: float, unit: str, tolerance_rel: float = 0.0
         if (value < 0) != (expected < 0) and abs(expected) > 1e-12:
             return False
         number = {**number, "value": value}
-    for value, half_step in _candidates(number, unit):
-        allowed = max(tolerance_rel * abs(expected), tolerance_abs, half_step + 1e-12)
-        if abs(value - expected) <= allowed:
+    for value, half_step in _candidates(number, unit, points_only):
+        error = abs(value - expected)
+        if error <= max(tolerance_rel * abs(expected), tolerance_abs, 1e-12):
+            return True
+        # Rounding at the precision shown is accepted only with at least two significant figures (v3.2):
+        # "$8.9 billion" for 8.884 passes, "$9 billion" (one figure, 1.3% off) does not.
+        if error <= half_step + 1e-12 and number.get("sig_figs", 2) >= 2:
             return True
     return False
 
@@ -379,7 +428,7 @@ def _compatible(number: dict, unit: str) -> bool:
     if unit == "usd":
         return bool(_candidates(number, "usd"))
     if unit == "fraction":
-        return number["percent"]
+        return number["percent"] or bool(_candidates(number, "fraction"))
     if unit == "percent_points":
         return number["percent"] or number["points"] or number["bps"]
     if unit == "multiple":
@@ -447,7 +496,7 @@ def context_for(spec: dict) -> dict:
     base["years"] = years
     base["window_years"] = args.get("years")
     base["date"] = detail.get("date") if base.get("period") == "point" else None
-    for key in ("context_all", "context_none", "signed", "absolute"):
+    for key in ("context_all", "context_none", "signed", "absolute", "points_only"):
         if key in spec:
             base[key] = spec[key]
     return base
@@ -493,10 +542,12 @@ class _Doc:
         last_entity, last_metric = None, None
         for index, seg in enumerate(self.segments):
             low = seg["masked"].lower()
-            ents = _find_terms(low, _ENTITY_TERMS)
+            ents = _with_tickers(_find_terms(low, _ENTITY_TERMS), seg["masked"])
             mets = _find_terms(low, _METRIC_TERMS)
             years = _years_in(seg["masked"])
-            for number in extract_numbers(seg["text"]):
+            seg_numbers = extract_numbers(seg["text"])
+            _apply_unit_declaration(seg_numbers, seg["masked"])
+            for number in seg_numbers:
                 clause_start, clause_end = _clause_bounds(seg["masked"], number["start"])
                 number.update({
                     "segment": index,
@@ -515,6 +566,16 @@ class _Doc:
                 last_metric = mets[-1][2]
 
 
+def _with_tickers(found: list[tuple[int, int, str]], masked: str) -> list[tuple[int, int, str]]:
+    """v3.2: an upper-case ticker (BA, CAT, COST, DIS) names its company even where the lower-case word does not."""
+    extra = []
+    for m in re.finditer(r"(?<![A-Za-z0-9$])([A-Z]{2,5})(?![A-Za-z0-9])", masked):
+        name = TICKER_ENTITY.get(m.group(1))
+        if name and not any(s < m.end() and m.start() < e for s, e, _ in found):
+            extra.append((m.start(), m.end(), name))
+    return sorted(found + extra)
+
+
 def _metric_ok(number: dict, want: str | None, strict: bool = False) -> bool:
     """strict (used to call a number a contradiction): only the metric itself or a movement verb next to its name."""
     got = number["metric"]
@@ -524,6 +585,21 @@ def _metric_ok(number: dict, want: str | None, strict: bool = False) -> bool:
         return True
     companions = {"movement"} & COMPANIONS.get(want, set()) if strict else COMPANIONS.get(want, set())
     return got in companions and want in number["sentence_metrics"]
+
+
+_PROFIT_METRICS = {"net_income", "operating_income", "eps", "gross_profit"}
+
+
+def _qualified_for(number: dict, metric: str | None) -> bool:
+    """`qualified`, ignoring qualifier words that belong to the expected metric's own name ("net" in net income)."""
+    if number.get("component"):
+        return True
+    if not number.get("qualified"):
+        return False
+    lead = number.get("lead", "").lower()
+    for term in sorted(METRICS.get(metric) or [], key=len, reverse=True):
+        lead = re.sub(rf"(?<![a-z]){re.escape(term)}(?![a-z])", " ", lead)
+    return bool(_QUALIFIED.search(lead))
 
 
 def _context_problems(number: dict, ctx: dict, doc: _Doc) -> list[str]:
@@ -539,6 +615,10 @@ def _context_problems(number: dict, ctx: dict, doc: _Doc) -> list[str]:
             problems.append("no company named")
         elif number["entity"] != want_entity and not benchmark:
             problems.append(f"attributed to {number['entity']}")
+    # v3.2: a positive profit stated as a loss ("a net loss of $8.9 billion") has the wrong sign
+    if ctx.get("metric") in _PROFIT_METRICS and (ctx.get("expected_value") or 0) > 0 and re.search(r"\bloss(es)?\b", number.get("lead", ""), re.I) \
+            and not re.search(r"\b(profit|income|earnings)\b[^.;]{0,15}$", number.get("lead", ""), re.I):
+        problems.append("stated as a loss")
     want_metric = ctx.get("metric")
     if want_metric:
         got = number["metric"]
@@ -579,11 +659,11 @@ def _ignored_values(question: str) -> set[float]:
 
 def evaluate_value(doc: _Doc, spec: dict, question: str = "", exclude: list[dict] | None = None) -> dict:
     """Is the expected value stated correctly, in context, without a contradicting value?"""
-    ctx = context_for(spec)
+    ctx = {**context_for(spec), "expected_value": spec["value"]}
     unit = spec.get("unit", "")
     numeric = [n for n in doc.numbers if matches(n, spec["value"], unit, spec.get("tolerance_rel", 0.0),
                                                   spec.get("tolerance_abs", 0.0), ctx.get("signed", False),
-                                                  ctx.get("absolute", False))]
+                                                  ctx.get("absolute", False), ctx.get("points_only", False))]
     accepted, rejected = None, []
     for number in numeric:
         problems = _context_problems(number, ctx, doc)
@@ -606,13 +686,13 @@ def evaluate_value(doc: _Doc, spec: dict, question: str = "", exclude: list[dict
                 continue
             if any(number is x for x in exclude):
                 continue  # a prohibited value; judged by its own rule
-            if number["comparison"] or number["qualified"] or (
+            if number["comparison"] or _qualified_for(number, ctx.get("metric")) or (
                     (number["points"] or number["bps"]) and unit != "percent_points"):
                 continue
             if number["change"] and not ctx.get("signed"):
                 continue
-            if ctx.get("period") in ("fiscal", "point") and ctx.get("years") and number["sentence_years"] \
-                    and not set(number["sentence_years"]) & ctx["years"]:
+            years = _years_in(number["clause"]) or number["sentence_years"]  # v3.2: the clause's own year first
+            if ctx.get("period") in ("fiscal", "point") and ctx.get("years") and years and not set(years) & ctx["years"]:
                 continue  # another period's figure, not a contradiction
             if ctx.get("period") == "window" and _window_conflict(number["clause"], ctx.get("window_years")):
                 continue
@@ -683,7 +763,9 @@ def _mentions(text: str, name: str) -> bool:
     for alias in ALIASES.get(name.lower(), [name.lower()]):
         if re.search(rf"(?<![a-z]){re.escape(alias)}(?![a-z])", low):
             return True
-    return False
+    # v3.2: the upper-case ticker ("BA") names the company too
+    tickers = [t for t, entity in TICKER_ENTITY.items() if entity == name.lower()]
+    return any(re.search(rf"(?<![A-Za-z0-9]){t}(?![A-Za-z0-9])", text or "") for t in tickers)
 
 
 def _risk_figure(text: str) -> bool:
@@ -691,7 +773,8 @@ def _risk_figure(text: str) -> bool:
         re.search(r"\b(var|value at risk|volatility|drawdown|beta)\b", text or "", re.I))
 
 
-_QUOTES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"'})
+# typographic quotes; v3.2: the Unicode minus sign (U+2212) reads as "-"
+_QUOTES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"', "\u2212": "-"})
 _REQUEST = re.compile(r"\b(please (provide|share|send|tell|list|give)|could you (provide|share|tell|list|give)|"
                       r"can you (provide|share|tell|list|give)|let me know|tell me (your|which|what)|"
                       r"i(?:'d| would)? need (your|to know|the)|share your|provide your|send me your)\b", re.I)

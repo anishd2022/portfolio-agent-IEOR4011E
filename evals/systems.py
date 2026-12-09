@@ -34,6 +34,7 @@ import pandas as pd
 
 from agent import telemetry
 from agent.loop import LIMIT, Tool, live_model, run_tool_loop
+from evals.provenance import evidence_numbers
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -158,7 +159,8 @@ def run_standalone_data(question: str, as_of: str, data: str, model=None) -> dic
              {"role": "user", "content": f"{user_message(question, as_of)}\n\nData:\n{data}"}],
             [],
         )
-    return {"answer": (turn.text or "").strip(), "detail": {"data_chars": len(data)}}
+    return {"answer": (turn.text or "").strip(),
+            "detail": {"data_chars": len(data), "evidence_numbers": evidence_numbers(data)}}
 
 
 # ---------------------------------------------------------------- B: single tool-enabled agent
@@ -221,7 +223,8 @@ def run_single_agent(question: str, as_of: str, model=None, number_filter: bool 
     evidence = [trace.value for trace in outcome.traces if trace.error is None]
     filtered, report = filter_answer(outcome.text, evidence, f"{question} {as_of}")
     detail = {"unverified_numbers": list(outcome.unverified), "raw_answer": outcome.text,
-              "number_filter": {"applied": number_filter, **report}}
+              "number_filter": {"applied": number_filter, **report},
+              "evidence_numbers": evidence_numbers(*evidence)}
     return {"answer": filtered if number_filter else outcome.text, "detail": detail}
 
 
@@ -235,7 +238,9 @@ def run_specialist(agent: str, question: str, tickers: list[str], as_of: str, ha
     handle = handler or default_handlers()[agent]
     with telemetry.component(agent):
         result = handle(Request(question, tuple(tickers), as_of))
-    return {"answer": result.text, "detail": {"agent": agent, "result": _slim(result_dict(result))}}
+    full = result_dict(result)
+    return {"answer": result.text, "detail": {"agent": agent, "result": _slim(full),
+            "evidence_numbers": evidence_numbers({k: full[k] for k in ("rows", "passages", "citations")})}}
 
 
 # ---------------------------------------------------------------- C: multi-agent pipeline
@@ -262,6 +267,9 @@ def run_pipeline(question: str, as_of: str, max_revisions: int | None = None, gr
             "revisions": (state.get("validation") or {}).get("revisions"),
             "validation": state.get("validation") or {},
             "agent_results": {name: _slim(result) for name, result in results.items()},
+            # Score 3 (evals/provenance.py): every number in the specialists' tool-backed output, before _slim
+            "evidence_numbers": evidence_numbers(*[{k: r.get(k) for k in ("rows", "passages", "citations")}
+                                                   for r in results.values() if isinstance(r, dict)]),
         },
     }
 

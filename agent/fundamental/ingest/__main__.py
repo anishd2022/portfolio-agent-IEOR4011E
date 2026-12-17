@@ -1,6 +1,8 @@
 """Build the local snapshot for the named tickers.
 
-Usage: EDGAR_IDENTITY="Name email" python -m agent.fundamental.ingest --ticker AAPL --ticker CAT
+Usage: python -m agent.fundamental.ingest --ticker AAPL --ticker CAT
+
+EDGAR_IDENTITY (a name and email) is read from .env, or from the shell if already set.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ import pandas as pd
 from agent.fundamental.ingest.edgar import fetch_company_facts, fetch_submissions
 from agent.fundamental.ingest.parse import parse_company
 from agent.fundamental.store.snapshot import snapshot_dir, write_snapshot
+from agent.loop import _load_env
 from agent.universe import load_universe, lookup_ticker
 
 
@@ -23,9 +26,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--ticker", action="append", required=True)
     parser.add_argument("--snapshot", type=Path, default=None)
     args = parser.parse_args(argv)
+    _load_env()
     identity = os.environ.get("EDGAR_IDENTITY", "").strip()
     if not identity:
-        raise SystemExit("Set EDGAR_IDENTITY to a name and email before downloading.")
+        raise SystemExit("Set EDGAR_IDENTITY to a name and email in .env or the shell before downloading.")
 
     universe = load_universe()
     filing_frames = []

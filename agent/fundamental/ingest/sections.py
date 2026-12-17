@@ -5,6 +5,8 @@ until the next item. The longer span is the section.
 
 Usage:
   python -m agent.fundamental.ingest.sections --ticker AAPL --accession 0000320193-26-000026 --html primary.htm
+
+Without --html, EDGAR_IDENTITY is read from .env or the shell.
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from pathlib import Path
 from agent.fundamental.ingest.edgar import fetch_document
 from agent.fundamental.sections import write_section
 from agent.fundamental.store.snapshot import read_filings, snapshot_dir
+from agent.loop import _load_env
 
 _ITEM = re.compile(r"^Item\s+(\d+[A-Z]?)[.\u2013\u2014\-:](?:\s*\S.*)?$", re.I)
 _PAGE = re.compile(r"^\d+$")
@@ -94,9 +97,10 @@ def main(argv: list[str] | None = None) -> None:
     if args.html is not None:
         document = args.html.read_text(encoding="utf-8", errors="replace")
     else:
+        _load_env()
         identity = os.environ.get("EDGAR_IDENTITY", "").strip()
         if not identity:
-            raise SystemExit("Set EDGAR_IDENTITY to a name and email before downloading.")
+            raise SystemExit("Set EDGAR_IDENTITY to a name and email in .env or the shell before downloading.")
         document = fetch_document(str(filing["primary_document_url"]), identity)
 
     for path in write_filing_sections(directory, filing, document):

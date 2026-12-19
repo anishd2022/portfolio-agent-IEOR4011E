@@ -109,3 +109,10 @@ def _validate(base: dict) -> None:
         raise ValueError(f"{base['base_id']}: unknown disposition {base['disposition']}")
     if len(base["paraphrases"]) < 1:
         raise ValueError(f"{base['base_id']}: no paraphrases")
+
+
+def for_run(run_dir: Path) -> list[Item]:
+    """The dataset a run folder was generated from (meta.json), not the default one."""
+    import json
+    path = Path(json.loads((Path(run_dir) / "meta.json").read_text())["dataset"])
+    return load(path if path.is_absolute() else ROOT_DIR / path)

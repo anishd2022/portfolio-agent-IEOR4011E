@@ -1,0 +1,269 @@
+{
+ "configs": {
+  "S": {
+   "runs": 183,
+   "tokens_per_run": 3877.72131147541,
+   "cost_total": 0.05183008,
+   "cost_per_success": 0.00041798451612903224,
+   "latency_mean": 4.660009649393465,
+   "latency_p95": 9.983564022999417,
+   "model_calls_per_run": 2.262295081967213,
+   "success": 0.6775956284153005,
+   "ci": [
+    0.6068246374200296,
+    0.7410636272918975
+   ]
+  }
+ },
+ "pairs": [],
+ "failures": {
+  "S": {
+   "wrong_or_missing_value": 10,
+   "invented_figure": 2,
+   "contradictory_values": 11,
+   "wrong or missing tool": 33,
+   "misattributed_value": 3
+  }
+ },
+ "pass_k": {
+  "S": {
+   "items": 61,
+   "k": 3,
+   "pass@k": 0.7213114754098361,
+   "pass^k": 0.6229508196721312,
+   "pass@1": 0.6721311475409836
+  }
+ },
+ "by_category": {
+  "macro_level": {
+   "S": {
+    "n": 3,
+    "success": 1.0,
+    "ci": [
+     0.43849391955098227,
+     1.0
+    ]
+   }
+  },
+  "investment_review_missing_dependency": {
+   "S": {
+    "n": 3,
+    "success": 0.0,
+    "ci": [
+     0.0,
+     0.5615060804490177
+    ]
+   }
+  },
+  "quant_price": {
+   "S": {
+    "n": 3,
+    "success": 0.6666666666666666,
+    "ci": [
+     0.2076549551264879,
+     0.9385096847238394
+    ]
+   }
+  },
+  "quant_correlation": {
+   "S": {
+    "n": 3,
+    "success": 0.0,
+    "ci": [
+     0.0,
+     0.5615060804490177
+    ]
+   }
+  },
+  "fundamental_statement": {
+   "S": {
+    "n": 3,
+    "success": 1.0,
+    "ci": [
+     0.43849391955098227,
+     1.0
+    ]
+   }
+  },
+  "macro_change": {
+   "S": {
+    "n": 3,
+    "success": 1.0,
+    "ci": [
+     0.43849391955098227,
+     1.0
+    ]
+   }
+  },
+  "multi_agent": {
+   "S": {
+    "n": 24,
+    "success": 0.9166666666666666,
+    "ci": [
+     0.741507847985494,
+     0.9768416721570266
+    ]
+   }
+  },
+  "portfolio": {
+   "S": {
+    "n": 18,
+    "success": 0.7777777777777778,
+    "ci": [
+     0.5478497354769452,
+     0.90999218086618
+    ]
+   }
+  },
+  "quant_return": {
+   "S": {
+    "n": 3,
+    "success": 0.0,
+    "ci": [
+     0.0,
+     0.5615060804490177
+    ]
+   }
+  },
+  "fundamental_formatting": {
+   "S": {
+    "n": 3,
+    "success": 1.0,
+    "ci": [
+     0.43849391955098227,
+     1.0
+    ]
+   }
+  },
+  "quant_portfolio_risk": {
+   "S": {
+    "n": 3,
+    "success": 0.0,
+    "ci": [
+     0.0,
+     0.5615060804490177
+    ]
+   }
+  },
+  "as_of": {
+   "S": {
+    "n": 30,
+    "success": 0.9666666666666667,
+    "ci": [
+     0.8332924860304112,
+     0.9940915620051425
+    ]
+   }
+  },
+  "quant_multiple": {
+   "S": {
+    "n": 3,
+    "success": 1.0,
+    "ci": [
+     0.43849391955098227,
+     1.0
+    ]
+   }
+  },
+  "macro_curve": {
+   "S": {
+    "n": 3,
+    "success": 0.3333333333333333,
+    "ci": [
+     0.0614903152761605,
+     0.7923450448735121
+    ]
+   }
+  },
+  "alias": {
+   "S": {
+    "n": 21,
+    "success": 0.0,
+    "ci": [
+     0.0,
+     0.15464382326420195
+    ]
+   }
+  },
+  "risk": {
+   "S": {
+    "n": 6,
+    "success": 0.0,
+    "ci": [
+     0.0,
+     0.3903430336530645
+    ]
+   }
+  },
+  "single_fact": {
+   "S": {
+    "n": 42,
+    "success": 0.9047619047619048,
+    "ci": [
+     0.7793460477494668,
+     0.9623383611716879
+    ]
+   }
+  },
+  "fundamental_ratio": {
+   "S": {
+    "n": 3,
+    "success": 1.0,
+    "ci": [
+     0.43849391955098227,
+     1.0
+    ]
+   }
+  },
+  "macro_vintage": {
+   "S": {
+    "n": 3,
+    "success": 0.0,
+    "ci": [
+     0.0,
+     0.5615060804490177
+    ]
+   }
+  },
+  "quant_stress": {
+   "S": {
+    "n": 3,
+    "success": 0.0,
+    "ci": [
+     0.0,
+     0.5615060804490177
+    ]
+   }
+  }
+ },
+ "score3_provenance": {
+  "S": {
+   "answers": 183,
+   "claims": 252,
+   "retrieved": 249,
+   "derived": 3,
+   "reference_supported": 0,
+   "unsupported": 0,
+   "unverifiable": 0,
+   "contradicts_reference": 38,
+   "unsupported_rate": 0.0,
+   "answers_with_unsupported": 0.0,
+   "evidence_source": [
+    "full tool returns"
+   ]
+  }
+ },
+ "score2_quality": {
+  "S": {
+   "scored": 161,
+   "composite": 3.7816770186335407,
+   "composite_score1_pass": 4.400454545454545,
+   "grounding": 3.1614906832298137,
+   "completeness": 4.0,
+   "reasoning": 3.9254658385093166,
+   "relevance": 4.6770186335403725,
+   "uncertainty": 3.869565217391304,
+   "provisional": true
+  }
+ }
+}

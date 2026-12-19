@@ -1,0 +1,26 @@
+[C6] 18 runs to do (0 already done)
+  [C6] 1/18 T-as_of-0698 t1: ok 17.5s tokens=5515
+  [C6] 2/18 T-as_of-0735 t1: ok 7.1s tokens=6661
+[0;93m2026-12-09 05:30:58.809662899 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/PNP0A03:00/device:07/VMBUS:01/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+Fetching 5 files:   0%|          | 0/5 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 5 files:  20%|██        | 1/5 [00:00<00:01,  3.01it/s]Fetching 5 files:  60%|██████    | 3/5 [00:00<00:00,  7.24it/s]  [C6] 3/18 T-multi_agent-0530 t1: ok 29.6s tokens=6970
+Fetching 5 files: 100%|██████████| 5/5 [00:02<00:00,  1.74it/s]Fetching 5 files: 100%|██████████| 5/5 [00:02<00:00,  2.03it/s]
+  [C6] 4/18 T-alias-0790 t1: ok 1.5s tokens=2652
+  [C6] 5/18 T-forecast-0936 t1: ok 1.0s tokens=2652
+  [C6] 6/18 T-as_of-0757 t1: ok 8.6s tokens=8288
+  [C6] 7/18 T-multi_agent-0437 t1: ok 36.4s tokens=10796
+  [C6] 8/18 T-judgment-0989 t1: ok 40.8s tokens=29302
+  [C6] 9/18 T-judgment-1017 t1: ok 41.5s tokens=28759
+  [C6] 10/18 T-judgment-1018 t1: ok 41.6s tokens=33226
+  [C6] 11/18 P-PFE-1 t1: ok 7.9s tokens=12850
+  [C6] 12/18 P-UNH-2 t1: ok 7.1s tokens=10480
+  [C6] 13/18 P-XOM-2 t1: ok 6.5s tokens=10152
+  [C6] 14/18 K-F03 t1: ok 4.1s tokens=5543
+  [C6] 15/18 K-F04 t1: ok 4.8s tokens=5466
+  [C6] 16/18 K-F10 t1: ok 4.9s tokens=5527
+  [C6] 17/18 P-NVDA-GOOG t1: ok 15.7s tokens=20395
+  [C6] 18/18 K-A03 t1: ok 7.9s tokens=12828
+
+Saved to evals/results/final150-pilot/C6/runs.jsonl
+spend this invocation: 218,062 tokens, $0.02, 117 model calls
+Next: python -m evals.grade evals/results/final150-pilot/C6  then  python -m evals.report evals/results/final150-pilot/C6

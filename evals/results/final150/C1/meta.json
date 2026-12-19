@@ -1,0 +1,100 @@
+{
+ "created": "2026-12-09T06:04:50.385568+00:00",
+ "git_commit": "5dd237a3584863079eef25692428a20404e5e45d",
+ "git_dirty": false,
+ "dataset": "evals/dataset_v3_bank.yaml",
+ "dataset_hash": "9d256cfb346b",
+ "snapshots": {
+  "fundamentals": "6adf4b3c63e8",
+  "macro": "a8d14c3826ec",
+  "quant": "fd564b310f8e"
+ },
+ "prompts": {
+  "coordinator": "9ef5efbaedd8",
+  "playbook": "3172245eacdf",
+  "fundamental": "34c10bf9fcab",
+  "macro": "b5dd90508236",
+  "quant": "52238d1d4a10",
+  "validator": "60ed4deee7f8",
+  "compiler": "e4a51edd6bbb",
+  "standalone": "fb0d34712db8",
+  "standalone_data": "63cad7865e9e",
+  "single_agent": "3b4c6ca952a3"
+ },
+ "oracle_hash": "f948a64844e3",
+ "default_model": "gpt-5.6-luna",
+ "model_overrides": {
+  "ORYX_SDK_STORAGE_BASE_URL": "https://oryx-cdn.microsoft.io"
+ },
+ "reasoning_effort": "none",
+ "components": {
+  "standalone": {
+   "model": "gpt-5.6-luna",
+   "base_url": "https://api.openai.com/v1",
+   "reasoning_effort": "none"
+  },
+  "single_agent": {
+   "model": "gpt-5.6-luna",
+   "base_url": "https://api.openai.com/v1",
+   "reasoning_effort": "none"
+  },
+  "coordinator": {
+   "model": "gpt-5.6-luna",
+   "base_url": "https://api.openai.com/v1",
+   "reasoning_effort": "none"
+  },
+  "fundamental": {
+   "model": "gpt-5.6-luna",
+   "base_url": "https://api.openai.com/v1",
+   "reasoning_effort": "none"
+  },
+  "macro": {
+   "model": "gpt-5.6-luna",
+   "base_url": "https://api.openai.com/v1",
+   "reasoning_effort": "none"
+  },
+  "quant": {
+   "model": "gpt-5.6-luna",
+   "base_url": "https://api.openai.com/v1",
+   "reasoning_effort": "none"
+  },
+  "validator": {
+   "model": "gpt-5.6-luna",
+   "base_url": "https://api.openai.com/v1",
+   "reasoning_effort": "none"
+  },
+  "compiler": {
+   "model": "gpt-5.6-luna",
+   "base_url": "https://api.openai.com/v1",
+   "reasoning_effort": "none"
+  },
+  "judge": {
+   "model": "gpt-5.6-luna",
+   "base_url": "https://api.openai.com/v1",
+   "reasoning_effort": "none"
+  },
+  "judge_alt": {
+   "model": "gpt-5.6-luna",
+   "base_url": "https://api.openai.com/v1",
+   "reasoning_effort": "none"
+  }
+ },
+ "configs": {
+  "C1": {
+   "system": "pipeline",
+   "label": "Multi-agent pipeline as built: validator code checks + AI content judge, up to 2 revision rounds, compiler model",
+   "env": {
+    "VALIDATOR_JUDGE": "on",
+    "VALIDATOR_COMPOSE": "model"
+   }
+  }
+ },
+ "trials": 3,
+ "retries": 2,
+ "dry_run": false,
+ "seed": null,
+ "notes": "Model temperature/seed are not set by the system; reasoning effort is one value for every component (see reasoning_effort and components). Commit this folder (runs.jsonl, graded.jsonl, meta.json) with any result you report.",
+ "resumed_on": [
+  "cda0d91f6f1c852cc601376371bc709cd0e259fe"
+ ]
+}

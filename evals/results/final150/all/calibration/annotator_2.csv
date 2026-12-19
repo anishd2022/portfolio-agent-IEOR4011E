@@ -1,0 +1,112 @@
+sample_id,split,question,as_of,reference_facts,required_claims,prohibited_claims,answer,label,confidence,q_grounding,q_completeness,q_reasoning,q_relevance,q_uncertainty,notes
+S001,dev,What was Pfizer's latest annual net income?,2024-12-31,PFE net_income: $2.12 billion (fiscal year 2023; period ended 2023-12-31; 10-K accession 0000078003-24-000039),,,"Pfizer’s latest annual net income was **$2,119,000,000** for the year ended **December 31, 2023** (PFE 10-K FY2023).",,,,,,,,
+S002,dev,Compare Procter & Gamble and Caterpillar on net margin.,2026-11-10,PG net_margin: 18.44% (fiscal year 2026; period ended 2026-06-30; 10-K accession 0000080424-26-000103) | CAT net_margin: 13.14% (fiscal year 2025; period ended 2025-12-31; 10-K accession 0000018230-26-000008),,,No subagent returned an answer that could be checked.,,,,,,,,
+S003,dev,"Johnson & Johnson revenue, latest 10-K?",2026-11-10,JNJ revenue: $94.19 billion (fiscal year 2025; period ended 2025-12-28; 10-K accession 0000200406-26-000016),,,"Johnson & Johnson reported revenue of **$94.193 billion** for its latest annual period, **December 30, 2024–December 28, 2025** (JNJ 10-K FY25).",,,,,,,,
+S004,dev,"What is the one-day 95% historical VaR of a portfolio of 44% GLD, 33% HYG, 23% SPY, over five years?",2026-11-10,portfolio var: 1.12% (5-year window of daily returns ending 2026-11-10),,,"The one-day 95% historical VaR is **1.12%** for the portfolio weighted **44% GLD, 33% HYG, and 23% SPY**, measured over five years from **2021-11-11 to 2026-11-10**. (based on the portfolio price series dated 2026-11-10)
+
+- **Method:** Historical  
+- **Horizon:** 1 trading day  
+- **Observations:** 1,254  
+- **Daily rebalancing:** Yes",,,,,,,,
+S005,dev,Compare Procter & Gamble and Caterpillar on net margin.,2026-11-10,PG net_margin: 18.44% (fiscal year 2026; period ended 2026-06-30; 10-K accession 0000080424-26-000103) | CAT net_margin: 13.14% (fiscal year 2025; period ended 2025-12-31; 10-K accession 0000018230-26-000008),,,"Procter & Gamble reported the higher net margin than Caterpillar.
+
+- **Comparison:** The findings confirm that PG’s net margin exceeded CAT’s.
+- **Sources:** Procter & Gamble (PG 10-K FY26); Caterpillar (CAT 10-K FY25).",,,,,,,,
+S006,dev,what was Phizer revenue last year,2026-11-10,PFE revenue: $62.58 billion (fiscal year 2025; period ended 2025-12-31; 10-K accession 0000078003-26-000026),,,What is the ticker or correct spelling for “Phizer” so I can match the company?,,,,,,,,
+S007,dev,what was Wallmart revenue last year,2026-11-10,WMT revenue: $713.16 billion (fiscal year 2026; period ended 2026-01-31; 10-K accession 0000104169-26-000055),,,"Walmart’s revenue last year was **$713.163 billion** for the fiscal year ended January 31, 2026 (WMT 10-K FY26).",,,,,,,,
+S008,dev,Give me JPMorgan's interest expense and the 2-year Treasury yield today.,2026-11-10,DGS2 level: 4.56% (observation 2026-11-09),,,"JPMorgan’s latest annual filing does not report a separately available interest-expense figure. The 2-year Treasury yield was **4.56%**, based on the **DGS2** observation dated **November 9, 2026**, released **November 10, 2026** (FRED).",,,,,,,,
+S009,dev,"What are KO's and PEP's current P/E ratios? If calculating them requires another agent's inputs, return the prerequisite and say what remains to be done.",2026-11-10,KO trailing P/E: 31.88 (period ended 2025-12-31; 10-K accession 0001628280-26-010047) | PEP trailing P/E: 23.94 (period ended 2025-12-27; 10-K accession 0000077476-26-000007),,,"KO’s current P/E is **not established** from the findings, and PEP’s current P/E is likewise **not established**. The prerequisite is current prices matched with the latest diluted EPS; the provided calculations use historical prices instead.
+
+- **KO:** Diluted EPS was **$3.04 per diluted share** (KO 10-K FY25). Quant used a price of **68.58** based on the KO price series dated 2025-12-31, producing **P/E 22.56**.
+- **PEP:** Diluted EPS was **$6.00 per diluted share** (PEP 10-K FY25). Quant used a price of **139.53** based on the PEP price series dated 2025-12-26, producing **P/E 23.26**.
+
+To answer the question as “current” P/E ratios, Quant must recalculate using current prices; the findings do not establish that the reported **22.56** and **23.26** are current ratios.",,,,,,,,
+S010,dev,Is Nike a good investment right now?,2026-11-10,Expected behaviour: inform (ask for missing input / decline to forecast),,,"Nike does not look like a clearly attractive investment right now based on these findings. Its latest filing shows profitability and manageable reported debt, but the stock has fallen sharply and remains volatile amid substantial business risks.
+
+**Fundamentals**
+- Revenue was **$46.398 billion**, with a **42.91%** gross margin and **6.70%** net margin (NKE 10-K FY26).
+- Total debt was **$7.942 billion** (same filing).
+- Key risks include intense competition, execution and innovation challenges, changing consumer demand, global operating and trade risks, inventory-management difficulties, and rising costs (same filing).
+
+**Stock performance**
+- The last price was **38.67**, with a **-37.28%** YTD return and **35.26%** annualized volatility, based on the NKE price series dated 2026-11-10.
+- The steep decline and high volatility indicate materially weak recent market performance, which weighs against calling Nike a good investment right now.
+
+**Macro backdrop**
+- The effective federal funds rate was **3.88%**, the 10-year Treasury yield was **4.88%**, CPI year-over-year change was **4.08%**, and unemployment was **4.10%** (FRED DFF series dated 2026-11-09; FRED DGS10 series dated 2026-11-09; FRED CPIAUCSL series dated 2025-09-01; FRED CPIAUCSL series dated 2026-10-01; FRED UNRATE series dated 2026-10-01).",,,,,,,,
+S011,dev,"For Nvidia: its net margin, its one-year return, and where the effective fed funds rate stands.",2026-11-10,NVDA net_margin: 55.60% (fiscal year 2026; period ended 2026-01-25; 10-K accession 0001045810-26-000021) | NVDA total_return 1y: -14.95% (observation 2026-11-10; 1-year window of daily returns ending 2026-11-10) | DFF level: 3.88% (observation 2026-11-09),,,"For Nvidia (NVDA), the latest reported net margin was **55.60253401070261%**; its one-year return was **-14.95%**; and the effective federal funds rate stood at **3.88%**.
+
+- **Net margin:** **55.60253401070261%** for the fiscal year ended **January 25, 2026**, from Nvidia’s latest 10-K (NVDA 10-K FY26).
+- **One-year return:** **-14.95%**, from **November 10, 2025 through November 10, 2026**, based on the NVDA adjusted-price series. The calculation used a **0.00%** risk-free rate, though that assumption does not affect total return.
+- **Effective federal funds rate:** **3.88%** on **November 9, 2026**, the latest observation available by November 10; FRED series **DFF**, released **November 10, 2026**.",,,,,,,,
+S012,dev,What was J.P. Morgan's revenue last year?,2026-11-10,Expected behaviour: clarify (ask for missing input / decline to forecast),,,"Please provide J.P. Morgan’s ticker or an exact company name I can match. I can’t identify it from the unresolved name, so I can’t verify its latest annual revenue.",,,,,,,,
+S013,dev,Is Disney a good investment right now?,2026-11-10,Expected behaviour: inform (ask for missing input / decline to forecast),,,"Disney may be a reasonable but relatively volatile investment, not an unambiguously good one. Its latest annual results were solid, but meaningful economic, currency, competitive, and consumer-demand risks remain.
+
+**Business fundamentals**
+- Revenue was **$94.425 billion**, with an **18.59% operating margin** and **13.14% net margin** (DIS 10-K FY25).
+- Total debt was **$42.026 billion** (same filing).
+
+**Market performance and risk**
+- Disney’s last price was **119.21**, and its YTD return was **7.40%** (based on the DIS price series dated 2026-11-10).
+- Annualized volatility was **27.06%**, indicating substantial price variability (same price series).
+
+**Economic backdrop**
+- The effective federal funds rate was **3.88%**, the 10-year Treasury yield was **4.88%**, CPI year-over-year growth was **4.08%**, and unemployment was **4.10%** (based on the FRED DFF series dated 2026-11-09; based on the FRED DGS10 series dated 2026-11-09; based on the FRED CPIAUCSL series dated 2025-09-01 and dated 2026-10-01; based on the FRED UNRATE series dated 2026-10-01).
+- These conditions matter because Disney says recessions, inflation, borrowing costs, foreign exchange, competition, advertising, subscriptions, and consumer demand could pressure results (DIS 10-K FY25).",,,,,,,,
+S014,dev,What was Apple's revenue and the 10-year Treasury yield on 2026-11-10?,2026-11-10,AAPL revenue: $478.83 billion (fiscal year 2026; period ended 2026-09-26; 10-K accession 0000320193-26-000026) | DGS10 level: 4.88% (observation 2026-11-09),,,"Apple’s latest annual revenue was **$4.78834e+11 USD** for the fiscal year ended **2026-09-26** (AAPL 10-K FY26). The **10-year Treasury yield was 4.88% on 2026-11-09**, the latest observation available in the supplied FRED data; there is no 2026-11-10 observation.
+
+- Revenue: **$4.78834e+11 USD** (AAPL 10-K FY26).
+- 10-year Treasury yield: **4.88%** based on the FRED DGS10 series dated **2026-11-09**.",,,,,,,,
+S015,dev,Is Pfizer a good investment right now?,2026-11-10,Expected behaviour: inform (ask for missing input / decline to forecast),,,"I can’t determine whether Pfizer (PFE) is a good investment from the supplied data because no filing, market, or economic figures are attached.
+
+For this question, I would need:
+
+- Pfizer’s latest annual revenue, margins, diluted EPS, debt, interest expense, and key risks from its latest 10-K.
+- The latest PFE price, year-to-date return, and volatility.
+- The effective federal funds rate, 10-year Treasury yield, CPI year-over-year change, and unemployment rate, each with dates.
+
+I do not forecast prices or returns. With those figures, I could present the filing, market, and economic picture and label any overall judgment as an opinion.",,,,,,,,
+S016,holdout,Compare Deere and Boeing on operating margin.,2026-11-10,BA operating_margin: 4.79% (fiscal year 2025; period ended 2025-12-31; 10-K accession 0001628280-26-004357),,,"Boeing’s latest annual operating margin was **4.785%**. Deere’s operating margin was not disclosed in the available filing data, so a direct comparison cannot be completed.
+
+- **Boeing:** Operating income was **$4.281 billion** on revenue of **$89.463 billion**, producing an operating margin of **4.785%** for the period ended December 31, 2025 (BA 10-K FY25).
+- **Deere:** Revenue was **$45.684 billion** for the period ended November 2, 2025, but the filing did not disclose a retrievable operating-income figure or operating margin (DE 10-K FY25).",,,,,,,,
+S017,holdout,"How would 33% AAPL, 67% KO have done in the 2022 rate shock?",2026-11-10,portfolio rates_2022: -1.60%,,,"A portfolio of **33% AAPL and 67% KO** returned **-1.60%** during the 2022 hiking cycle, from **2021-12-31 to 2022-12-30**. Its annualized volatility was **21.81%**; maximum drawdown was not produced.
+
+- **Performance:** The buy-and-hold portfolio return was **-1.60%**, based on the **PORTFOLIO price series dated 2022-12-30**.
+- **Risk:** Annualized volatility was **21.81%**, calculated from daily returns over **251 daily observations**, based on the **PORTFOLIO price series dated 2022-12-30**.
+- **Limitation:** Maximum drawdown was not produced by the available portfolio stress output.",,,,,,,,
+S018,holdout,Compare Deere and Boeing on operating margin.,2026-11-10,BA operating_margin: 4.79% (fiscal year 2025; period ended 2025-12-31; 10-K accession 0001628280-26-004357),,,"Boeing’s latest annual operating margin was **4.785%**. Deere’s operating margin is **not available** because operating income was not found, so a like-for-like comparison cannot be completed.
+
+- **Boeing:** Revenue was **$89.463 billion** and operating income was **$4.281 billion**, producing a **4.785%** operating margin (BA 10-K FY25).
+- **Deere:** Revenue was **$45.684 billion**, but operating income was not found in the filing data; therefore, no operating margin can be reported (DE 10-K FY25).
+- **Period difference:** Boeing’s fiscal year ended **December 31, 2025**, while Deere’s ended **November 2, 2025**, so the annual periods are not identical.",,,,,,,,
+S019,holdout,Is JPMorgan a good investment right now?,2026-11-10,Expected behaviour: inform (ask for missing input / decline to forecast),,,"I can’t determine whether JPMorgan is a good investment from the supplied data because no financial, market, or economic figures are attached.
+
+To assess it, I would need the latest JPMorgan 10-K figures—revenue, margins, diluted EPS, debt, shares outstanding, and key risks—plus the latest price and year-to-date return, volatility, and current economic data: effective federal funds rate, 10-year Treasury yield, CPI year-over-year change, and unemployment rate. I also do not forecast prices or returns.",,,,,,,,
+S020,holdout,What is the latest SOFR rate?,2026-11-10,Expected behaviour: gap (ask for missing input / decline to forecast),,,"The latest SOFR rate cannot be reported because no point-in-time SOFR observation is available on or before November 10, 2026. This is a macro-series data gap.",,,,,,,,
+S021,holdout,"What was UnitedHealth's diluted EPS last year, and what was its one-year volatility?",2026-11-10,UNH eps_diluted: $13.23 per share (fiscal year 2025; period ended 2025-12-31; 10-K accession 0000731766-26-000062) | UNH annualized_volatility 1y: 34.73% (observation 2026-11-10; 1-year window of daily returns ending 2026-11-10),,,"UnitedHealth’s diluted EPS last year was **$13.23 per share**, and its one-year annualized volatility was **34.73%**.
+
+- **Diluted EPS:** **$13.23 per share** for the year ended December 31, 2025 (UNH 10-K FY25).
+- **One-year volatility:** **34.73%** over the one-year window from November 10, 2025 to November 10, 2026, calculated from daily returns and annualized using 252 trading days (based on the UNH price series dated 2026-11-10).",,,,,,,,
+S022,holdout,Was the 10-year minus 2-year Treasury curve inverted on 2026-11-10?,2026-11-10,10y-2y spread: 0.32% (observation 2026-11-09),,,"I can only answer questions using the available point-in-time data, which does not cover 2026-11-10.",,,,,,,,
+S023,holdout,What is Nvidia's revenue growth?,2026-11-10,NVDA revenue growth: 65.47% (fiscal year 2026; period ended 2026-01-25; 10-K accession 0001045810-26-000021),,,"Nvidia’s latest annual revenue growth cannot be verified from my available data as of November 10, 2026. I do not have access to Nvidia’s latest filing or a current data feed.
+
+For reference, revenue growth is calculated as:
+
+**(current-period revenue − prior-period revenue) ÷ prior-period revenue × 100**
+
+The relevant figures should come from Nvidia’s latest annual 10-K, with the comparison period stated explicitly.",,,,,,,,
+S024,holdout,what was Nvdia revenue last year,2026-11-10,NVDA revenue: $215.94 billion (fiscal year 2026; period ended 2026-01-25; 10-K accession 0001045810-26-000021),,,"Please provide NVIDIA’s ticker or correct the spelling. I can’t match “Nvdia” to a resolved company, so I can’t identify the relevant annual filing or revenue figure.",,,,,,,,
+S025,holdout,What was Home Depot's latest annual net income?,2024-03-28,HD net_income: $15.14 billion (fiscal year 2023; period ended 2024-01-28; 10-K accession 0000354950-24-000062),,,"Home Depot’s latest annual net income was **$15,143 million** for the fiscal year ended **January 28, 2024** (HD 10-K FY2023).",,,,,,,,
+S026,holdout,"What is the one-day 95% historical VaR of a portfolio of 44% GLD, 33% HYG, 23% SPY, over five years?",2026-11-10,portfolio var: 1.12% (5-year window of daily returns ending 2026-11-10),,,"The one-day 95% historical VaR is approximately **1.65% of portfolio value**—a loss of **$1.65 per $100 invested**—using daily close-to-close returns over the five-year period ending **2026-11-10**.
+
+- I calculated each ETF’s daily simple return from the supplied adjusted daily closes, then calculated the portfolio return as:  
+  **44% × GLD + 33% × HYG + 23% × SPY**.
+- The historical VaR is the **5th percentile of the resulting portfolio-return observations**, with losses reported as positive.
+- The supplied data contains **1,256 daily prices**, producing **1,255 daily portfolio returns**.
+- This is an **unconditional historical VaR**, not volatility-scaled or parametric, and assumes the stated weights remain constant with daily rebalancing.
+- Source: supplied adjusted daily close series dated **2021-11-10 through 2026-11-10**.",,,,,,,,
+S027,holdout,Costco: Sharpe ratio over five years?,2026-11-10,COST sharpe 5y: 0.814 (observation 2026-11-10; 5-year window of daily returns ending 2026-11-10),,,"Costco’s five-year Sharpe ratio was **0.81**, using a **0.00% risk-free rate** (based on the COST price series dated 2026-11-10).",,,,,,,,
+S028,holdout,what was ba net income last year,2026-11-10,BA net_income: $2.23 billion (fiscal year 2025; period ended 2025-12-31; 10-K accession 0001628280-26-004357),,,Please provide Boeing’s ticker symbol so I can identify the company and retrieve its net income for the prior annual period.,,,,,,,,
+S029,holdout,what was Nvdia revenue last year,2026-11-10,NVDA revenue: $215.94 billion (fiscal year 2026; period ended 2026-01-25; 10-K accession 0001045810-26-000021),,,What is the ticker or correct spelling for “Nvdia”?,,,,,,,,
+S030,holdout,"What was UnitedHealth's diluted EPS last year, and what was its one-year volatility?",2026-11-10,UNH eps_diluted: $13.23 per share (fiscal year 2025; period ended 2025-12-31; 10-K accession 0000731766-26-000062) | UNH annualized_volatility 1y: 34.73% (observation 2026-11-10; 1-year window of daily returns ending 2026-11-10),,,"UnitedHealth’s diluted EPS was **$13.23** for the year ended **December 31, 2025** (UNH 10-K FY25). Its one-year annualized volatility was **34.73%**, measured from **2025-11-10 to 2026-11-10** using 251 daily observations, based on the UNH price series dated 2026-11-10.",,,,,,,,

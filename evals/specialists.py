@@ -48,7 +48,7 @@ def component_success(item, agent: str, text: str) -> bool:
 
 
 def in_pipeline(pipeline_dir: Path, config: str = "C1") -> tuple[list[dict], dict]:
-    items = {i.id: i for i in dataset.load()}
+    items = {i.id: i for i in dataset.for_run(pipeline_dir)}
     runs = [r for r in _latest(pipeline_dir / "runs.jsonl") if r["config"] == config and r["status"] == "ok"]
     graded = {(r["config"], r["item_id"], r["trial"]): r for r in _latest(pipeline_dir / "graded.jsonl")} \
         if (pipeline_dir / "graded.jsonl").is_file() else {}

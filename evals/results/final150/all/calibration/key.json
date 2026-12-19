@@ -1,0 +1,182 @@
+{
+ "S001": {
+  "run_id": "0fe6f570991e",
+  "config": "B",
+  "item_id": "T-as_of-0696",
+  "trial": 2
+ },
+ "S002": {
+  "run_id": "79bdf1a27984",
+  "config": "C2R1",
+  "item_id": "T-multi_agent-0534",
+  "trial": 3
+ },
+ "S003": {
+  "run_id": "8860e8ad70e7",
+  "config": "C5",
+  "item_id": "T-single_fact-0100",
+  "trial": 2
+ },
+ "S004": {
+  "run_id": "fa107a843193",
+  "config": "C6",
+  "item_id": "T-portfolio-0597",
+  "trial": 2
+ },
+ "S005": {
+  "run_id": "107450beb8a7",
+  "config": "C1",
+  "item_id": "T-multi_agent-0534",
+  "trial": 1
+ },
+ "S006": {
+  "run_id": "4c85de90ab99",
+  "config": "C5",
+  "item_id": "T-alias-0827",
+  "trial": 1
+ },
+ "S007": {
+  "run_id": "cca0f484e577",
+  "config": "C1",
+  "item_id": "T-alias-0778",
+  "trial": 1
+ },
+ "S008": {
+  "run_id": "22006e43133a",
+  "config": "B",
+  "item_id": "T-multi_agent-0462",
+  "trial": 3
+ },
+ "S009": {
+  "run_id": "1a1837802777",
+  "config": "C6",
+  "item_id": "K-A08",
+  "trial": 2
+ },
+ "S010": {
+  "run_id": "714fc3fbbd7a",
+  "config": "C2",
+  "item_id": "T-judgment-1007",
+  "trial": 3
+ },
+ "S011": {
+  "run_id": "6709feebdad7",
+  "config": "B",
+  "item_id": "T-multi_agent-0366",
+  "trial": 3
+ },
+ "S012": {
+  "run_id": "f7a87a7d900b",
+  "config": "A",
+  "item_id": "K-G03",
+  "trial": 1
+ },
+ "S013": {
+  "run_id": "b04bc7491c36",
+  "config": "C5",
+  "item_id": "T-judgment-0993",
+  "trial": 2
+ },
+ "S014": {
+  "run_id": "b1ef3d8f95dd",
+  "config": "A2",
+  "item_id": "K-A04",
+  "trial": 3
+ },
+ "S015": {
+  "run_id": "ac2f0292cbc7",
+  "config": "A2",
+  "item_id": "T-judgment-1013",
+  "trial": 3
+ },
+ "S016": {
+  "run_id": "6a87f7adda04",
+  "config": "C1",
+  "item_id": "T-multi_agent-0536",
+  "trial": 1
+ },
+ "S017": {
+  "run_id": "e0b8364283f7",
+  "config": "C2",
+  "item_id": "T-risk-0573",
+  "trial": 1
+ },
+ "S018": {
+  "run_id": "d80bf0879875",
+  "config": "C2R1",
+  "item_id": "T-multi_agent-0536",
+  "trial": 1
+ },
+ "S019": {
+  "run_id": "93cf3b86fb23",
+  "config": "A2",
+  "item_id": "T-judgment-1001",
+  "trial": 1
+ },
+ "S020": {
+  "run_id": "7653bc58f375",
+  "config": "C5",
+  "item_id": "K-G05",
+  "trial": 1
+ },
+ "S021": {
+  "run_id": "c39dd166c2af",
+  "config": "C2R1",
+  "item_id": "T-multi_agent-0438",
+  "trial": 1
+ },
+ "S022": {
+  "run_id": "da9d23879e85",
+  "config": "C2",
+  "item_id": "K-M06",
+  "trial": 3
+ },
+ "S023": {
+  "run_id": "31459beb3433",
+  "config": "A",
+  "item_id": "T-single_fact-0162",
+  "trial": 3
+ },
+ "S024": {
+  "run_id": "6f95e04cf84d",
+  "config": "A",
+  "item_id": "T-alias-0831",
+  "trial": 3
+ },
+ "S025": {
+  "run_id": "c190597d68a8",
+  "config": "A",
+  "item_id": "T-as_of-0693",
+  "trial": 3
+ },
+ "S026": {
+  "run_id": "de5950bdf3a4",
+  "config": "A2",
+  "item_id": "T-portfolio-0597",
+  "trial": 2
+ },
+ "S027": {
+  "run_id": "07585eec77a0",
+  "config": "C2R1",
+  "item_id": "T-single_fact-0271",
+  "trial": 3
+ },
+ "S028": {
+  "run_id": "9858c6b8e5ad",
+  "config": "B",
+  "item_id": "T-alias-0805",
+  "trial": 1
+ },
+ "S029": {
+  "run_id": "9d8dfb950044",
+  "config": "C2",
+  "item_id": "T-alias-0831",
+  "trial": 3
+ },
+ "S030": {
+  "run_id": "739c523564b8",
+  "config": "C1",
+  "item_id": "T-multi_agent-0438",
+  "trial": 1
+ }
+}

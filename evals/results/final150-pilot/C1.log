@@ -1,0 +1,23 @@
+[C1] 18 runs to do (0 already done)
+  [C1] 1/18 T-as_of-0698 t1: ok 19.3s tokens=5838
+  [C1] 2/18 T-multi_agent-0437 t1: ok 21.6s tokens=12801
+  [C1] 3/18 T-as_of-0757 t1: ok 8.2s tokens=8783
+  [C1] 4/18 T-alias-0790 t1: ok 1.3s tokens=2644
+  [C1] 5/18 T-forecast-0936 t1: ok 1.4s tokens=2652
+  [C1] 6/18 T-as_of-0735 t1: ok 20.1s tokens=17311
+  [C1] 7/18 T-multi_agent-0530 t1: ok 50.8s tokens=16176
+  [C1] 8/18 T-judgment-0989 t1: ok 44.6s tokens=31095
+  [C1] 9/18 T-judgment-1017 t1: ok 41.5s tokens=27911
+  [C1] 10/18 T-judgment-1018 t1: ok 32.3s tokens=27697
+  [C1] 11/18 P-PFE-1 t1: ok 7.9s tokens=10894
+  [C1] 12/18 P-UNH-2 t1: ok 8.1s tokens=10933
+  [C1] 13/18 K-F03 t1: ok 5.2s tokens=5915
+  [C1] 14/18 P-XOM-2 t1: ok 13.2s tokens=18925
+  [C1] 15/18 K-F04 t1: ok 5.1s tokens=5806
+  [C1] 16/18 P-NVDA-GOOG t1: ok 14.3s tokens=20975
+  [C1] 17/18 K-F10 t1: ok 4.7s tokens=5858
+  [C1] 18/18 K-A03 t1: ok 7.9s tokens=13328
+
+Saved to evals/results/final150-pilot/C1/runs.jsonl
+spend this invocation: 245,542 tokens, $0.02, 145 model calls
+Next: python -m evals.grade evals/results/final150-pilot/C1  then  python -m evals.report evals/results/final150-pilot/C1
